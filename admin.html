@@ -1,223 +1,308 @@
-<!doctype html>
-<html lang="vi">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-  <title>DonGaming v1.4 — Admin Online</title>
-  <style>
-    :root {
-      --bg:#0b1220; --panel:#121c33; --panel2:#182542;
-      --line:rgba(255,255,255,.12); --text:#eef4ff; --muted:#9eb0d0;
-      --blue:#3b82f6; --amber:#f59e0b; --green:#10b981; --red:#ef4444;
+<script>
+  const ADMIN_CONFIG_KEY = "dongaming_v15_admin_config";
+  const ADMIN_PASS_HASH_KEY = "dongaming_v15_admin_pass_hash";
+  const ADMIN_SESSION_KEY = "dongaming_v15_admin_auth";
+
+  function defaultAdminConfig() {
+    return {
+      maintenance: false,
+      maintenanceMsg: "Hệ thống đang bảo trì định kỳ, quay lại sau ít phút.",
+      rewardMult: 1.0,
+      botDifficulty: "normal", // easy | normal | hard | nightmare
+      bjPayoutRate: 0.9,
+      bjDealerEdge: 0.5,
+      bjMinBet: 100,
+      bjMaxBet: 1000,
+      updatedAt: Date.now()
+    };
+  }
+
+  let adminConfig = (() => {
+    try {
+      return { ...defaultAdminConfig(), ...JSON.parse(localStorage.getItem(ADMIN_CONFIG_KEY) || "{}") };
+    } catch (e) { return defaultAdminConfig(); }
+  })();
+
+  let adminAuthed = sessionStorage.getItem(ADMIN_SESSION_KEY) === "1";
+  let adminTab = "ops";
+  let adminPlayersCache = [];
+  let adminSelectedKey = "";
+  let adminLastBroadcastId = "";
+
+  const BOT_DIFF_PRESETS = {
+    easy:      { label: "Dễ",       hp: 0.75, dmg: 0.7,  spd: 0.82, cd: 1.3 },
+    normal:    { label: "Thường",   hp: 1.0,  dmg: 1.0,  spd: 1.0,  cd: 1.0 },
+    hard:      { label: "Khó",      hp: 1.35, dmg: 1.3,  spd: 1.18, cd: 0.82 },
+    nightmare: { label: "Ác mộng",  hp: 1.8,  dmg: 1.65, spd: 1.35, cd: 0.65 }
+  };
+
+  function getBotPreset() {
+    return BOT_DIFF_PRESETS[adminConfig.botDifficulty] || BOT_DIFF_PRESETS.normal;
+  }
+
+  function saveAdminConfig(pushRemote = true) {
+    adminConfig.updatedAt = Date.now();
+    try { localStorage.setItem(ADMIN_CONFIG_KEY, JSON.stringify(adminConfig)); } catch (e) {}
+    if (pushRemote && FIREBASE_DB_URL) {
+      fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/config.json`, {
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(adminConfig)
+      }).catch(() => {});
     }
-    * { box-sizing:border-box; }
-    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:linear-gradient(180deg,#09101d,var(--bg)); color:var(--text); padding:14px; }
-    .wrap { max-width:760px; margin:0 auto; display:grid; gap:12px; }
-    .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:14px; }
-    h1 { margin:0 0 4px; font-size:19px; }
-    h2 { margin:0 0 10px; font-size:15px; color:#dbeaef; }
-    .muted { color:var(--muted); font-size:13px; margin:0; }
-    label { display:block; font-size:12px; color:var(--muted); margin:8px 0 4px; }
-    input, textarea { width:100%; background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:14px; }
-    textarea { min-height:86px; resize:vertical; }
-    .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px; }
-    button { border:0; border-radius:10px; padding:9px 13px; font-weight:700; font-size:13px; cursor:pointer; color:#fff; background:var(--blue); }
-    button.ok { background:var(--green); color:#052e16; }
-    button.red { background:var(--red); }
-    button.ghost { background:var(--panel2); border:1px solid var(--line); }
-    .item { background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:10px 12px; display:flex; justify-content:space-between; gap:10px; align-items:center; margin-bottom:8px; }
-    .status { font-size:12px; color:#6ee7b7; min-height:18px; margin-top:8px; }
-    .pill { display:inline-block; padding:3px 9px; border-radius:999px; font-size:11px; font-weight:700; background:var(--panel2); border:1px solid var(--line); color:var(--muted); }
-  </style>
-</head>
-<body>
-  <div class="wrap">
-    <div class="card">
-      <h1>DonGaming v1.4 — Admin Điều Hành</h1>
-      <p class="muted">Gửi thông báo &amp; theo dõi người chơi. Chế độ hiện tại: <span id="modePill" class="pill">Local + BroadcastChannel</span></p>
-      <div class="row">
-        <a href="./" style="color:#60a5fa;font-size:13px;font-weight:700;text-decoration:none;">← Quay lại index.html</a>
+  }
+
+  async function pullAdminConfigRemote() {
+    if (!FIREBASE_DB_URL) return;
+    try {
+      const r = await fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/config.json`);
+      const d = await r.json();
+      if (d && typeof d === "object") {
+        adminConfig = { ...defaultAdminConfig(), ...d };
+        localStorage.setItem(ADMIN_CONFIG_KEY, JSON.stringify(adminConfig));
+      }
+      const bRes = await fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/broadcast.json`);
+      const b = await bRes.json();
+      if (b && b.id && b.id !== adminLastBroadcastId) {
+        adminLastBroadcastId = b.id;
+        const list = readNotificationsStore();
+        if (!list.some(x => x.id === b.id)) {
+          list.unshift({ id: b.id, title: b.title || "Thông báo Admin", body: b.body || "", time: b.time || "Vừa xong", read: false });
+          writeNotificationsStore(list);
+          updateNotificationsBadge();
+          toast(`📣 ${b.title || "Thông báo mới"}`);
+        }
+      }
+    } catch (e) {}
+  }
+
+  function openAdminGate() {
+    document.getElementById("adminModal").classList.remove("hidden");
+    canvas.classList.add("canvas-blur");
+    if (adminAuthed) { renderAdminPanel(); return; }
+    const hasPass = !!localStorage.getItem(ADMIN_PASS_HASH_KEY);
+    document.getElementById("adminSheet").innerHTML = `
+      <div class="p-4 pb-2 flex items-center justify-between">
+        <h2 class="text-lg font-black text-amber-300">🛡️ Xác Thực Admin</h2>
+        <button onclick="closeAdminModal()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 text-xs font-bold">Đóng</button>
       </div>
-    </div>
+      <div class="p-4 flex flex-col gap-3">
+        <p class="text-xs text-slate-300">${hasPass ? "Nhập mật khẩu Admin để mở bảng điều hành." : "Lần đầu mở: đặt mật khẩu Admin (tối thiểu 4 ký tự)."}</p>
+        <input id="adminPassInp" type="password" placeholder="Mật khẩu Admin..." class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-sm font-bold text-white outline-none focus:border-amber-400" onkeydown="if(event.key==='Enter') submitAdminPass(${hasPass})" />
+        <button onclick="submitAdminPass(${hasPass})" class="btn-orange w-full py-3 rounded-2xl text-sm font-black text-white">${hasPass ? "Mở khóa Admin" : "Tạo mật khẩu & Vào"}</button>
+      </div>`;
+  }
 
-    <div class="card">
-      <h2>Gửi thông báo</h2>
-      <form id="noticeForm">
-        <label for="nTitle">Tiêu đề</label>
-        <input id="nTitle" type="text" maxlength="80" placeholder="Ví dụ: Sự kiện đua xe tối nay" required />
-        <label for="nBody">Nội dung</label>
-        <textarea id="nBody" placeholder="Nhập nội dung thông báo..." required></textarea>
-        <label style="display:inline-flex;gap:8px;align-items:center;margin-top:8px">
-          <input id="nPin" type="checkbox" /> Ghim lên đầu
-        </label>
-        <div class="row">
-          <button type="submit" class="ok">Gửi thông báo</button>
-          <button type="button" id="refreshBtn" class="ghost">Tải lại</button>
-          <button type="button" id="clearAll" class="red">Xóa toàn bộ tin</button>
+  function submitAdminPass(hasPass) {
+    const pass = (document.getElementById("adminPassInp")?.value || "");
+    if (pass.length < 4) { toast("Mật khẩu tối thiểu 4 ký tự!"); return; }
+    const h = hashPass("dongaming_admin", pass);
+    if (!hasPass) {
+      localStorage.setItem(ADMIN_PASS_HASH_KEY, h);
+      adminAuthed = true; sessionStorage.setItem(ADMIN_SESSION_KEY, "1");
+      toast("Đã đặt mật khẩu Admin!"); renderAdminPanel();
+    } else if (localStorage.getItem(ADMIN_PASS_HASH_KEY) === h) {
+      adminAuthed = true; sessionStorage.setItem(ADMIN_SESSION_KEY, "1");
+      toast("Đăng nhập Admin thành công"); renderAdminPanel();
+    } else {
+      toast("Sai mật khẩu Admin!");
+    }
+  }
+
+  function closeAdminModal() {
+    document.getElementById("adminModal").classList.add("hidden");
+    if (modalType === null && document.getElementById("authGate").classList.contains("hidden") && document.getElementById("friendsModal").classList.contains("hidden")) {
+      canvas.classList.remove("canvas-blur");
+    }
+  }
+
+  async function loadAllAdminPlayers() {
+    const map = {};
+    try {
+      const accs = getLocalAccounts();
+      for (const [k, v] of Object.entries(accs)) {
+        const p = readAccountLocalData(k)?.profile || v.profile || {};
+        map[k] = { key: k, name: v.name || k, coins: Number(p.coins || 0), botDamageTotal: Number(p.botDamageTotal || 0), bestRaceStage: p.bestRaceStage || 1, bestRocketStage: p.bestRocketStage || 1, banned: !!p.banned, source: "local" };
+      }
+    } catch (e) {}
+    if (FIREBASE_DB_URL) {
+      try {
+        const d = await (await fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/players.json`)).json();
+        if (d && typeof d === "object") {
+          for (const [k, v] of Object.entries(d)) {
+            map[k] = { key: k, name: v.name || k, coins: Number(v.coins || 0), botDamageTotal: Number(v.botDamageTotal || 0), bestRaceStage: v.bestRaceStage || 1, bestRocketStage: v.bestRocketStage || 1, banned: !!v.banned, source: "firebase" };
+          }
+        }
+      } catch (e) {}
+    }
+    adminPlayersCache = Object.values(map).sort((a, b) => b.coins - a.coins);
+    if (!adminSelectedKey && adminPlayersCache[0]) adminSelectedKey = adminPlayersCache[0].key;
+  }
+
+  async function renderAdminPanel() {
+    if (!adminAuthed) return openAdminGate();
+    if (adminTab === "players") await loadAllAdminPlayers();
+    const sheet = document.getElementById("adminSheet");
+    sheet.innerHTML = `
+      <div class="p-4 pb-2 flex items-center justify-between border-b border-slate-800">
+        <div><h2 class="text-base font-black text-amber-300">🛡️ Admin Control Center</h2><p class="text-[10px] text-slate-400">Bot: ${getBotPreset().label} • Thưởng x${adminConfig.rewardMult} • Xì Dách x${adminConfig.bjPayoutRate}</p></div>
+        <button onclick="closeAdminModal()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 text-xs font-bold">Đóng</button>
+      </div>
+      <div class="px-4 pt-2.5 grid grid-cols-3 gap-1.5">
+        <button onclick="adminTab='ops';renderAdminPanel()" class="py-2 rounded-xl text-[11px] font-extrabold ${adminTab==='ops'?'bg-amber-500 text-slate-950':'bg-slate-800 text-slate-300'}">Điều hành</button>
+        <button onclick="adminTab='players';renderAdminPanel()" class="py-2 rounded-xl text-[11px] font-extrabold ${adminTab==='players'?'bg-amber-500 text-slate-950':'bg-slate-800 text-slate-300'}">Tài khoản</button>
+        <button onclick="adminTab='notify';renderAdminPanel()" class="py-2 rounded-xl text-[11px] font-extrabold ${adminTab==='notify'?'bg-amber-500 text-slate-950':'bg-slate-800 text-slate-300'}">Thông báo</button>
+      </div>
+      <div class="p-4 overflow-y-auto max-h-[65vh] flex flex-col gap-3">
+        ${adminTab === "ops" ? renderAdminOpsTab() : adminTab === "players" ? renderAdminPlayersTab() : renderAdminNotifyTab()}
+      </div>`;
+  }
+
+  function renderAdminOpsTab() {
+    return `
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3 flex flex-col gap-2">
+        <div class="flex items-center justify-between"><span class="text-xs font-black text-white">Trạng thái server</span><button onclick="adminConfig.maintenance=!adminConfig.maintenance;saveAdminConfig();renderAdminPanel()" class="px-3 py-1 rounded-lg text-xs font-black ${adminConfig.maintenance?'bg-rose-500 text-white':'bg-emerald-500 text-slate-950'}">${adminConfig.maintenance?'ĐANG BẢO TRÌ':'HOẠT ĐỘNG'}</button></div>
+        <input id="admMaintMsg" type="text" value="${escapeHtml(adminConfig.maintenanceMsg)}" onchange="adminConfig.maintenanceMsg=this.value;saveAdminConfig()" class="rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white" />
+      </div>
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3 flex flex-col gap-2">
+        <span class="text-xs font-black text-sky-300">Độ khó Bot / Boss</span>
+        <div class="grid grid-cols-4 gap-1.5">
+          ${Object.entries(BOT_DIFF_PRESETS).map(([k, p]) => `<button onclick="adminConfig.botDifficulty='${k}';saveAdminConfig();renderAdminPanel()" class="py-2 rounded-xl text-[11px] font-black ${adminConfig.botDifficulty===k?'bg-sky-500 text-white':'bg-slate-800 text-slate-300'}">${p.label}</button>`).join("")}
         </div>
-        <div id="status" class="status"></div>
-      </form>
-    </div>
+        <label class="text-[11px] font-bold text-slate-300 mt-1">Hệ số thưởng DC màn chơi: <b class="text-amber-300" id="admMultLbl">${adminConfig.rewardMult}x</b></label>
+        <input type="range" min="0.5" max="5" step="0.25" value="${adminConfig.rewardMult}" oninput="adminConfig.rewardMult=Number(this.value);document.getElementById('admMultLbl').textContent=this.value+'x'" onchange="saveAdminConfig()" class="accent-amber-400" />
+      </div>
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3 flex flex-col gap-2">
+        <span class="text-xs font-black text-emerald-300">Tỉ lệ Xì Dách</span>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <div><label class="text-[10px] text-slate-400">Hệ số ăn (VD 0.9 - 2)</label><input id="admBjRate" type="number" step="0.05" min="0.1" max="5" value="${adminConfig.bjPayoutRate}" class="w-full mt-1 rounded-xl bg-slate-950 border border-slate-800 px-2.5 py-2 font-bold text-white" /></div>
+          <div><label class="text-[10px] text-slate-400">Thắng nhà cái (0-1)</label><input id="admBjEdge" type="number" step="0.05" min="0" max="1" value="${adminConfig.bjDealerEdge}" class="w-full mt-1 rounded-xl bg-slate-950 border border-slate-800 px-2.5 py-2 font-bold text-white" /></div>
+          <div><label class="text-[10px] text-slate-400">Cược tối thiểu</label><input id="admBjMin" type="number" step="50" value="${adminConfig.bjMinBet}" class="w-full mt-1 rounded-xl bg-slate-950 border border-slate-800 px-2.5 py-2 font-bold text-white" /></div>
+          <div><label class="text-[10px] text-slate-400">Cược tối đa</label><input id="admBjMax" type="number" step="100" value="${adminConfig.bjMaxBet}" class="w-full mt-1 rounded-xl bg-slate-950 border border-slate-800 px-2.5 py-2 font-bold text-white" /></div>
+        </div>
+        <button onclick="saveAdminBjConfig()" class="btn-blue py-2.5 rounded-xl text-xs font-black text-white mt-1">Lưu cấu hình Xì Dách</button>
+      </div>`;
+  }
 
-    <div class="card">
-      <h2>Danh sách thông báo</h2>
-      <div id="list"></div>
-    </div>
+  function saveAdminBjConfig() {
+    adminConfig.bjPayoutRate = Math.max(0.1, Number(document.getElementById("admBjRate")?.value || 0.9));
+    adminConfig.bjDealerEdge = Math.max(0, Math.min(1, Number(document.getElementById("admBjEdge")?.value || 0.5)));
+    adminConfig.bjMinBet = Math.max(10, Number(document.getElementById("admBjMin")?.value || 100));
+    adminConfig.bjMaxBet = Math.max(adminConfig.bjMinBet, Number(document.getElementById("admBjMax")?.value || 1000));
+    saveAdminConfig(); toast("Đã lưu tỉ lệ Xì Dách!");
+  }
 
-    <div class="card">
-      <h2>Người chơi online (Firebase)</h2>
-      <div id="playersList" class="muted">Chưa gắn FIREBASE_DB_URL.</div>
-    </div>
-  </div>
-
-  <script>
-    // Dán cùng URL Firebase Realtime Database với index.html khi muốn đồng bộ xuyên máy:
-    // Ví dụ: 'https://ten-project-default-rtdb.firebaseio.com'
-    const FIREBASE_DB_URL = '';
-
-    const CHANNEL_NAME = 'dongaming_v13_sync';
-    const NOTICES_KEY = 'dongaming_v14_notices';
-    const META_KEY = 'dongaming_v14_sync_meta';
-    const channel = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
-
-    const statusEl = document.getElementById('status');
-    const listEl = document.getElementById('list');
-    const playersEl = document.getElementById('playersList');
-    const modePill = document.getElementById('modePill');
-
-    const dbBase = FIREBASE_DB_URL ? FIREBASE_DB_URL.replace(/\/$/, '') : '';
-    if (dbBase) {
-      modePill.textContent = 'Firebase Realtime DB';
-      modePill.style.color = '#6ee7b7';
-    }
-
-    function esc(s) {
-      return String(s ?? '').replace(/[&<>"']/g, m => ({
-        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-      }[m]));
-    }
-
-    function loadLocalNotices() {
-      try {
-        const d = JSON.parse(localStorage.getItem(NOTICES_KEY) || '[]');
-        return Array.isArray(d) ? d : [];
-      } catch { return []; }
-    }
-
-    async function fetchNotices() {
-      if (!dbBase) return loadLocalNotices();
-      try {
-        const res = await fetch(`${dbBase}/dongaming/notices.json`);
-        const data = await res.json();
-        const arr = Array.isArray(data) ? data : (data && typeof data === 'object' ? Object.values(data) : []);
-        localStorage.setItem(NOTICES_KEY, JSON.stringify(arr));
-        return arr;
-      } catch (e) {
-        statusEl.textContent = 'Lỗi đọc Firebase, đang dùng bản local.';
-        return loadLocalNotices();
-      }
-    }
-
-    async function saveNotices(arr, msg) {
-      const prev = (() => { try { return JSON.parse(localStorage.getItem(META_KEY) || '{"rev":0}'); } catch { return { rev:0 }; } })();
-      const meta = { rev: (prev.rev || 0) + 1, updatedAt: Date.now() };
-      localStorage.setItem(NOTICES_KEY, JSON.stringify(arr));
-      localStorage.setItem(META_KEY, JSON.stringify(meta));
-      if (channel) channel.postMessage({ type: 'notices_updated', notices: arr, meta });
-
-      if (dbBase) {
-        try {
-          await fetch(`${dbBase}/dongaming/notices.json`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(arr)
-          });
-          statusEl.textContent = `${msg} · Firebase (rev #${meta.rev})`;
-        } catch {
-          statusEl.textContent = `${msg} · Lỗi ghi Firebase (đã lưu local)`;
-        }
-      } else {
-        statusEl.textContent = `${msg} · Local (rev #${meta.rev})`;
-      }
-      renderNotices(arr);
-    }
-
-    function renderNotices(arr) {
-      const sorted = [...arr].sort((a,b) => (b.pinned?1:0)-(a.pinned?1:0) || (b.createdAt||0)-(a.createdAt||0));
-      if (!sorted.length) {
-        listEl.innerHTML = '<p class="muted">Chưa có thông báo nào.</p>';
-        return;
-      }
-      listEl.innerHTML = sorted.map((it, idx) => {
-        const id = it.id || idx;
-        return `
-          <div class="item">
-            <div>
-              <strong>${it.pinned ? '📌 ' : ''}${esc(it.title)}</strong>
-              <div class="muted">${esc(it.body)}</div>
-            </div>
-            <button type="button" class="red" data-del="${esc(id)}">Xóa</button>
+  function renderAdminPlayersTab() {
+    const sel = adminPlayersCache.find(p => p.key === adminSelectedKey) || adminPlayersCache[0];
+    return `
+      <div class="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+        ${adminPlayersCache.map(p => `<button onclick="adminSelectedKey='${p.key}';renderAdminPanel()" class="px-3 py-1.5 rounded-xl text-[11px] font-black whitespace-nowrap ${sel && sel.key===p.key?'bg-sky-500 text-white':'bg-slate-800 text-slate-300'}">${escapeHtml(p.name)} (${fmtNum(p.coins)})</button>`).join("") || `<div class="text-xs text-slate-400">Chưa có tài khoản.</div>`}
+      </div>
+      ${sel ? `
+        <div class="rounded-2xl bg-slate-900/90 border border-sky-400/40 p-3 flex flex-col gap-2 text-xs">
+          <div class="flex justify-between"><span class="text-slate-400">Tài khoản:</span><b class="text-white">${escapeHtml(sel.name)}</b></div>
+          <div class="flex justify-between"><span class="text-slate-400">Số dư hiện tại:</span><b class="text-amber-300">${fmtDC(sel.coins)}</b></div>
+          <div class="flex justify-between"><span class="text-slate-400">Màn Đua / Rocket:</span><b class="text-sky-300">${sel.bestRaceStage} / ${sel.bestRocketStage}</b></div>
+          <div class="flex gap-2 mt-1">
+            <input id="admPumpAmt" type="number" step="1000" value="50000" class="flex-1 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 font-black text-white" />
+            <button onclick="adminPumpCoins('${sel.key}', 1)" class="btn-orange px-3.5 py-2 rounded-xl font-black text-white">+ Bơm DC</button>
+            <button onclick="adminPumpCoins('${sel.key}', -1)" class="px-3 py-2 rounded-xl bg-rose-500/25 border border-rose-400/40 font-black text-rose-200">- Trừ</button>
           </div>
-        `;
-      }).join('');
-
-      listEl.querySelectorAll('[data-del]').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          const id = btn.dataset.del;
-          const current = await fetchNotices();
-          const next = current.filter((it, i) => String(it.id || i) !== String(id));
-          await saveNotices(next, 'Đã xóa thông báo');
-        });
-      });
-    }
-
-    async function fetchPlayers() {
-      if (!dbBase) return;
-      try {
-        const res = await fetch(`${dbBase}/dongaming/players.json`);
-        const data = await res.json();
-        if (!data || typeof data !== 'object') {
-          playersEl.textContent = 'Chưa có dữ liệu người chơi.';
-          return;
-        }
-        const rows = Object.values(data).sort((a,b) => (b.dc||0)-(a.dc||0));
-        playersEl.innerHTML = rows.map(p => `
-          <div class="item">
-            <div>
-              <strong>${esc(p.acc || 'player')}</strong>
-              <div class="muted">Đua màn ${p.raceStage||1}/30 · Rocket màn ${p.rocketStage||1}/30</div>
-            </div>
-            <span class="pill">${p.dc||0} DC</span>
+          <div class="grid grid-cols-2 gap-2 mt-1">
+            <button onclick="adminUnlockAll('${sel.key}')" class="py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 font-black text-emerald-200">Mở full đồ</button>
+            <button onclick="adminToggleBan('${sel.key}')" class="py-2 rounded-xl bg-rose-500/20 border border-rose-400/40 font-black text-rose-200">${sel.banned ? "Mở khóa TK" : "Khóa TK"}</button>
           </div>
-        `).join('');
-      } catch {
-        playersEl.textContent = 'Không đọc được danh sách người chơi từ Firebase.';
-      }
+        </div>` : ""}`;
+  }
+
+  function mutatePlayerData(key, fn) {
+    const k = normalizeUsername(key);
+    const isSelf = k === getMyAccId();
+    const accs = getLocalAccounts();
+    const bundle = readAccountLocalData(k) || { profile: { ...defaultProfile(), ...(accs[k]?.profile || {}) }, friends: { friends: {}, requests: {}, outgoing: {} }, chats: {}, notifications: defaultNotifications() };
+    const targetProf = isSelf ? profile : { ...defaultProfile(), ...(bundle.profile || {}) };
+    fn(targetProf, bundle);
+    bundle.profile = targetProf;
+    bundle.updatedAt = Date.now();
+    writeAccountLocalData(k, bundle);
+    if (accs[k]) { accs[k].profile = { ...targetProf }; saveLocalAccounts(accs); }
+    if (isSelf) saveProfile();
+    else if (FIREBASE_DB_URL) {
+      fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/players/${encodeURIComponent(k)}.json`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ coins: targetProf.coins, ownedOutfits: targetProf.ownedOutfits, ownedSwords: targetProf.ownedSwords, ownedGears: targetProf.ownedGears, banned: !!targetProf.banned, updatedAt: Date.now() })
+      }).catch(() => {});
     }
+  }
 
-    document.getElementById('noticeForm').addEventListener('submit', async e => {
-      e.preventDefault();
-      const title = document.getElementById('nTitle').value.trim();
-      const body = document.getElementById('nBody').value.trim();
-      const pinned = document.getElementById('nPin').checked;
-      if (!title || !body) return;
-      const arr = await fetchNotices();
-      arr.unshift({ id: 'n_' + Date.now(), title, body, pinned, createdAt: Date.now() });
-      await saveNotices(arr, 'Đã gửi thông báo');
-      e.target.reset();
+  function adminPumpCoins(key, sign) {
+    const amt = Math.abs(Number(document.getElementById("admPumpAmt")?.value || 0)) * sign;
+    if (!amt) return toast("Nhập số DC hợp lệ!");
+    mutatePlayerData(key, (p) => {
+      p.coins = Math.max(0, Number(p.coins || 0) + amt);
+      p.history = Array.isArray(p.history) ? p.history : [];
+      p.history.unshift({ mode: "Admin", title: sign > 0 ? "Bơm DC" : "Trừ DC", delta: amt, time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) });
     });
+    toast(`${sign > 0 ? "Đã bơm" : "Đã trừ"} ${fmtDC(Math.abs(amt))}`);
+    renderAdminPanel();
+  }
 
-    document.getElementById('clearAll').addEventListener('click', () => saveNotices([], 'Đã xóa toàn bộ tin'));
-    document.getElementById('refreshBtn').addEventListener('click', async () => {
-      renderNotices(await fetchNotices());
-      await fetchPlayers();
-      statusEl.textContent = 'Đã làm mới.';
+  function adminUnlockAll(key) {
+    mutatePlayerData(key, (p) => {
+      p.ownedOutfits = OUTFITS.map(x => x.id);
+      p.ownedSwords = SWORDS.map(x => x.id);
+      p.ownedGears = GEARS.map(x => x.id);
     });
+    toast("Đã mở khóa toàn bộ trang phục, kiếm & phụ kiện!");
+    renderAdminPanel();
+  }
 
-    (async () => {
-      renderNotices(await fetchNotices());
-      await fetchPlayers();
-    })();
-  </script>
-</body>
-</html>
+  function adminToggleBan(key) {
+    let nextBan = false;
+    mutatePlayerData(key, (p) => { p.banned = !p.banned; nextBan = p.banned; });
+    toast(nextBan ? "Đã khóa tài khoản!" : "Đã mở khóa tài khoản!");
+    renderAdminPanel();
+  }
+
+  function renderAdminNotifyTab() {
+    return `
+      <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3 flex flex-col gap-2">
+        <label class="text-xs font-black text-amber-300">Tiêu đề thông báo</label>
+        <input id="admNotiTitle" type="text" placeholder="VD: Sự kiện x2 DC cuối tuần!" class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white" />
+        <label class="text-xs font-black text-amber-300 mt-1">Nội dung</label>
+        <textarea id="admNotiBody" rows="3" placeholder="Nhập thông báo gửi tới toàn bộ người chơi..." class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white"></textarea>
+        <button onclick="sendAdminBroadcast()" class="btn-orange py-3 rounded-2xl text-xs font-black text-white mt-1">📣 Gửi Thông Báo Toàn Hệ Thống</button>
+      </div>`;
+  }
+
+  function sendAdminBroadcast() {
+    const title = (document.getElementById("admNotiTitle")?.value || "Thông báo Admin").trim();
+    const body = (document.getElementById("admNotiBody")?.value || "").trim();
+    if (!body) return toast("Nhập nội dung thông báo!");
+    const payload = { id: "adm_" + Date.now(), title, body, time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) };
+    adminLastBroadcastId = payload.id;
+    const list = readNotificationsStore();
+    list.unshift({ ...payload, read: false });
+    writeNotificationsStore(list);
+    updateNotificationsBadge();
+    if (FIREBASE_DB_URL) {
+      fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/broadcast.json`, {
+        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+      }).catch(() => {});
+    }
+    toast("Đã phát thông báo!");
+  }
+
+  // Móc vào các hàm sẵn có của v1.5
+  const _origStageReward = stageReward;
+  stageReward = (m, st) => Math.round(_origStageReward(m, st) * (adminConfig.rewardMult || 1));
+
+  const _origLaunchStage = launchStage;
+  launchStage = (m, st) => {
+    if (profile.banned) return toast("Tài khoản của bạn đã bị khóa bởi Admin!");
+    if (adminConfig.maintenance) return toast(`🛠️ ${adminConfig.maintenanceMsg || "Game đang bảo trì"}`);
+    _origLaunchStage(m, st);
+  };
+
+  setInterval(pullAdminConfigRemote, 15000);
+  pullAdminConfigRemote();
+</script>
