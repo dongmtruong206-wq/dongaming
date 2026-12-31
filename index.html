@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>DonGaming v1.5 — Chibi Racing &amp; Rocket Slash</title>
+  <title>DonGaming v1.5 — Chibi Racing &amp; Rocket Slash Ultra</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -310,7 +310,7 @@
 
     function defaultNotifications() {
       return [
-        { id: "sys_v15_boss_v2", title: "Boss v1.5 Pha Cuồng Nộ & Vệ Tinh", body: "Boss có 6 vệ tinh quỹ đạo, khóa mục tiêu tia quét đôi và pha cuồng nộ dưới 30% máu.", time: "Mới", read: false },
+        { id: "sys_v15_ultra", title: "DonGaming v1.5 Ultra FX", body: "Boss cơ giáp đa khớp, nền không gian đa lớp, khóa mục tiêu tia quét đôi và pha cuồng nộ <30% HP.", time: "Mới", read: false },
         { id: "sys_v15_stages", title: "30 Màn Đua Xe & Rocket", body: "Chinh phục 3 phần thử thách và hạ Boss để nhận thưởng DC + mở khóa màn tiếp theo.", time: "Sự kiện", read: false }
       ];
     }
@@ -470,47 +470,122 @@
     }
     function logoutAccount() { localStorage.removeItem(SESSION_KEY); currentAccKey = null; frChatPeer = null; profile = defaultProfile(); updateHUDCoins(); closeModal(); closeFriendsModal(); goLobby(); showAuthGate("login"); toast("Đã đăng xuất!"); }
 
-    // CANVAS & CHIBI
+    // CANVAS & SHARED FX
     const canvas = document.getElementById("gameCanvas"), ctx = canvas.getContext("2d");
     let W = 0, H = 0;
-    function resizeCanvas() { const dpr = Math.min(window.devicePixelRatio || 1, 2); W = window.innerWidth; H = window.innerHeight; canvas.width = Math.floor(W * dpr); canvas.height = Math.floor(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    const STARS = Array.from({ length: 70 }, (_, i) => ({
+      x: (i * 97) % 1000 / 1000,
+      y: (i * 193) % 1000 / 1000,
+      r: 0.8 + (i % 3) * 0.8,
+      layer: (i % 3) + 1,
+      phase: i * 0.7
+    }));
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = Math.floor(W * dpr); canvas.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
     window.addEventListener("resize", resizeCanvas);
+
+    function drawSpaceBackdrop(t, modeTint = "rocket", rage = false) {
+      const grad = ctx.createRadialGradient(W * 0.5, H * 0.34, 24, W * 0.5, H * 0.5, Math.max(W, H) * 0.78);
+      if (rage) {
+        grad.addColorStop(0, "#7f1d1d"); grad.addColorStop(0.5, "#1f0912"); grad.addColorStop(1, "#05070f");
+      } else if (modeTint === "part3") {
+        grad.addColorStop(0, "#4c1d95"); grad.addColorStop(0.52, "#17112e"); grad.addColorStop(1, "#060813");
+      } else if (modeTint === "part2") {
+        grad.addColorStop(0, "#0e7490"); grad.addColorStop(0.52, "#0b1e36"); grad.addColorStop(1, "#050b14");
+      } else {
+        grad.addColorStop(0, "#1d4ed8"); grad.addColorStop(0.55, "#0f172a"); grad.addColorStop(1, "#060b14");
+      }
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+
+      // Hành tinh có vành đai ở góc trên
+      const px = W * 0.82, py = H * 0.16;
+      ctx.save(); ctx.translate(px, py); ctx.rotate(-0.32);
+      const pg = ctx.createRadialGradient(-8, -8, 4, 0, 0, 26);
+      pg.addColorStop(0, rage ? "#fda4af" : "#7dd3fc"); pg.addColorStop(1, rage ? "#881337" : "#1e3a8a");
+      ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = rage ? "rgba(254,205,211,0.45)" : "rgba(186,230,253,0.4)";
+      ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, 0, 40, 9, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+
+      // Sao đa tầng
+      const starCount = profile.quality === "low" ? 28 : profile.quality === "medium" ? 48 : STARS.length;
+      for (let i = 0; i < starCount; i++) {
+        const s = STARS[i];
+        const y = ((s.y * H) + t * s.layer * (rage ? 38 : 18)) % H;
+        const x = s.x * W;
+        const alpha = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 3 + s.phase));
+        ctx.fillStyle = `rgba(224,242,254,${alpha.toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(x, y, s.r, 0, Math.PI * 2); ctx.fill();
+      }
+    }
 
     function drawChibiTo(c, x, y, scale, outfitId, swordId, gearId, t, swing = 0, compact = false, moving = false) {
       const o = getOutfit(outfitId), sw = getSword(swordId), gr = getGear(gearId), q = profile.quality, isLeg = o.tier === "LEGENDARY";
       c.save(); c.translate(x, y); c.scale(scale, scale);
-      c.fillStyle = "rgba(2, 6, 23, 0.42)"; c.beginPath(); c.ellipse(0, 26, 22, 7.5, 0, 0, Math.PI * 2); c.fill();
-      if (isLeg && !compact) { const g = c.createRadialGradient(0, 4, 8, 0, 4, 48 + 4 * Math.sin(t * 4)); g.addColorStop(0, o.aura + "55"); g.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = g; c.beginPath(); c.arc(0, 4, 52, 0, Math.PI * 2); c.fill(); }
+      c.fillStyle = "rgba(2, 6, 23, 0.45)"; c.beginPath(); c.ellipse(0, 26, 22, 7.5, 0, 0, Math.PI * 2); c.fill();
+      if ((isLeg || q === "high") && !compact) {
+        const g = c.createRadialGradient(0, 4, 8, 0, 4, 52 + 4 * Math.sin(t * 4));
+        g.addColorStop(0, o.aura + (isLeg ? "66" : "33")); g.addColorStop(1, "rgba(0,0,0,0)");
+        c.fillStyle = g; c.beginPath(); c.arc(0, 4, 56, 0, Math.PI * 2); c.fill();
+      }
       if (gr.type === "wing") {
-        const flap = compact ? 0 : Math.sin(t * 4.5) * 0.14;
-        for (const side of [-1, 1]) { c.save(); c.scale(side, 1); c.translate(11, -1); c.rotate(-0.12 + flap); const wingGrad = c.createLinearGradient(0, -18, 28, 14); wingGrad.addColorStop(0, "#7dd3fc"); wingGrad.addColorStop(0.55, "#0284c7"); wingGrad.addColorStop(1, "#0c4a6e"); c.fillStyle = wingGrad; c.strokeStyle = "#e0f2fe"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(0, 2); c.quadraticCurveTo(14, -24, 30, -16); c.lineTo(24, -4); c.lineTo(28, 4); c.lineTo(18, 10); c.lineTo(10, 14); c.closePath(); c.fill(); c.stroke(); c.restore(); }
+        const flap = compact ? 0 : Math.sin(t * 5.2) * 0.18;
+        for (const side of [-1, 1]) {
+          c.save(); c.scale(side, 1); c.translate(11, -1); c.rotate(-0.12 + flap);
+          const wingGrad = c.createLinearGradient(0, -18, 28, 14);
+          wingGrad.addColorStop(0, "#7dd3fc"); wingGrad.addColorStop(0.55, "#0284c7"); wingGrad.addColorStop(1, "#0c4a6e");
+          c.fillStyle = wingGrad; c.strokeStyle = "#e0f2fe"; c.lineWidth = 1.4;
+          c.beginPath(); c.moveTo(0, 2); c.quadraticCurveTo(14, -24, 30, -16); c.lineTo(24, -4); c.lineTo(28, 4); c.lineTo(18, 10); c.lineTo(10, 14); c.closePath();
+          c.fill(); c.stroke(); c.restore();
+        }
       } else if (gr.type === "pet" && !compact) {
         const px = -29 + Math.sin(t * 2.2) * 3, py = -20 + Math.sin(t * 4.6) * 4.5;
-        c.save(); c.translate(px, py); const petGrad = c.createRadialGradient(-2, -3, 1, 0, 0, 9); petGrad.addColorStop(0, "#a7f3d0"); petGrad.addColorStop(0.6, "#34d399"); petGrad.addColorStop(1, "#047857"); c.fillStyle = petGrad; c.strokeStyle = "#ecfdf5"; c.lineWidth = 1.2; c.beginPath(); c.arc(0, 0, 7.8, 0, Math.PI * 2); c.fill(); c.stroke(); c.restore();
+        c.save(); c.translate(px, py);
+        const petGrad = c.createRadialGradient(-2, -3, 1, 0, 0, 10);
+        petGrad.addColorStop(0, "#a7f3d0"); petGrad.addColorStop(0.6, "#34d399"); petGrad.addColorStop(1, "#047857");
+        c.fillStyle = petGrad; c.strokeStyle = "#ecfdf5"; c.lineWidth = 1.2;
+        c.beginPath(); c.arc(0, 0, 8.2, 0, Math.PI * 2); c.fill(); c.stroke(); c.restore();
       }
       c.translate(0, compact ? 0 : Math.sin(t * 4) * 2);
       c.fillStyle = o.trim; c.beginPath(); c.roundRect(-11, 14, 9, 12, 4); c.roundRect(2, 14, 9, 12, 4); c.fill();
-      c.fillStyle = o.body; c.strokeStyle = isLeg ? o.aura : o.trim; c.lineWidth = isLeg ? 2.2 : 2; c.beginPath(); c.roundRect(-14, -4, 28, 22, 9); c.fill(); c.stroke();
-      c.fillStyle = "#fde68a"; c.strokeStyle = isLeg ? "rgba(255,255,255,0.65)" : "#d97706"; c.lineWidth = 1.6; c.beginPath(); c.arc(0, -16, 16, 0, Math.PI * 2); c.fill(); c.stroke();
-      c.fillStyle = "#0f172a"; c.beginPath(); c.ellipse(-5.5, -15, 2.5, 3.2, 0, 0, Math.PI * 2); c.ellipse(5.5, -15, 2.5, 3.2, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = o.body; c.strokeStyle = isLeg ? o.aura : o.trim; c.lineWidth = isLeg ? 2.4 : 2;
+      c.beginPath(); c.roundRect(-14, -4, 28, 22, 9); c.fill(); c.stroke();
+      c.fillStyle = "#fde68a"; c.strokeStyle = isLeg ? "rgba(255,255,255,0.72)" : "#d97706"; c.lineWidth = 1.6;
+      c.beginPath(); c.arc(0, -16, 16, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = "#0f172a";
+      c.beginPath(); c.ellipse(-5.5, -15, 2.5, 3.2, 0, 0, Math.PI * 2); c.ellipse(5.5, -15, 2.5, 3.2, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "#ffffff";
+      c.beginPath(); c.arc(-4.8, -16.2, 1.1, 0, Math.PI * 2); c.arc(6.2, -16.2, 1.1, 0, Math.PI * 2); c.fill();
       c.fillStyle = o.trim; c.beginPath(); c.arc(0, -21, 16, Math.PI, Math.PI * 2); c.fill();
       c.save(); c.translate(18, 6); c.rotate(swing ? 0.25 + swing * 2.3 : 0.42); drawSwordShape(c, sw, t, compact, q); c.restore();
       c.restore();
     }
     function drawSwordShape(c, sw, t, compact = false, q = "high") {
-      if ((sw.tier === "LEGENDARY" || sw.tier === "RARE") && !compact) { const g = c.createRadialGradient(0, -22, 2, 0, -22, sw.tier === "LEGENDARY" ? 28 : 20); g.addColorStop(0, sw.glow + "77"); g.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = g; c.beginPath(); c.arc(0, -22, sw.tier === "LEGENDARY" ? 28 : 20, 0, Math.PI * 2); c.fill(); }
+      if ((sw.tier === "LEGENDARY" || sw.tier === "RARE") && !compact) {
+        const g = c.createRadialGradient(0, -22, 2, 0, -22, sw.tier === "LEGENDARY" ? 30 : 20);
+        g.addColorStop(0, sw.glow + "88"); g.addColorStop(1, "rgba(0,0,0,0)");
+        c.fillStyle = g; c.beginPath(); c.arc(0, -22, sw.tier === "LEGENDARY" ? 30 : 20, 0, Math.PI * 2); c.fill();
+      }
       c.fillStyle = "#451a03"; c.beginPath(); c.roundRect(-2.6, -3, 5.2, 13, 2); c.fill();
       c.fillStyle = "#fbbf24"; c.beginPath(); c.roundRect(-7.5, -6, 15, 3.8, 1.5); c.fill();
-      const blLen = sw.tier === "LEGENDARY" ? -42 : sw.tier === "RARE" ? -37 : -32;
-      c.fillStyle = sw.color; c.beginPath(); c.moveTo(-3.8, -6); c.lineTo(-3.2, blLen + 10); c.lineTo(0, blLen); c.lineTo(3.2, blLen + 10); c.lineTo(3.8, -6); c.closePath(); c.fill(); c.strokeStyle = sw.glow; c.lineWidth = 1.5; c.stroke();
+      const blLen = sw.tier === "LEGENDARY" ? -44 : sw.tier === "RARE" ? -38 : -32;
+      c.fillStyle = sw.color;
+      c.beginPath(); c.moveTo(-3.8, -6); c.lineTo(-3.2, blLen + 10); c.lineTo(0, blLen); c.lineTo(3.2, blLen + 10); c.lineTo(3.8, -6); c.closePath();
+      c.fill(); c.strokeStyle = sw.glow; c.lineWidth = 1.6; c.stroke();
     }
     function drawSwordIcon(cv, sw) { const c = cv.getContext("2d"); c.clearRect(0, 0, cv.width, cv.height); c.save(); c.translate(24, 46); c.rotate(0.72); drawSwordShape(c, sw, 0.8, false, "high"); c.restore(); }
     function drawAccessoryIcon(cv, gr) { const c = cv.getContext("2d"); c.clearRect(0, 0, cv.width, cv.height); c.save(); c.translate(32, 32); c.fillStyle = gr.color; c.beginPath(); c.arc(0, 0, 16, 0, Math.PI * 2); c.fill(); c.restore(); }
+
     function renderLobby(t) {
-      const grad = ctx.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, "#0369a1"); grad.addColorStop(0.42, "#1d4ed8"); grad.addColorStop(1, "#0b1120");
-      ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = "rgba(15, 23, 42, 0.45)"; ctx.beginPath(); c.ellipse ? ctx.ellipse(W * 0.5, H * 0.59, 118, 30, 0, 0, Math.PI * 2) : null; ctx.fill();
-      ctx.strokeStyle = "rgba(125, 211, 252, 0.68)"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(W * 0.5, H * 0.59, 118, 30, 0, 0, Math.PI * 2); ctx.stroke();
+      drawSpaceBackdrop(t, "rocket", false);
+      ctx.fillStyle = "rgba(15, 23, 42, 0.52)";
+      ctx.beginPath(); ctx.ellipse(W * 0.5, H * 0.59, 122, 31, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(125, 211, 252, 0.76)"; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.ellipse(W * 0.5, H * 0.59, 122, 31, 0, 0, Math.PI * 2); ctx.stroke();
       drawChibiTo(ctx, W * 0.5, H * 0.52, Math.min(2.1, Math.max(1.5, W / 220)), profile.equipped.outfit, profile.equipped.sword, profile.equipped.gear, t, 0, false, false);
     }
 
@@ -524,17 +599,21 @@
     }
     function launchStage(m, st) { closeModal(); resizeCanvas(); document.getElementById("lobbyUI").classList.add("hidden"); if (m === "race") startRace(st); else startRocket(st); }
 
-    // RACE
+    // RACE ULTRA
     let race = null;
     function startRace(stage) { mode = "race"; const part = Math.ceil(stage / 10), targetDist = 1100 + stage * 130; race = { stage, part, targetDist, dist: 0, lane: 1, laneX: 1, speed: 390 + stage * 16, nitro: 0, nitroCd: 0, spawnTimer: 0.7, obstacles: [], ended: false, hp: 3 }; document.getElementById("raceHUD").classList.remove("hidden"); setDomText(document.getElementById("raceStagePill"), `Đua ${part}-${((stage - 1) % 10) + 1}`); setDomText(document.getElementById("raceBannerText"), `Đua ${part}-${((stage - 1) % 10) + 1} — Đích ${targetDist}m`); updateHUDCoins(); }
     function raceSteer(dir) { if (race && !race.ended) race.lane = Math.max(0, Math.min(2, race.lane + dir)); }
     function activateNitro() { if (race && !race.ended && race.nitroCd <= 0) { race.nitro = 2.0; race.nitroCd = 6.5; beep(880, 0.14, "sawtooth", 0.05); } }
     function updateAndRenderRace(dt, t) {
-      const roadW = Math.min(W * 0.86, 360), roadX = (W - roadW) * 0.5, laneW = roadW / 3, bg = ctx.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, race.part === 3 ? "#1e1b4b" : race.part === 2 ? "#0f766e" : "#0369a1"); bg.addColorStop(1, "#090f1d");
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H); ctx.fillStyle = "#1f2937"; ctx.fillRect(roadX, 0, roadW, H);
-      const dashOffset = (race.dist * 1.4) % 60; ctx.strokeStyle = "rgba(248, 250, 252, 0.42)"; ctx.lineWidth = 3;
+      const roadW = Math.min(W * 0.86, 360), roadX = (W - roadW) * 0.5, laneW = roadW / 3;
+      drawSpaceBackdrop(t, `part${race.part}`, race.nitro > 0);
+      ctx.fillStyle = "rgba(15, 23, 42, 0.88)"; ctx.fillRect(roadX, 0, roadW, H);
+      ctx.strokeStyle = race.nitro > 0 ? "#fb923c" : "#38bdf8"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(roadX, 0); ctx.lineTo(roadX, H); ctx.moveTo(roadX + roadW, 0); ctx.lineTo(roadX + roadW, H); ctx.stroke();
+
+      const dashOffset = (race.dist * 1.4) % 60; ctx.strokeStyle = "rgba(248, 250, 252, 0.45)"; ctx.lineWidth = 3;
       for (let l = 1; l < 3; l++) for (let y = -60 + dashOffset; y < H; y += 60) { ctx.beginPath(); ctx.moveTo(roadX + laneW * l, y); ctx.lineTo(roadX + laneW * l, y + 32); ctx.stroke(); }
+
       if (!race.ended) {
         if (race.nitro > 0) race.nitro -= dt; if (race.nitroCd > 0) race.nitroCd -= dt;
         const curSpeed = race.speed * (race.nitro > 0 ? 1.55 : 1); race.dist += curSpeed * dt * 0.42; race.laneX += (race.lane - race.laneX) * Math.min(1, dt * 14); race.spawnTimer -= dt;
@@ -543,15 +622,29 @@
         for (let i = race.obstacles.length - 1; i >= 0; i--) { const ob = race.obstacles[i]; ob.y += curSpeed * dt; if (Math.abs(ob.y - playerY) < 34 && Math.abs(ob.lane - race.laneX) < 0.42) { race.obstacles.splice(i, 1); if (race.nitro <= 0) { race.hp--; beep(180, 0.14, "sawtooth", 0.08); toast(`Va chạm! Còn ${race.hp} mạng`); if (race.hp <= 0) { race.ended = true; addHistory("Đua Xe", `Thua màn ${race.stage}`, 0); saveProfile(); setTimeout(() => { toast("Thua rồi!"); goLobby(); }, 900); } } continue; } if (ob.y > H + 60) race.obstacles.splice(i, 1); }
         if (race.dist >= race.targetDist) { race.ended = true; const rew = stageReward("race", race.stage); profile.coins += rew; if (race.stage >= profile.bestRaceStage && race.stage < 30) profile.bestRaceStage = race.stage + 1; addHistory("Đua Xe", `Thắng màn ${race.stage}`, rew); saveProfile(); setTimeout(() => { toast(`Về đích! +${rew} DC`); goLobby(); }, 950); }
       }
-      for (const ob of race.obstacles) { const ox = roadX + laneW * (ob.lane + 0.5); ctx.fillStyle = ob.type === "fire" ? "#ef4444" : ob.type === "ice" ? "#38bdf8" : "#f59e0b"; ctx.beginPath(); ctx.roundRect(ox - 20, ob.y - 20, 40, 40, 10); ctx.fill(); }
-      const px = roadX + laneW * (race.laneX + 0.5), py = H - 180; ctx.fillStyle = race.nitro > 0 ? "#fb923c" : "#2563eb"; ctx.beginPath(); ctx.roundRect(px - 24, py - 10, 48, 36, 12); ctx.fill();
+      for (const ob of race.obstacles) {
+        const ox = roadX + laneW * (ob.lane + 0.5);
+        ctx.save(); ctx.translate(ox, ob.y);
+        ctx.fillStyle = ob.type === "fire" ? "#ef4444" : ob.type === "ice" ? "#38bdf8" : "#f59e0b";
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.roundRect(-20, -20, 40, 40, 10); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+      const px = roadX + laneW * (race.laneX + 0.5), py = H - 180;
+      if (race.nitro > 0) {
+        const fg = ctx.createLinearGradient(px, py + 24, px, py + 76);
+        fg.addColorStop(0, "#fef08a"); fg.addColorStop(0.5, "#f97316"); fg.addColorStop(1, "rgba(239,68,68,0)");
+        ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(px - 14, py + 24); ctx.lineTo(px + 14, py + 24); ctx.lineTo(px, py + 76); ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = race.nitro > 0 ? "#fb923c" : "#2563eb"; ctx.strokeStyle = "#e0f2fe"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(px - 24, py - 10, 48, 36, 12); ctx.fill(); ctx.stroke();
       drawChibiTo(ctx, px, py - 12, 0.9, profile.equipped.outfit, profile.equipped.sword, profile.equipped.gear, t, 0, true, race.nitro > 0);
       setDomText(document.getElementById("raceDistText"), `${Math.min(race.targetDist, Math.round(race.dist))}/${race.targetDist}m`);
       const nBtn = document.getElementById("btnNitro");
       if (race.nitro > 0) { setDomText(document.getElementById("nitroLabel"), "NITRO!"); nBtn.classList.remove("skill-cd"); } else if (race.nitroCd > 0) { setDomText(document.getElementById("nitroLabel"), `${Math.ceil(race.nitroCd)}s`); nBtn.classList.add("skill-cd"); } else { setDomText(document.getElementById("nitroLabel"), "NITRO SẴN"); nBtn.classList.remove("skill-cd"); }
     }
 
-    // ROCKET BOSS FX V2
+    // ROCKET BOSS FX ULTRA
     let rocket = null;
     const joyState = { active: false, dx: 0, dy: 0, id: null };
     function setupJoystick() {
@@ -578,15 +671,22 @@
         rocket.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.3 + Math.random() * 0.35, maxLife: 0.65, len: 6 + Math.random() * 12, color });
       }
     }
-    function addShards(x, y, color, count = 18) {
+    function addShards(x, y, color, count = 16) {
       if (!rocket) return;
-      for (let i = 0; i < count; i++) {
+      const cap = profile.quality === "low" ? 28 : 65;
+      for (let i = 0; i < count && rocket.shards.length < cap; i++) {
         const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.3, sp = 140 + Math.random() * 290;
         rocket.shards.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, rot: a, vr: (Math.random() - 0.5) * 12, size: 7 + Math.random() * 9, life: 0.7 + Math.random() * 0.4, maxLife: 1.1, color });
       }
     }
-    function addWave(x, y, maxR, color, lineWidth = 4) { if (!rocket) return; rocket.waves.push({ x, y, r: 16, maxR, life: 0.48, maxLife: 0.48, color, lineWidth }); }
-    function addSlashArc(x, y, angle, radius, color, glow) { if (!rocket) return; rocket.slashArcs.push({ x, y, vx: Math.cos(angle) * 260, vy: Math.sin(angle) * 260, angle, radius, life: 0.28, maxLife: 0.28, color, glow }); }
+    function addWave(x, y, maxR, color, lineWidth = 4) { if (!rocket) return; if (rocket.waves.length >= 16) rocket.waves.shift(); rocket.waves.push({ x, y, r: 16, maxR, life: 0.48, maxLife: 0.48, color, lineWidth }); }
+    function addSlashArc(x, y, angle, radius, color, glow) { if (!rocket) return; if (rocket.slashArcs.length >= 12) rocket.slashArcs.shift(); rocket.slashArcs.push({ x, y, vx: Math.cos(angle) * 260, vy: Math.sin(angle) * 260, angle, radius, life: 0.28, maxLife: 0.28, color, glow }); }
+    function distPointToSegment(px, py, x1, y1, x2, y2) {
+      const dx = x2 - x1, dy = y2 - y1, len2 = dx * dx + dy * dy;
+      if (len2 === 0) return Math.hypot(px - x1, py - y1);
+      const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / len2));
+      return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+    }
     function damagePlayer(amt) {
       if (!rocket || rocket.ended) return;
       if (rocket.shield > 0) { addDmgText(rocket.px, rocket.py - 34, "CHẶN!", "#22d3ee"); addWave(rocket.px, rocket.py, 68, "#22d3ee", 3.5); return; }
@@ -605,7 +705,6 @@
       }
       if (rocket.boss) {
         const b = rocket.boss;
-        // Kiểm tra trúng vệ tinh Boss trước
         for (let i = b.satellites.length - 1; i >= 0; i--) {
           const sat = b.satellites[i];
           if (Math.hypot(sat.x - cx, sat.y - cy) <= radius + 16) {
@@ -661,16 +760,7 @@
 
     function updateAndRenderRocket(dt, t) {
       const isEnraged = !!(rocket.boss && rocket.boss.hp / rocket.boss.maxHp <= 0.3);
-      const grad = ctx.createRadialGradient(W * 0.5, H * 0.38, 20, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
-      grad.addColorStop(0, isEnraged ? "#58111a" : rocket.part === 3 ? "#311042" : rocket.part === 2 ? "#0c4a6e" : "#1e3a8a");
-      grad.addColorStop(0.55, "#0f172a"); grad.addColorStop(1, "#070b14");
-      ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
-
-      ctx.save(); ctx.strokeStyle = isEnraged ? "rgba(251, 113, 133, 0.14)" : "rgba(125, 211, 252, 0.08)"; ctx.lineWidth = 1;
-      const gridStep = 48, shiftY = (t * (isEnraged ? 44 : 24)) % gridStep;
-      for (let x = 0; x < W; x += gridStep) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-      for (let y = shiftY; y < H; y += gridStep) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-      ctx.restore();
+      drawSpaceBackdrop(t, `part${rocket.part}`, isEnraged);
 
       ctx.save();
       const totalShake = rocket.shake + (isEnraged ? 2.2 + Math.sin(t * 28) * 1.4 : 0);
@@ -703,11 +793,10 @@
         if (rocket.boss) {
           const b = rocket.boss, ratio = Math.max(0, b.hp / b.maxHp), rage = ratio <= 0.3;
           if (rage && !b.enragedToast) { b.enragedToast = true; addWave(b.x, b.y, 220, "#ef4444", 6); toast("🔥 BOSS CUỒNG NỘ!"); }
-          b.x += Math.sin(t * (rage ? 2.3 : 1.4)) * (rage ? 135 : 90) * dt;
+          b.x = Math.max(84, Math.min(W - 84, b.x + Math.sin(t * (rage ? 2.3 : 1.4)) * (rage ? 135 : 90) * dt));
           b.y = H * 0.25 + Math.cos(t * 1.1) * 14;
           if (b.hitFlash > 0) b.hitFlash = Math.max(0, b.hitFlash - dt);
 
-          // Vệ tinh quay quanh Boss
           for (const sat of b.satellites) {
             sat.angle += (rage ? 2.1 : 1.25) * dt;
             sat.x = b.x + Math.cos(sat.angle) * (b.r + 36);
@@ -746,8 +835,7 @@
                 const ang = b.beamAngle + offset, ex = b.x + Math.cos(ang) * 750, ey = b.y + Math.sin(ang) * 750;
                 ctx.save(); ctx.strokeStyle = "#fb7185"; ctx.lineWidth = 18; ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(ex, ey); ctx.stroke();
                 ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 6; ctx.globalAlpha = 0.95; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(ex, ey); ctx.stroke(); ctx.restore();
-                const distToBeam = Math.abs((ey - b.y) * rocket.px - (ex - b.x) * rocket.py + ex * b.y - ey * b.x) / Math.hypot(ey - b.y, ex - b.x);
-                if (distToBeam < 22 && rocket.py > b.y - 10) damagePlayer(12);
+                if (distPointToSegment(rocket.px, rocket.py, b.x, b.y, ex, ey) < 22) damagePlayer(12);
               }
             }
           }
@@ -774,7 +862,6 @@
         const b = rocket.boss, ratio = Math.max(0, b.hp / b.maxHp), rage = ratio <= 0.3;
         const coreColor = rage ? "#ef4444" : ratio > 0.66 ? "#38bdf8" : "#fb923c";
 
-        // Vệ tinh năng lượng
         for (const sat of b.satellites) {
           ctx.save(); ctx.translate(sat.x, sat.y); ctx.rotate(sat.angle);
           ctx.fillStyle = sat.flash > 0 ? "#ffffff" : "#38bdf8"; ctx.strokeStyle = "#e0f2fe"; ctx.lineWidth = 2;
@@ -786,6 +873,15 @@
         const aura = ctx.createRadialGradient(0, 0, b.r * 0.35, 0, 0, b.r * (rage ? 2.2 : 1.85));
         aura.addColorStop(0, coreColor + "88"); aura.addColorStop(1, "rgba(0,0,0,0)");
         ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(0, 0, b.r * (rage ? 2.2 : 1.85), 0, Math.PI * 2); ctx.fill();
+
+        // Cánh giáp cơ giáp mở/khép
+        const wingOpen = Math.sin(t * (rage ? 8 : 3.5)) * 0.16;
+        for (const side of [-1, 1]) {
+          ctx.save(); ctx.scale(side, 1); ctx.translate(b.r - 6, 0); ctx.rotate(0.2 + wingOpen);
+          ctx.fillStyle = rage ? "#991b1b" : "#312e81"; ctx.strokeStyle = coreColor; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(36, -12); ctx.lineTo(26, 18); ctx.lineTo(0, 22); ctx.closePath();
+          ctx.fill(); ctx.stroke(); ctx.restore();
+        }
 
         // Sừng / vương miện
         ctx.save(); ctx.rotate(-t * (rage ? 1.8 : 0.7)); ctx.fillStyle = coreColor;
@@ -800,7 +896,6 @@
         bg.addColorStop(1, b.hitFlash > 0 ? "#fef08a" : rage ? "#450a0a" : "#3b0764");
         ctx.fillStyle = bg; ctx.strokeStyle = rage ? "#fca5a5" : "#f5d0fe"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
-        // Vết nứt giáp khi máu xuống thấp
         if (ratio < 0.7) {
           ctx.strokeStyle = "#fef08a"; ctx.lineWidth = 2.4;
           for (let c = 0; c < (ratio < 0.35 ? 5 : 3); c++) {
@@ -809,12 +904,10 @@
           }
         }
 
-        // Mắt Boss theo dõi người chơi
         const eyeAng = Math.atan2(rocket.py - b.y, rocket.px - b.x), ex = Math.cos(eyeAng) * 5, ey = Math.sin(eyeAng) * 4;
         ctx.fillStyle = "#fef08a"; ctx.beginPath(); ctx.ellipse(-14 + ex, -4 + ey, 7.5, 5.5, 0, 0, Math.PI * 2); ctx.ellipse(14 + ex, -4 + ey, 7.5, 5.5, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = "#e11d48"; ctx.beginPath(); ctx.arc(-14 + ex, -4 + ey, 3.2, 0, Math.PI * 2); ctx.arc(14 + ex, -4 + ey, 3.2, 0, Math.PI * 2); ctx.fill();
 
-        // Lõi năng lượng
         ctx.fillStyle = coreColor; ctx.beginPath(); ctx.arc(0, 14, 12 + Math.sin(t * 12) * 3, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
