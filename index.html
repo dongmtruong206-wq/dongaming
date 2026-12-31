@@ -40,6 +40,12 @@
       box-shadow: 0 10px 24px rgba(37, 99, 235, 0.45), inset 0 1px 0 rgba(255,255,255,0.48), inset 0 -2px 0 rgba(30,58,138,0.4);
     }
     .btn-blue:active { transform: scale(0.96); }
+    .btn-teal {
+      background: linear-gradient(180deg, #5eead4 0%, #2dd4bf 20%, #0d9488 78%, #0f766e 100%);
+      border: 1.5px solid rgba(204, 251, 241, 0.68);
+      box-shadow: 0 10px 24px rgba(13, 148, 136, 0.42), inset 0 1px 0 rgba(255,255,255,0.45), inset 0 -2px 0 rgba(17,94,89,0.4);
+    }
+    .btn-teal:active { transform: scale(0.96); }
     .btn-nav {
       background: linear-gradient(180deg, rgba(30, 41, 59, 0.86) 0%, rgba(15, 23, 42, 0.9) 100%);
       border: 1px solid rgba(186, 230, 253, 0.22);
@@ -130,14 +136,18 @@
     </div>
 
     <div class="w-full max-w-md mx-auto flex flex-col gap-3 pointer-events-auto">
-      <div class="grid grid-cols-2 gap-3">
-        <button onclick="openStageSelect('race')" class="btn-orange rounded-2xl py-3.5 px-3 flex flex-col items-center justify-center text-white transition">
-          <div class="text-sm sm:text-base font-black leading-tight flex items-center gap-1.5"><span>🏎️</span><span>ĐUA XE CHIBI</span></div>
-          <span class="text-[11px] font-semibold text-orange-50/95 mt-0.5">3 Phần • 30 Màn</span>
+      <div class="grid grid-cols-[1fr_1fr_0.76fr] gap-2">
+        <button onclick="openStageSelect('race')" class="btn-orange rounded-2xl py-3 px-2 flex flex-col items-center justify-center text-white transition">
+          <div class="text-xs sm:text-sm font-black leading-tight flex items-center gap-1 whitespace-nowrap"><span>🏎️</span><span>ĐUA XE</span></div>
+          <span class="text-[10px] font-semibold text-orange-50/95 mt-0.5">30 Màn</span>
         </button>
-        <button onclick="openStageSelect('rocket')" class="btn-blue rounded-2xl py-3.5 px-3 flex flex-col items-center justify-center text-white transition">
-          <div class="text-sm sm:text-base font-black leading-tight flex items-center gap-1.5"><span>⚔️</span><span>ROCKET KIẾM CHÉM</span></div>
-          <span class="text-[11px] font-semibold text-sky-50/95 mt-0.5">3 Phần • 30 Màn</span>
+        <button onclick="openStageSelect('rocket')" class="btn-blue rounded-2xl py-3 px-2 flex flex-col items-center justify-center text-white transition">
+          <div class="text-xs sm:text-sm font-black leading-tight flex items-center gap-1 whitespace-nowrap"><span>⚔️</span><span>ROCKET</span></div>
+          <span class="text-[10px] font-semibold text-sky-50/95 mt-0.5">30 Màn</span>
+        </button>
+        <button onclick="openPlazaModal()" class="btn-teal relative rounded-2xl py-3 px-2 flex flex-col items-center justify-center text-white transition">
+          <div class="text-xs font-black leading-tight flex items-center gap-1 whitespace-nowrap"><span>🏛️</span><span>SẢNH</span></div>
+          <span id="plazaOnlineCount" class="text-[10px] font-bold text-teal-50/95 mt-0.5">Online</span>
         </button>
       </div>
       <div class="grid grid-cols-7 gap-1">
@@ -245,7 +255,12 @@
     <div id="friendsSheet" class="sheet-bg animate-sheet w-full max-w-md max-h-[84vh] rounded-t-3xl flex flex-col overflow-hidden text-slate-100"></div>
   </div>
 
-  <!-- 6. ADMIN MODAL (MÃ 206) -->
+  <!-- 6. PLAZA / SẢNH CHUNG MODAL -->
+  <div id="plazaModal" class="hidden fixed inset-0 z-30 bg-black/50 flex items-end justify-center" onclick="if(event.target===this) closePlazaModal()">
+    <div id="plazaSheet" class="sheet-bg animate-sheet w-full max-w-md max-h-[86vh] rounded-t-3xl flex flex-col overflow-hidden text-slate-100 border border-teal-400/35"></div>
+  </div>
+
+  <!-- 7. ADMIN MODAL (MÃ 206) -->
   <div id="adminModal" class="hidden fixed inset-0 z-50 bg-black/65 flex items-end justify-center" onclick="if(event.target===this) closeAdminModal()">
     <div id="adminSheet" class="sheet-bg animate-sheet w-full max-w-md max-h-[88vh] rounded-t-3xl flex flex-col overflow-hidden text-slate-100 border border-amber-400/40"></div>
   </div>
@@ -475,7 +490,7 @@
 
     // AUTH GATE
     function showAuthGate(tab = "login") { gateTab = tab; document.getElementById("authGate").classList.remove("hidden"); canvas.classList.add("canvas-blur"); setGateTab(tab); const note = document.getElementById("gateSyncNote"); if (note) note.textContent = FIREBASE_DB_URL ? "Đang đồng bộ online qua Firebase" : "Lưu cục bộ trên trình duyệt hiện tại"; }
-    function hideAuthGate() { document.getElementById("authGate").classList.add("hidden"); if (!modalType && document.getElementById("friendsModal").classList.contains("hidden") && document.getElementById("adminModal").classList.contains("hidden")) canvas.classList.remove("canvas-blur"); }
+    function hideAuthGate() { document.getElementById("authGate").classList.add("hidden"); if (!modalType && document.getElementById("friendsModal").classList.contains("hidden") && document.getElementById("plazaModal").classList.contains("hidden") && document.getElementById("adminModal").classList.contains("hidden")) canvas.classList.remove("canvas-blur"); }
     function setGateTab(tab) { gateTab = tab; const isLogin = tab === "login"; document.getElementById("gateTabLogin").className = `py-2 rounded-xl text-xs font-extrabold ${isLogin ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300 border border-slate-700"}`; document.getElementById("gateTabRegister").className = `py-2 rounded-xl text-xs font-extrabold ${!isLogin ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300 border border-slate-700"}`; document.getElementById("gateSubmitBtn").textContent = isLogin ? "Đăng nhập ngay" : "Tạo tài khoản (+500 DC)"; document.getElementById("gateMsg").classList.add("hidden"); }
     function showGateMsg(text, ok = false) { const msg = document.getElementById("gateMsg"); msg.textContent = text; msg.className = `rounded-xl px-3 py-2 text-xs font-bold ${ok ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/40" : "bg-rose-500/20 text-rose-300 border border-rose-400/40"}`; }
     async function submitGateAuth() {
@@ -510,7 +525,7 @@
         localStorage.setItem(SESSION_KEY, accKey); updateHUDCoins(); hideAuthGate(); beep(680, 0.1, "triangle"); toast(`Đăng nhập: ${profile.name}`);
       }
     }
-    function logoutAccount() { localStorage.removeItem(SESSION_KEY); currentAccKey = null; frChatPeer = null; profile = defaultProfile(); updateHUDCoins(); closeModal(); closeFriendsModal(); closeAdminModal(); goLobby(); showAuthGate("login"); toast("Đã đăng xuất!"); }
+    function logoutAccount() { localStorage.removeItem(SESSION_KEY); currentAccKey = null; frChatPeer = null; profile = defaultProfile(); updateHUDCoins(); closeModal(); closeFriendsModal(); closePlazaModal(); closeAdminModal(); goLobby(); showAuthGate("login"); toast("Đã đăng xuất!"); }
 
     // CANVAS & SHARED FX
     const canvas = document.getElementById("gameCanvas"), ctx = canvas.getContext("2d");
@@ -578,7 +593,7 @@
         c.fillStyle = petGrad; c.strokeStyle = "#ecfdf5"; c.lineWidth = 1.2;
         c.beginPath(); c.arc(0, 0, 8.2, 0, Math.PI * 2); c.fill(); c.stroke(); c.restore();
       }
-      c.translate(0, compact ? 0 : Math.sin(t * 4) * 2);
+      c.translate(0, compact ? 0 : Math.sin(t * (moving ? 10 : 4)) * (moving ? 3.2 : 2));
       c.fillStyle = o.trim; c.beginPath(); c.roundRect(-11, 14, 9, 12, 4); c.roundRect(2, 14, 9, 12, 4); c.fill();
       c.fillStyle = o.body; c.strokeStyle = isLeg ? o.aura : o.trim; c.lineWidth = isLeg ? 2.4 : 2;
       c.beginPath(); c.roundRect(-14, -4, 28, 22, 9); c.fill(); c.stroke();
@@ -969,8 +984,8 @@
 
     // MODALS
     let shopTab = "outfits", shopPreview = { outfit: null, sword: null, gear: null }, bj = { active: false, bet: 100, deck: [], player: [], dealer: [], msg: "Nhập cược hợp lệ" }, lbTab = "coins";
-    function openModal(type) { if (!document.getElementById("friendsModal").classList.contains("hidden")) closeFriendsModal(); modalType = type; document.getElementById("modalBackdrop").classList.remove("hidden"); canvas.classList.add("canvas-blur"); if (type === "shop") { shopPreview = { outfit: null, sword: null, gear: null }; renderShopModal(); } else if (type === "blackjack") renderBlackjackModal(); else if (type === "notifications") renderNotificationsModal(); else if (type === "leaderboard") renderLeaderboardModal(); else if (type === "history") renderHistoryModal(); else if (type === "settings") renderSettingsModal(); else if (type === "account") renderAccountModal(); }
-    function closeModal() { modalType = null; document.getElementById("modalBackdrop").classList.add("hidden"); if (document.getElementById("authGate").classList.contains("hidden") && document.getElementById("friendsModal").classList.contains("hidden") && document.getElementById("adminModal").classList.contains("hidden")) canvas.classList.remove("canvas-blur"); }
+    function openModal(type) { if (!document.getElementById("friendsModal").classList.contains("hidden")) closeFriendsModal(); if (!document.getElementById("plazaModal").classList.contains("hidden")) closePlazaModal(); modalType = type; document.getElementById("modalBackdrop").classList.remove("hidden"); canvas.classList.add("canvas-blur"); if (type === "shop") { shopPreview = { outfit: null, sword: null, gear: null }; renderShopModal(); } else if (type === "blackjack") renderBlackjackModal(); else if (type === "notifications") renderNotificationsModal(); else if (type === "leaderboard") renderLeaderboardModal(); else if (type === "history") renderHistoryModal(); else if (type === "settings") renderSettingsModal(); else if (type === "account") renderAccountModal(); }
+    function closeModal() { modalType = null; document.getElementById("modalBackdrop").classList.add("hidden"); if (document.getElementById("authGate").classList.contains("hidden") && document.getElementById("friendsModal").classList.contains("hidden") && document.getElementById("plazaModal").classList.contains("hidden") && document.getElementById("adminModal").classList.contains("hidden")) canvas.classList.remove("canvas-blur"); }
     function previewShopItem(tab, id) { if (tab === "outfits") shopPreview.outfit = id; else if (tab === "swords") shopPreview.sword = id; else shopPreview.gear = id; beep(540, 0.04, "sine", 0.04); renderShopModal(); }
     function resetShopPreview() { shopPreview = { outfit: null, sword: null, gear: null }; renderShopModal(); }
     function renderShopModal() {
@@ -1040,8 +1055,8 @@
     const readChatsStore = () => { const me = getMyAccId(); return me ? { ...((readAccountLocalData(me) || {}).chats || {}) } : {}; };
     const writeChatsStore = (s) => { const me = getMyAccId(); if (!me) return; const b = readAccountLocalData(me) || { profile, friends: { friends: {}, requests: {}, outgoing: {} }, notifications: defaultNotifications() }; b.chats = { ...s }; b.updatedAt = Date.now(); writeAccountLocalData(me, b); };
     function updateFriendsBadge() { const dot = document.getElementById("friendsBadgeDot"); if (dot) dot.classList.toggle("hidden", Object.keys(readFriendsStore().requests || {}).length === 0); }
-    function openFriendsModal() { if (modalType) closeModal(); frChatPeer = null; frTab = "list"; document.getElementById("friendsModal").classList.remove("hidden"); canvas.classList.add("canvas-blur"); renderFriendsModal(); }
-    function closeFriendsModal() { frChatPeer = null; document.getElementById("friendsModal").classList.add("hidden"); if (!modalType && document.getElementById("authGate").classList.contains("hidden") && document.getElementById("adminModal").classList.contains("hidden")) canvas.classList.remove("canvas-blur"); }
+    function openFriendsModal() { if (modalType) closeModal(); if (!document.getElementById("plazaModal").classList.contains("hidden")) closePlazaModal(); frChatPeer = null; frTab = "list"; document.getElementById("friendsModal").classList.remove("hidden"); canvas.classList.add("canvas-blur"); renderFriendsModal(); }
+    function closeFriendsModal() { frChatPeer = null; document.getElementById("friendsModal").classList.add("hidden"); if (!modalType && document.getElementById("authGate").classList.contains("hidden") && document.getElementById("plazaModal").classList.contains("hidden") && document.getElementById("adminModal").classList.contains("hidden")) canvas.classList.remove("canvas-blur"); }
     function openFriendChat(key, name, skin) { frChatPeer = { key: normalizeUsername(key), name, skin: skin || "farmer_1" }; renderFriendsModal(); }
     function backFromFriendChat() { frChatPeer = null; renderFriendsModal(); }
     async function searchFriendUser() { const raw = (document.getElementById("frSearchInp")?.value ?? frSearchQuery).trim(), key = normalizeUsername(raw); frSearchQuery = raw; frSearchResult = null; frSearchMsg = ""; if (!key || key.length < 3 || key === getMyAccId()) { frSearchMsg = "Tên không hợp lệ."; renderFriendsModal(); return; } const local = getLocalAccounts(); if (local[key]?.name) { frSearchResult = { key, name: local[key].name, skin: local[key].profile?.equipped?.outfit || "farmer_1" }; renderFriendsModal(); return; } if (FIREBASE_DB_URL) { try { const r = await (await fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/players/${encodeURIComponent(key)}.json`)).json(); if (r && r.name) { frSearchResult = { key, name: r.name, skin: r.skin || "farmer_1" }; renderFriendsModal(); return; } } catch (e) {} } frSearchMsg = `Không tìm thấy "${raw}".`; renderFriendsModal(); }
@@ -1053,13 +1068,165 @@
     function renderChatMessagesList() { const box = document.getElementById("frChatList"); if (!box || !frChatPeer) return; const me = getMyAccId(), list = readChatsStore()[getRoomId(me, frChatPeer.key)] || []; box.innerHTML = list.map(m => `<div class="flex flex-col ${m.from === me ? "items-end" : "items-start"}"><div class="max-w-[82%] px-3 py-2 rounded-2xl text-xs ${m.from === me ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-100"}">${escapeHtml(m.text)}</div></div>`).join("") || `<div class="text-center text-xs text-slate-400 py-10">Chưa có tin nhắn.</div>`; box.scrollTop = box.scrollHeight; }
     function renderFriendsModal() { const sheet = document.getElementById("friendsSheet"), myData = readFriendsStore(), friendsArr = Object.values(myData.friends || {}), reqsArr = Object.values(myData.requests || {}); if (frChatPeer) { sheet.innerHTML = `<div class="p-3.5 border-b border-slate-800 flex items-center justify-between"><div class="flex items-center gap-2"><button onclick="backFromFriendChat()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-xs font-extrabold">←</button><span class="text-sm font-black text-white">${escapeHtml(frChatPeer.name)}</span></div><button onclick="closeFriendsModal()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 text-xs font-bold">Đóng</button></div><div id="frChatList" class="px-4 py-3 flex flex-col gap-2 overflow-y-auto h-[44vh]"></div><div class="p-3 border-t border-slate-800 flex gap-2"><input id="frChatInp" type="text" placeholder="Nhập tin nhắn..." class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-xs text-white" onkeydown="if(event.key==='Enter') sendChatMessage()" /><button onclick="sendChatMessage()" class="btn-blue px-4 py-2.5 rounded-xl text-xs font-black text-white">Gửi</button></div>`; renderChatMessagesList(); return; } sheet.innerHTML = `<div class="p-4 pb-2 flex items-center justify-between"><h2 class="text-lg font-black text-white">👥 Bạn Bè &amp; Tin Nhắn</h2><button onclick="closeFriendsModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 text-xs font-bold">Đóng</button></div><div class="px-4 grid grid-cols-3 gap-1.5 pb-3"><button onclick="frTab='list';renderFriendsModal()" class="py-2 rounded-xl text-[11px] font-extrabold ${frTab==="list"?"bg-sky-500 text-white":"bg-slate-800 text-slate-300"}">Bạn bè (${friendsArr.length})</button><button onclick="frTab='search';renderFriendsModal()" class="py-2 rounded-xl text-[11px] font-extrabold ${frTab==="search"?"bg-sky-500 text-white":"bg-slate-800 text-slate-300"}">Tìm &amp; Thêm</button><button onclick="frTab='requests';renderFriendsModal()" class="py-2 rounded-xl text-[11px] font-extrabold ${frTab==="requests"?"bg-sky-500 text-white":"bg-slate-800 text-slate-300"}">Lời mời (${reqsArr.length})</button></div><div class="px-4 pb-5 overflow-y-auto max-h-[50vh] flex flex-col gap-2">${frTab === "list" ? (friendsArr.map(f => `<div class="rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2.5 flex items-center justify-between"><span class="text-xs font-extrabold text-white">${escapeHtml(f.name)}</span><div class="flex gap-1.5"><button onclick="openFriendChat('${escapeHtml(f.key)}','${escapeHtml(f.name)}','${escapeHtml(f.skin)}')" class="px-3 py-1.5 rounded-lg bg-sky-500 text-[11px] font-extrabold text-white">Nhắn tin</button><button onclick="removeFriend('${escapeHtml(f.key)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 text-[11px] font-bold text-rose-300">Xóa</button></div></div>`).join("") || `<div class="text-center text-xs text-slate-400 py-8">Chưa có bạn bè.</div>`) : frTab === "search" ? `<div class="flex gap-2"><input id="frSearchInp" type="text" value="${escapeHtml(frSearchQuery)}" placeholder="Nhập tên tài khoản..." class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-xs text-white" /><button onclick="searchFriendUser()" class="btn-blue px-4 py-2.5 rounded-xl text-xs font-black text-white">Tìm</button></div>${frSearchMsg ? `<div class="text-xs text-amber-300">${escapeHtml(frSearchMsg)}</div>` : ""}${frSearchResult ? `<div class="rounded-xl bg-slate-900 border border-sky-400/40 px-3 py-3 flex items-center justify-between"><span class="text-sm font-black text-white">${escapeHtml(frSearchResult.name)}</span><button onclick="sendFriendRequest('${escapeHtml(frSearchResult.key)}','${escapeHtml(frSearchResult.name)}')" class="btn-orange px-3.5 py-1.5 rounded-xl text-xs font-black text-white">Kết bạn</button></div>` : ""}` : (reqsArr.map(r => `<div class="rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2.5 flex items-center justify-between"><span class="text-xs font-extrabold text-white">${escapeHtml(r.name)}</span><div class="flex gap-1.5"><button onclick="acceptFriendRequest('${escapeHtml(r.key)}')" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-[11px] font-extrabold text-white">Chấp nhận</button><button onclick="declineFriendRequest('${escapeHtml(r.key)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-[11px] font-bold text-slate-300">Từ chối</button></div></div>`).join("") || `<div class="text-center text-xs text-slate-400 py-8">Không có lời mời.</div>`)}</div>`; }
 
+    // PLAZA / SẢNH CHUNG (FIREBASE POLLING)
+    let plazaOpen = false, plazaPollTimer = null, plazaUsers = [], plazaSelKey = "", plazaBubble = "", plazaBubbleUntil = 0, plazaMe = { x: 0.5, y: 0.62, tx: 0.5, ty: 0.62 }, plazaRaf = 0, plazaLastPush = 0;
+    const plazaSid = "s_" + Math.random().toString(36).slice(2, 8);
+    function openPlazaModal() {
+      if (profile.banned) { toast("Tài khoản đã bị khóa bởi Admin!"); return; }
+      if (adminCfg.maintenance) { toast(`🛠️ ${adminCfg.maintenanceMsg || "Hệ thống đang bảo trì."}`); return; }
+      if (modalType) closeModal();
+      if (!document.getElementById("friendsModal").classList.contains("hidden")) closeFriendsModal();
+      plazaOpen = true;
+      document.getElementById("plazaModal").classList.remove("hidden");
+      canvas.classList.add("canvas-blur");
+      renderPlazaModal();
+      pushPlazaState(true);
+      pullPlazaUsers();
+      clearInterval(plazaPollTimer);
+      plazaPollTimer = setInterval(() => { if (!plazaOpen) return; pushPlazaState(false); pullPlazaUsers(); }, 2500);
+      startPlazaCanvasLoop();
+    }
+    function closePlazaModal() {
+      plazaOpen = false;
+      clearInterval(plazaPollTimer); plazaPollTimer = null;
+      cancelAnimationFrame(plazaRaf); plazaRaf = 0;
+      document.getElementById("plazaModal").classList.add("hidden");
+      if (document.getElementById("authGate").classList.contains("hidden") && !modalType && document.getElementById("friendsModal").classList.contains("hidden") && document.getElementById("adminModal").classList.contains("hidden")) {
+        canvas.classList.remove("canvas-blur");
+      }
+    }
+    async function pushPlazaState(force = false) {
+      const me = getMyAccId(); if (!FIREBASE_DB_URL || !me) return;
+      const now = Date.now(); if (!force && now - plazaLastPush < 2200) return;
+      plazaLastPush = now;
+      try {
+        await fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/plaza/${encodeURIComponent(me)}.json`, {
+          method: "PUT", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ key: me, sid: plazaSid, name: profile.name, x: plazaMe.x, y: plazaMe.y, outfit: profile.equipped.outfit, sword: profile.equipped.sword, gear: profile.equipped.gear, msg: now < plazaBubbleUntil ? plazaBubble : "", ts: now })
+        });
+      } catch (e) {}
+    }
+    async function pullPlazaUsers() {
+      if (!FIREBASE_DB_URL) return;
+      try {
+        const d = await (await fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/plaza.json`)).json();
+        const now = Date.now(), me = getMyAccId();
+        const list = [];
+        if (d && typeof d === "object") {
+          for (const [k, v] of Object.entries(d)) {
+            if (!v || now - (v.ts || 0) > 25000) continue;
+            if (k === me && v.sid === plazaSid) continue;
+            list.push({ key: k, name: v.name || k, x: Number(v.x ?? 0.5), y: Number(v.y ?? 0.55), outfit: v.outfit || "farmer_1", sword: v.sword || "sw_1", gear: v.gear || "gr_none", msg: v.msg || "" });
+          }
+        }
+        plazaUsers = list;
+        const badge = document.getElementById("plazaOnlineCount");
+        if (badge) badge.textContent = `${list.length + 1} online`;
+        const sub = document.getElementById("plazaSubCount");
+        if (sub) sub.textContent = `${list.length + 1} người đang ở sảnh`;
+        renderPlazaListOnly();
+      } catch (e) {}
+    }
+    function sendPlazaBubble() {
+      const inp = document.getElementById("plazaChatInp"), txt = (inp?.value || "").trim();
+      if (!txt) return;
+      inp.value = "";
+      plazaBubble = txt.slice(0, 50);
+      plazaBubbleUntil = Date.now() + 5000;
+      pushPlazaState(true);
+    }
+    function walkToPlazaPeer(key) {
+      const u = plazaUsers.find(x => x.key === key);
+      if (!u) return;
+      plazaSelKey = key;
+      plazaMe.tx = Math.max(0.14, Math.min(0.86, u.x + (u.x > 0.5 ? -0.14 : 0.14)));
+      plazaMe.ty = Math.max(0.32, Math.min(0.82, u.y));
+      pushPlazaState(true);
+      renderPlazaListOnly();
+    }
+    function renderPlazaListOnly() {
+      const box = document.getElementById("plazaUsersList"); if (!box) return;
+      if (!plazaUsers.length) { box.innerHTML = `<div class="text-center text-xs text-slate-400 py-4">Chưa có người khác mở sảnh. Rủ bạn bè bấm <b>SẢNH</b>!</div>`; return; }
+      box.innerHTML = plazaUsers.map(u => `<div class="rounded-xl bg-slate-900/90 border ${plazaSelKey === u.key ? "border-teal-400" : "border-slate-800"} px-3 py-2 flex items-center justify-between gap-2">
+        <button onclick="walkToPlazaPeer('${escapeHtml(u.key)}')" class="text-left flex-1 min-w-0">
+          <div class="text-xs font-black text-white truncate">${escapeHtml(u.name)}</div>
+          ${u.msg ? `<div class="text-[10px] text-teal-300 truncate">"${escapeHtml(u.msg)}"</div>` : `<div class="text-[10px] text-slate-400">Chạm để chạy tới đứng cạnh</div>`}
+        </button>
+        <button onclick="closePlazaModal();openFriendsModal();openFriendChat('${escapeHtml(u.key)}','${escapeHtml(u.name)}','${escapeHtml(u.outfit)}')" class="px-3 py-1.5 rounded-lg bg-sky-500 text-[11px] font-extrabold text-white shrink-0">Nhắn tin</button>
+      </div>`).join("");
+    }
+    function renderPlazaModal() {
+      const sheet = document.getElementById("plazaSheet");
+      sheet.innerHTML = `
+        <div class="p-4 pb-2 flex items-center justify-between border-b border-slate-800">
+          <div><h2 class="text-lg font-black text-teal-300">🏛️ Sảnh Chung</h2><p id="plazaSubCount" class="text-[11px] text-slate-400">${plazaUsers.length + 1} người đang ở sảnh</p></div>
+          <button onclick="closePlazaModal()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-bold">Đóng</button>
+        </div>
+        <div class="p-4 flex flex-col gap-3 overflow-y-auto">
+          <canvas id="plazaStage" width="380" height="210" class="w-full h-[200px] rounded-2xl bg-slate-950 border border-teal-400/35 touch-none"></canvas>
+          <div class="flex gap-2">
+            <input id="plazaChatInp" type="text" maxlength="50" placeholder="Nói gì đó nổi trên đầu..." class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white" onkeydown="if(event.key==='Enter') sendPlazaBubble()" />
+            <button onclick="sendPlazaBubble()" class="btn-teal px-4 py-2 rounded-xl text-xs font-black text-white">Gửi</button>
+          </div>
+          <div id="plazaUsersList" class="flex flex-col gap-1.5 max-h-[26vh] overflow-y-auto"></div>
+        </div>`;
+      const cv = document.getElementById("plazaStage");
+      if (cv) {
+        cv.addEventListener("pointerdown", (e) => {
+          const r = cv.getBoundingClientRect();
+          const nx = Math.max(0.12, Math.min(0.88, (e.clientX - r.left) / r.width));
+          const ny = Math.max(0.28, Math.min(0.84, (e.clientY - r.top) / r.height));
+          plazaMe.tx = nx; plazaMe.ty = ny;
+          for (const u of plazaUsers) {
+            if (Math.hypot(u.x - nx, u.y - ny) < 0.12) { plazaSelKey = u.key; renderPlazaListOnly(); break; }
+          }
+          pushPlazaState(true);
+        });
+      }
+      renderPlazaListOnly();
+    }
+    function startPlazaCanvasLoop() {
+      cancelAnimationFrame(plazaRaf);
+      const tick = (ts) => {
+        if (!plazaOpen) return;
+        const cv = document.getElementById("plazaStage");
+        if (cv) {
+          const c = cv.getContext("2d"), w = cv.width, h = cv.height, t = ts * 0.001;
+          plazaMe.x += (plazaMe.tx - plazaMe.x) * 0.12;
+          plazaMe.y += (plazaMe.ty - plazaMe.y) * 0.12;
+          c.clearRect(0, 0, w, h);
+          const bg = c.createRadialGradient(w * 0.5, h * 0.45, 10, w * 0.5, h * 0.5, w * 0.65);
+          bg.addColorStop(0, "#134e4a"); bg.addColorStop(1, "#060d1a");
+          c.fillStyle = bg; c.fillRect(0, 0, w, h);
+          c.strokeStyle = "rgba(94,234,212,0.35)"; c.lineWidth = 2;
+          c.beginPath(); c.ellipse(w * 0.5, h * 0.64, w * 0.38, h * 0.22, 0, 0, Math.PI * 2); c.stroke();
+          const drawAvatar = (x, y, name, outfit, sword, gear, msg, isMe) => {
+            const px = x * w, py = y * h;
+            drawChibiTo(c, px, py, 0.85, outfit, sword, gear, t, 0, true, Math.hypot(plazaMe.tx - plazaMe.x, plazaMe.ty - plazaMe.y) > 0.01);
+            c.font = "800 10px Inter"; c.textAlign = "center";
+            c.fillStyle = isMe ? "#5eead4" : "#f8fafc";
+            c.fillText(name, px, py - 38);
+            if (msg) {
+              const pad = 6, tw = Math.min(130, c.measureText(msg).width + pad * 2);
+              c.fillStyle = "rgba(15,23,42,0.9)"; c.beginPath(); c.roundRect(px - tw * 0.5, py - 62, tw, 18, 7); c.fill();
+              c.fillStyle = "#fde047"; c.fillText(msg, px, py - 50);
+            }
+          };
+          for (const u of plazaUsers) drawAvatar(u.x, u.y, u.name, u.outfit, u.sword, u.gear, u.msg, false);
+          drawAvatar(plazaMe.x, plazaMe.y, profile.name, profile.equipped.outfit, profile.equipped.sword, profile.equipped.gear, Date.now() < plazaBubbleUntil ? plazaBubble : "", true);
+        }
+        plazaRaf = requestAnimationFrame(tick);
+      };
+      plazaRaf = requestAnimationFrame(tick);
+    }
+
     // ADMIN CONTROL CENTER (MÃ 206)
     let admTab = "ops", admPlayers = [], admSelKey = "", admLastBroadcastId = "";
     const isAdminUnlocked = () => sessionStorage.getItem(ADMIN_SES_KEY) === "1";
 
     function closeAdminModal() {
       document.getElementById("adminModal").classList.add("hidden");
-      if (document.getElementById("authGate").classList.contains("hidden") && !modalType && document.getElementById("friendsModal").classList.contains("hidden")) {
+      if (document.getElementById("authGate").classList.contains("hidden") && !modalType && document.getElementById("friendsModal").classList.contains("hidden") && document.getElementById("plazaModal").classList.contains("hidden")) {
         canvas.classList.remove("canvas-blur");
       }
     }
@@ -1261,7 +1428,7 @@
 
     let lastTs = 0;
     function loop(ts) { try { const dt = Math.min(0.033, Math.max(0.001, (ts - lastTs) / 1000 || 0.016)); lastTs = ts; const t = ts * 0.001; if (mode === "lobby") renderLobby(t); else if (mode === "race" && race) updateAndRenderRace(dt, t); else if (mode === "rocket" && rocket) updateAndRenderRocket(dt, t); if (modalType === "shop") drawShopPreviewCanvas(); } catch (e) { console.error(e); } requestAnimationFrame(loop); }
-    window.addEventListener("DOMContentLoaded", () => { loadProfile(); resizeCanvas(); setupJoystick(); if (!currentAccKey) showAuthGate("login"); const unlockBGM = () => { if (profile.sound) startBGM(); window.removeEventListener("click", unlockBGM); window.removeEventListener("touchstart", unlockBGM); window.removeEventListener("keydown", unlockBGM); }; window.addEventListener("click", unlockBGM, { passive: true }); window.addEventListener("touchstart", unlockBGM, { passive: true }); window.addEventListener("keydown", unlockBGM, { passive: true }); pullAdminRemote(); setInterval(pullAdminRemote, 15000); requestAnimationFrame(loop); });
+    window.addEventListener("DOMContentLoaded", () => { loadProfile(); resizeCanvas(); setupJoystick(); if (!currentAccKey) showAuthGate("login"); const unlockBGM = () => { if (profile.sound) startBGM(); window.removeEventListener("click", unlockBGM); window.removeEventListener("touchstart", unlockBGM); window.removeEventListener("keydown", unlockBGM); }; window.addEventListener("click", unlockBGM, { passive: true }); window.addEventListener("touchstart", unlockBGM, { passive: true }); window.addEventListener("keydown", unlockBGM, { passive: true }); pullAdminRemote(); pullPlazaUsers(); setInterval(pullAdminRemote, 15000); requestAnimationFrame(loop); });
   </script>
 </body>
 </html>
