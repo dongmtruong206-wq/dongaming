@@ -3,199 +3,188 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>DonGaming v1.5 — Admin Control Center</title>
+  <title>DonGaming — Sảnh Admin</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       margin: 0; min-height: 100dvh;
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: radial-gradient(circle at 50% 0%, #1d4ed8 0%, #0b1222 55%, #050811 100%);
+      background: radial-gradient(circle at 50% 0%, #1e3a8a 0%, #0b1222 58%, #040711 100%);
       color: #f8fafc;
     }
-    .panel {
-      background: rgba(15, 23, 42, 0.88);
-      border: 1px solid rgba(186, 230, 253, 0.22);
-      backdrop-filter: blur(12px);
+    .card {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.25);
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
     }
-    .btn-orange {
-      background: linear-gradient(180deg, #fb923c 0%, #ea580c 100%);
-      border: 1px solid rgba(255, 237, 213, 0.55);
-    }
-    .btn-blue {
-      background: linear-gradient(180deg, #38bdf8 0%, #1d4ed8 100%);
-      border: 1px solid rgba(224, 242, 254, 0.55);
-    }
+    .btn-gold { background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%); color: #090d16; }
+    .btn-sky { background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%); color: #fff; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="p-3 sm:p-5">
   <div class="max-w-xl mx-auto flex flex-col gap-3.5">
-    <!-- HEADER -->
-    <div class="panel rounded-3xl p-4 flex items-center justify-between gap-2">
+    <header class="card rounded-3xl p-4 flex items-center justify-between gap-2">
       <div>
         <div class="flex items-center gap-2">
           <span class="text-xl">🛡️</span>
-          <h1 class="text-lg sm:text-xl font-black text-amber-300 leading-tight">DonGaming Admin</h1>
+          <h1 class="text-lg font-black text-amber-300">Sảnh Admin Độc Lập</h1>
         </div>
-        <p id="headerMeta" class="text-[11px] text-slate-300 mt-0.5">Đang kiểm tra kết nối Firebase...</p>
+        <p id="statusLine" class="text-[11px] text-slate-300 mt-0.5">Firebase RTDB: Đang kết nối...</p>
       </div>
-      <div class="flex items-center gap-2">
-        <a href="./index.html" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-extrabold text-sky-200 hover:bg-slate-700">Game</a>
-        <button id="lockBtn" onclick="lockAdmin()" class="hidden px-3 py-2 rounded-xl bg-rose-500/20 border border-rose-400/40 text-xs font-extrabold text-rose-200">Khóa</button>
+      <div class="flex gap-2">
+        <a href="./" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs font-extrabold text-sky-200">Mở Game</a>
+        <button id="logoutBtn" onclick="logoutAdmin()" class="hidden px-3 py-2 rounded-xl bg-rose-500/20 border border-rose-400/40 text-xs font-extrabold text-rose-200">Thoát</button>
       </div>
-    </div>
+    </header>
 
-    <!-- AUTH GATE -->
-    <div id="gateBox" class="panel rounded-3xl p-5 flex flex-col gap-3">
-      <h2 id="gateTitle" class="text-base font-black text-white">Xác thực Admin</h2>
-      <p id="gateDesc" class="text-xs text-slate-300">Đang tải...</p>
-      <input id="adminPassInp" type="password" placeholder="Nhập mật khẩu Admin..." class="w-full rounded-2xl bg-slate-950 border border-slate-700 px-3.5 py-3 text-sm font-bold text-white outline-none focus:border-amber-400" onkeydown="if(event.key==='Enter') submitAdminAuth()" />
-      <button id="gateSubmitBtn" onclick="submitAdminAuth()" class="btn-orange w-full py-3 rounded-2xl text-sm font-black text-white">Mở khóa</button>
-    </div>
+    <!-- ĐĂNG NHẬP ADMIN -->
+    <section id="authCard" class="card rounded-3xl p-5 flex flex-col gap-3">
+      <h2 id="authTitle" class="text-base font-black text-white">Xác thực Admin</h2>
+      <p id="authDesc" class="text-xs text-slate-300"></p>
+      <input id="passInput" type="password" placeholder="Mật khẩu Admin (tối thiểu 4 ký tự)..." class="w-full rounded-2xl bg-slate-950 border border-slate-700 px-3.5 py-3 text-sm font-bold text-white outline-none focus:border-amber-400" onkeydown="if(event.key==='Enter') submitAuth()" />
+      <button id="authBtn" onclick="submitAuth()" class="btn-gold w-full py-3 rounded-2xl text-sm font-black">Vào sảnh Admin</button>
+    </section>
 
-    <!-- MAIN DASHBOARD -->
-    <div id="dashboardBox" class="hidden flex flex-col gap-3.5">
-      <!-- KPIs -->
+    <!-- SẢNH ĐIỀU HÀNH -->
+    <main id="adminMain" class="hidden flex flex-col gap-3.5">
       <div class="grid grid-cols-3 gap-2">
-        <div class="panel rounded-2xl p-3 text-center">
-          <div class="text-[10px] font-bold text-slate-400 uppercase">Tài khoản</div>
-          <div id="kpiPlayers" class="text-lg font-black text-white mt-0.5">0</div>
+        <div class="card rounded-2xl p-3 text-center">
+          <div class="text-[10px] text-slate-400 font-bold">TÀI KHOẢN</div>
+          <div id="kpiCount" class="text-lg font-black text-white mt-0.5">0</div>
         </div>
-        <div class="panel rounded-2xl p-3 text-center">
-          <div class="text-[10px] font-bold text-slate-400 uppercase">Độ khó Bot</div>
-          <div id="kpiDiff" class="text-lg font-black text-sky-300 mt-0.5">Thường</div>
+        <div class="card rounded-2xl p-3 text-center">
+          <div class="text-[10px] text-slate-400 font-bold">ĐỘ KHÓ BOT</div>
+          <div id="kpiBot" class="text-lg font-black text-sky-300 mt-0.5">Thường</div>
         </div>
-        <div class="panel rounded-2xl p-3 text-center">
-          <div class="text-[10px] font-bold text-slate-400 uppercase">Thưởng DC</div>
+        <div class="card rounded-2xl p-3 text-center">
+          <div class="text-[10px] text-slate-400 font-bold">THƯỞNG DC</div>
           <div id="kpiMult" class="text-lg font-black text-amber-300 mt-0.5">1.0x</div>
         </div>
       </div>
 
-      <!-- TABS -->
-      <div class="grid grid-cols-3 gap-2">
-        <button id="tabOps" onclick="switchTab('ops')" class="py-2.5 rounded-2xl text-xs font-black bg-amber-500 text-slate-950">⚙️ Điều hành</button>
-        <button id="tabPlayers" onclick="switchTab('players')" class="py-2.5 rounded-2xl text-xs font-black bg-slate-800 text-slate-300 border border-slate-700">👤 Tài khoản</button>
-        <button id="tabNotify" onclick="switchTab('notify')" class="py-2.5 rounded-2xl text-xs font-black bg-slate-800 text-slate-300 border border-slate-700">📣 Thông báo</button>
-      </div>
+      <nav class="grid grid-cols-3 gap-2">
+        <button id="tOps" onclick="setTab('ops')" class="py-2.5 rounded-2xl text-xs font-black bg-amber-400 text-slate-950">⚙️ Điều hành</button>
+        <button id="tPlayers" onclick="setTab('players')" class="py-2.5 rounded-2xl text-xs font-black bg-slate-800 text-slate-300">👤 Tài khoản</button>
+        <button id="tNotify" onclick="setTab('notify')" class="py-2.5 rounded-2xl text-xs font-black bg-slate-800 text-slate-300">📣 Thông báo</button>
+      </nav>
 
-      <!-- TAB 1: OPS -->
-      <div id="paneOps" class="flex flex-col gap-3">
-        <div class="panel rounded-3xl p-4 flex flex-col gap-2.5">
+      <!-- ĐIỀU HÀNH -->
+      <section id="pOps" class="flex flex-col gap-3">
+        <div class="card rounded-3xl p-4 flex flex-col gap-2.5">
           <div class="flex items-center justify-between">
-            <span class="text-sm font-black text-white">Trạng thái máy chủ</span>
-            <button id="maintToggleBtn" onclick="toggleMaintenance()" class="px-3.5 py-1.5 rounded-xl text-xs font-black bg-emerald-500 text-slate-950">HOẠT ĐỘNG</button>
+            <span class="text-sm font-black">Bảo trì game</span>
+            <button id="maintBtn" onclick="toggleMaint()" class="px-3.5 py-1.5 rounded-xl text-xs font-black bg-emerald-400 text-slate-950">HOẠT ĐỘNG</button>
           </div>
-          <input id="maintMsgInp" type="text" placeholder="Thông báo khi bảo trì..." class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2.5 text-xs text-white outline-none focus:border-sky-400" />
-          <button onclick="saveMaintenanceMsg()" class="btn-blue py-2 rounded-xl text-xs font-black text-white">Lưu nội dung bảo trì</button>
+          <input id="maintMsg" type="text" placeholder="Thông báo khi bảo trì..." class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white" />
+          <button onclick="saveMaintMsg()" class="btn-sky py-2 rounded-xl text-xs font-black">Lưu thông báo bảo trì</button>
         </div>
 
-        <div class="panel rounded-3xl p-4 flex flex-col gap-2.5">
+        <div class="card rounded-3xl p-4 flex flex-col gap-2.5">
           <span class="text-sm font-black text-sky-300">Độ khó Bot &amp; Boss</span>
-          <div id="diffButtons" class="grid grid-cols-4 gap-1.5"></div>
-          <div class="flex items-center justify-between text-xs font-bold text-slate-300 mt-2">
+          <div id="botGrid" class="grid grid-cols-4 gap-1.5"></div>
+          <div class="flex justify-between text-xs font-bold text-slate-300 mt-2">
             <span>Hệ số thưởng DC màn chơi</span>
-            <span id="multVal" class="text-amber-300 font-black">1.0x</span>
+            <span id="multLabel" class="text-amber-300 font-black">1.0x</span>
           </div>
-          <input id="multSlider" type="range" min="0.5" max="5" step="0.25" value="1" oninput="onMultChange(this.value)" class="w-full accent-amber-400 cursor-pointer" />
+          <input id="multRange" type="range" min="0.5" max="5" step="0.25" value="1" oninput="onMultSlide(this.value)" class="w-full accent-amber-400" />
         </div>
 
-        <div class="panel rounded-3xl p-4 flex flex-col gap-2.5">
+        <div class="card rounded-3xl p-4 flex flex-col gap-2.5">
           <span class="text-sm font-black text-emerald-300">Tỉ lệ Xì Dách</span>
-          <div class="grid grid-cols-2 gap-2.5 text-xs">
-            <div>
-              <label class="text-[11px] text-slate-400 block mb-1">Hệ số ăn thưởng</label>
-              <input id="bjRateInp" type="number" step="0.05" min="0.1" max="5" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 font-bold text-white" />
-            </div>
-            <div>
-              <label class="text-[11px] text-slate-400 block mb-1">Lợi thế nhà cái (0-1)</label>
-              <input id="bjEdgeInp" type="number" step="0.05" min="0" max="1" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 font-bold text-white" />
-            </div>
-            <div>
-              <label class="text-[11px] text-slate-400 block mb-1">Cược tối thiểu (DC)</label>
-              <input id="bjMinInp" type="number" step="50" min="10" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 font-bold text-white" />
-            </div>
-            <div>
-              <label class="text-[11px] text-slate-400 block mb-1">Cược tối đa (DC)</label>
-              <input id="bjMaxInp" type="number" step="100" min="100" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 font-bold text-white" />
-            </div>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div><label class="text-[11px] text-slate-400 block mb-1">Hệ số ăn</label><input id="bjRate" type="number" step="0.05" min="0.1" max="5" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 font-bold" /></div>
+            <div><label class="text-[11px] text-slate-400 block mb-1">Lợi thế nhà cái (0-1)</label><input id="bjEdge" type="number" step="0.05" min="0" max="1" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 font-bold" /></div>
+            <div><label class="text-[11px] text-slate-400 block mb-1">Cược tối thiểu</label><input id="bjMin" type="number" step="50" min="10" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 font-bold" /></div>
+            <div><label class="text-[11px] text-slate-400 block mb-1">Cược tối đa</label><input id="bjMax" type="number" step="100" min="100" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 font-bold" /></div>
           </div>
-          <button onclick="saveBjConfig()" class="btn-blue py-2.5 rounded-2xl text-xs font-black text-white mt-1">Lưu cấu hình Xì Dách</button>
+          <button onclick="saveBj()" class="btn-sky py-2.5 rounded-2xl text-xs font-black mt-1">Lưu cấu hình Xì Dách</button>
         </div>
-      </div>
+      </section>
 
-      <!-- TAB 2: PLAYERS -->
-      <div id="panePlayers" class="hidden flex flex-col gap-3">
-        <div class="panel rounded-3xl p-4 flex flex-col gap-3">
-          <div class="flex gap-2">
-            <input id="searchPlayerInp" type="text" placeholder="Tìm tên tài khoản..." oninput="renderPlayerList()" class="flex-1 rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white outline-none focus:border-sky-400" />
-            <button onclick="refreshPlayers(true)" class="px-3.5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-extrabold text-sky-300">Tải lại</button>
-          </div>
-          <div id="playerChips" class="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar"></div>
-          <div id="playerDetail" class="rounded-2xl bg-slate-950/80 border border-slate-800 p-3.5 text-xs text-slate-400">Chưa có tài khoản nào.</div>
+      <!-- TÀI KHOẢN -->
+      <section id="pPlayers" class="hidden card rounded-3xl p-4 flex flex-col gap-3">
+        <div class="flex gap-2">
+          <input id="searchAcc" type="text" placeholder="Tìm tên tài khoản..." oninput="renderPlayers()" class="flex-1 rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white" />
+          <button onclick="loadPlayers(true)" class="px-3.5 py-2 rounded-xl bg-slate-800 text-xs font-black text-sky-300">Tải lại</button>
         </div>
-      </div>
+        <div id="playerChips" class="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar"></div>
+        <div id="playerCard" class="rounded-2xl bg-slate-950/80 border border-slate-800 p-3.5 text-xs text-slate-400">Chưa có tài khoản.</div>
+      </section>
 
-      <!-- TAB 3: NOTIFY -->
-      <div id="paneNotify" class="hidden flex flex-col gap-3">
-        <div class="panel rounded-3xl p-4 flex flex-col gap-2.5">
-          <span class="text-sm font-black text-amber-300">Gửi thông báo toàn hệ thống</span>
-          <input id="notiTitleInp" type="text" placeholder="Tiêu đề (VD: Sự kiện x2 DC cuối tuần)" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2.5 text-xs text-white outline-none focus:border-amber-400" />
-          <textarea id="notiBodyInp" rows="4" placeholder="Nội dung thông báo gửi tới người chơi..." class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2.5 text-xs text-white outline-none focus:border-amber-400"></textarea>
-          <button onclick="sendBroadcast()" class="btn-orange py-3 rounded-2xl text-xs font-black text-white">📣 Phát thông báo ngay</button>
-          <div id="broadcastHistory" class="mt-2 flex flex-col gap-1.5"></div>
-        </div>
-      </div>
-    </div>
+      <!-- THÔNG BÁO -->
+      <section id="pNotify" class="hidden card rounded-3xl p-4 flex flex-col gap-2.5">
+        <span class="text-sm font-black text-amber-300">Gửi thông báo toàn hệ thống</span>
+        <input id="notiTitle" type="text" placeholder="Tiêu đề..." class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2.5 text-xs text-white" />
+        <textarea id="notiBody" rows="4" placeholder="Nội dung thông báo..." class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2.5 text-xs text-white"></textarea>
+        <button onclick="sendNoti()" class="btn-gold py-3 rounded-2xl text-xs font-black">📣 Phát thông báo</button>
+        <div id="notiList" class="mt-2 flex flex-col gap-1.5"></div>
+      </section>
+    </main>
   </div>
 
-  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900/95 border border-amber-400/50 text-xs font-black text-amber-300 shadow-xl"></div>
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-950 border border-amber-400/50 text-xs font-black text-amber-300"></div>
 
   <script>
-    const FIREBASE_DB_URL = "https://dongaming-eae31-default-rtdb.asia-southeast1.firebasedatabase.app";
-    const ADMIN_CONFIG_KEY = "dongaming_v15_admin_config";
-    const ADMIN_PASS_HASH_KEY = "dongaming_v15_admin_pass_hash";
-    const ADMIN_SESSION_KEY = "dongaming_v15_admin_auth";
-    const ACCOUNTS_KEY = "dongaming_v15_accounts";
-    const ACCOUNT_DATA_PREFIX = "dongaming_v15_acc_data_";
-    const LEADERBOARD_KEY = "dongaming_v15_players";
+    const DB_URL = "https://dongaming-eae31-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const CFG_KEY = "dongaming_v15_admin_config";
+    const PASS_KEY = "dongaming_v15_admin_pass_hash";
+    const SES_KEY = "dongaming_admin_panel_auth";
+    const ACCS_KEY = "dongaming_v15_accounts";
+    const ACC_PREFIX = "dongaming_v15_acc_data_";
 
-    const BOT_DIFF_PRESETS = {
+    const BOT_PRESETS = {
       easy:      { label: "Dễ",      hp: 0.75, dmg: 0.7,  spd: 0.82, cd: 1.3 },
       normal:    { label: "Thường",  hp: 1.0,  dmg: 1.0,  spd: 1.0,  cd: 1.0 },
       hard:      { label: "Khó",     hp: 1.35, dmg: 1.3,  spd: 1.18, cd: 0.82 },
       nightmare: { label: "Ác mộng", hp: 1.8,  dmg: 1.65, spd: 1.35, cd: 0.65 }
     };
 
-    const ALL_OUTFIT_IDS = [
+    const ALL_OUTFITS = [
       ...Array.from({ length: 20 }, (_, i) => `farmer_${i + 1}`),
       ...Array.from({ length: 10 }, (_, i) => `rare_${i + 1}`),
       ...Array.from({ length: 5 }, (_, i) => `leg_${i + 1}`)
     ];
-    const ALL_SWORD_IDS = Array.from({ length: 8 }, (_, i) => `sw_${i + 1}`);
-    const ALL_GEAR_IDS = ["gr_none", "gr_bag", "gr_ammo", "gr_wing", "gr_pet"];
+    const ALL_SWORDS = Array.from({ length: 8 }, (_, i) => `sw_${i + 1}`);
+    const ALL_GEARS = ["gr_none", "gr_bag", "gr_ammo", "gr_wing", "gr_pet"];
 
-    function defaultAdminConfig() {
-      return {
-        maintenance: false,
-        maintenanceMsg: "Hệ thống đang bảo trì định kỳ, quay lại sau ít phút.",
-        rewardMult: 1.0,
-        botDifficulty: "normal",
-        bjPayoutRate: 0.9,
-        bjDealerEdge: 0.5,
-        bjMinBet: 100,
-        bjMaxBet: 1000,
-        updatedAt: Date.now()
-      };
+    const defaultCfg = () => ({
+      maintenance: false,
+      maintenanceMsg: "Hệ thống đang bảo trì, quay lại sau ít phút.",
+      rewardMult: 1.0,
+      botDifficulty: "normal",
+      bjPayoutRate: 0.9,
+      bjDealerEdge: 0.5,
+      bjMinBet: 100,
+      bjMaxBet: 1000,
+      updatedAt: Date.now()
+    });
+
+    let cfg = (() => {
+      try { return { ...defaultCfg(), ...JSON.parse(localStorage.getItem(CFG_KEY) || "{}") }; }
+      catch { return defaultCfg(); }
+    })();
+    let players = [];
+    let selectedKey = "";
+    let toastTimer = null;
+
+    const normKey = (s) => String(s || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    const fmtDC = (n) => `${Math.round(Number(n || 0)).toLocaleString("vi-VN")} DC`;
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 2200);
     }
 
-    function hashPass(accKey, pass) {
-      const str = "DonGaming_v15_" + accKey + "_" + String(pass || "");
+    function hashPass(pass) {
+      const str = "DonGaming_AdminPanel_" + String(pass || "");
       let h1 = 0xdeadbeef ^ str.length, h2 = 0x41c6ce57 ^ str.length;
       for (let i = 0; i < str.length; i++) {
         const ch = str.charCodeAt(i);
@@ -207,324 +196,245 @@
       return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
     }
 
-    const normKey = (s) => String(s || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
-    const fmtDC = (n) => `${Math.round(Number(n || 0)).toLocaleString("vi-VN")} DC`;
-    const escapeHtml = (s) => String(s || "").replace(/[&<>"']/g, ch => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[ch]));
-
-    let toastTimer = null;
-    function toast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.classList.remove("hidden");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add("hidden"), 2200);
+    function initAuth() {
+      document.getElementById("statusLine").textContent = DB_URL ? "Firebase RTDB: Đã kết nối" : "Chế độ cục bộ";
+      if (sessionStorage.getItem(SES_KEY) === "1") return enterAdmin();
+      const hasPass = !!localStorage.getItem(PASS_KEY);
+      document.getElementById("authCard").classList.remove("hidden");
+      document.getElementById("adminMain").classList.add("hidden");
+      document.getElementById("logoutBtn").classList.add("hidden");
+      document.getElementById("authTitle").textContent = hasPass ? "Đăng nhập sảnh Admin" : "Tạo mật khẩu Admin lần đầu";
+      document.getElementById("authDesc").textContent = hasPass
+        ? "Nhập mật khẩu Admin để điều hành game."
+        : "Chưa có mật khẩu. Đặt mật khẩu tối thiểu 4 ký tự.";
+      document.getElementById("authBtn").textContent = hasPass ? "Mở khóa" : "Lưu & Vào sảnh";
     }
 
-    let adminConfig = (() => {
-      try { return { ...defaultAdminConfig(), ...JSON.parse(localStorage.getItem(ADMIN_CONFIG_KEY) || "{}") }; }
-      catch (e) { return defaultAdminConfig(); }
-    })();
-    let playersList = [];
-    let selectedPlayerKey = "";
-    let activeTab = "ops";
-
-    function initAuthGate() {
-      const authed = sessionStorage.getItem(ADMIN_SESSION_KEY) === "1";
-      const hasPass = !!localStorage.getItem(ADMIN_PASS_HASH_KEY);
-      document.getElementById("headerMeta").textContent = FIREBASE_DB_URL ? "Firebase RTDB: Đã cấu hình" : "Chế độ cục bộ (localStorage)";
-      if (authed) {
-        showDashboard();
-        return;
-      }
-      document.getElementById("gateBox").classList.remove("hidden");
-      document.getElementById("dashboardBox").classList.add("hidden");
-      document.getElementById("lockBtn").classList.add("hidden");
-      document.getElementById("gateTitle").textContent = hasPass ? "Đăng nhập Admin" : "Tạo mật khẩu Admin lần đầu";
-      document.getElementById("gateDesc").textContent = hasPass
-        ? "Nhập mật khẩu Admin đã thiết lập trên trình duyệt này."
-        : "Chưa có mật khẩu Admin. Hãy đặt mật khẩu tối thiểu 4 ký tự.";
-      document.getElementById("gateSubmitBtn").textContent = hasPass ? "Mở khóa" : "Lưu mật khẩu & Vào";
-    }
-
-    function submitAdminAuth() {
-      const pass = document.getElementById("adminPassInp").value || "";
-      if (pass.length < 4) return toast("Mật khẩu tối thiểu 4 ký tự!");
-      const h = hashPass("dongaming_admin", pass);
-      const saved = localStorage.getItem(ADMIN_PASS_HASH_KEY);
+    function submitAuth() {
+      const p = document.getElementById("passInput").value || "";
+      if (p.length < 4) return toast("Tối thiểu 4 ký tự!");
+      const h = hashPass(p);
+      const saved = localStorage.getItem(PASS_KEY);
       if (!saved) {
-        localStorage.setItem(ADMIN_PASS_HASH_KEY, h);
-        sessionStorage.setItem(ADMIN_SESSION_KEY, "1");
-        toast("Đã tạo mật khẩu Admin!");
-        showDashboard();
+        localStorage.setItem(PASS_KEY, h);
+        sessionStorage.setItem(SES_KEY, "1");
+        enterAdmin();
       } else if (saved === h) {
-        sessionStorage.setItem(ADMIN_SESSION_KEY, "1");
-        toast("Mở khóa thành công!");
-        showDashboard();
+        sessionStorage.setItem(SES_KEY, "1");
+        enterAdmin();
       } else {
-        toast("Sai mật khẩu Admin!");
+        toast("Sai mật khẩu!");
       }
     }
 
-    function lockAdmin() {
-      sessionStorage.removeItem(ADMIN_SESSION_KEY);
-      document.getElementById("adminPassInp").value = "";
-      initAuthGate();
+    function logoutAdmin() {
+      sessionStorage.removeItem(SES_KEY);
+      document.getElementById("passInput").value = "";
+      initAuth();
     }
 
-    async function showDashboard() {
-      document.getElementById("gateBox").classList.add("hidden");
-      document.getElementById("dashboardBox").classList.remove("hidden");
-      document.getElementById("lockBtn").classList.remove("hidden");
-      await pullRemoteConfig();
-      syncOpsUI();
-      await refreshPlayers(false);
-      await loadBroadcastHistory();
+    async function enterAdmin() {
+      document.getElementById("authCard").classList.add("hidden");
+      document.getElementById("adminMain").classList.remove("hidden");
+      document.getElementById("logoutBtn").classList.remove("hidden");
+      await pullCfg();
+      renderCfg();
+      await loadPlayers(false);
+      await loadNotis();
     }
 
-    function switchTab(tab) {
-      activeTab = tab;
-      for (const [k, id] of [["ops","tabOps"],["players","tabPlayers"],["notify","tabNotify"]]) {
-        const btn = document.getElementById(id);
-        btn.className = k === tab
-          ? "py-2.5 rounded-2xl text-xs font-black bg-amber-500 text-slate-950"
-          : "py-2.5 rounded-2xl text-xs font-black bg-slate-800 text-slate-300 border border-slate-700";
+    function setTab(tab) {
+      for (const [k, id] of [["ops","tOps"],["players","tPlayers"],["notify","tNotify"]]) {
+        document.getElementById(id).className = k === tab
+          ? "py-2.5 rounded-2xl text-xs font-black bg-amber-400 text-slate-950"
+          : "py-2.5 rounded-2xl text-xs font-black bg-slate-800 text-slate-300";
       }
-      document.getElementById("paneOps").classList.toggle("hidden", tab !== "ops");
-      document.getElementById("panePlayers").classList.toggle("hidden", tab !== "players");
-      document.getElementById("paneNotify").classList.toggle("hidden", tab !== "notify");
-      if (tab === "players") refreshPlayers(true);
+      document.getElementById("pOps").classList.toggle("hidden", tab !== "ops");
+      document.getElementById("pPlayers").classList.toggle("hidden", tab !== "players");
+      document.getElementById("pNotify").classList.toggle("hidden", tab !== "notify");
+      if (tab === "players") loadPlayers(true);
     }
 
-    async function pullRemoteConfig() {
-      if (!FIREBASE_DB_URL) return;
+    async function pullCfg() {
+      if (!DB_URL) return;
       try {
-        const r = await fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/config.json`);
-        const d = await r.json();
+        const d = await (await fetch(`${DB_URL}/dongaming/config.json`)).json();
         if (d && typeof d === "object") {
-          adminConfig = { ...defaultAdminConfig(), ...d };
-          localStorage.setItem(ADMIN_CONFIG_KEY, JSON.stringify(adminConfig));
+          cfg = { ...defaultCfg(), ...d };
+          localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
         }
-      } catch (e) {}
+      } catch {}
     }
 
-    async function pushRemoteConfig() {
-      adminConfig.updatedAt = Date.now();
-      localStorage.setItem(ADMIN_CONFIG_KEY, JSON.stringify(adminConfig));
-      syncOpsUI();
-      if (!FIREBASE_DB_URL) return toast("Đã lưu cục bộ!");
+    async function pushCfg() {
+      cfg.updatedAt = Date.now();
+      localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+      renderCfg();
+      if (!DB_URL) return toast("Đã lưu cục bộ");
       try {
-        await fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/config.json`, {
-          method: "PUT", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(adminConfig)
+        await fetch(`${DB_URL}/dongaming/config.json`, {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg)
         });
-        toast("Đã đồng bộ cấu hình lên Firebase!");
-      } catch (e) {
-        toast("Lỗi mạng khi đẩy Firebase, đã lưu cục bộ.");
-      }
+        toast("Đã cập nhật Firebase!");
+      } catch { toast("Lỗi mạng khi lưu Firebase"); }
     }
 
-    function syncOpsUI() {
-      const preset = BOT_DIFF_PRESETS[adminConfig.botDifficulty] || BOT_DIFF_PRESETS.normal;
-      document.getElementById("kpiDiff").textContent = preset.label;
-      document.getElementById("kpiMult").textContent = `${adminConfig.rewardMult}x`;
-
-      const mBtn = document.getElementById("maintToggleBtn");
-      mBtn.textContent = adminConfig.maintenance ? "ĐANG BẢO TRÌ" : "HOẠT ĐỘNG";
-      mBtn.className = adminConfig.maintenance
+    function renderCfg() {
+      const pr = BOT_PRESETS[cfg.botDifficulty] || BOT_PRESETS.normal;
+      document.getElementById("kpiBot").textContent = pr.label;
+      document.getElementById("kpiMult").textContent = `${cfg.rewardMult}x`;
+      const mBtn = document.getElementById("maintBtn");
+      mBtn.textContent = cfg.maintenance ? "BẢO TRÌ" : "HOẠT ĐỘNG";
+      mBtn.className = cfg.maintenance
         ? "px-3.5 py-1.5 rounded-xl text-xs font-black bg-rose-500 text-white"
-        : "px-3.5 py-1.5 rounded-xl text-xs font-black bg-emerald-500 text-slate-950";
-      document.getElementById("maintMsgInp").value = adminConfig.maintenanceMsg || "";
-
-      document.getElementById("diffButtons").innerHTML = Object.entries(BOT_DIFF_PRESETS).map(([k, p]) => `
-        <button onclick="setDifficulty('${k}')" class="py-2 rounded-xl text-xs font-black ${adminConfig.botDifficulty === k ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300 border border-slate-700"}">${p.label}</button>
+        : "px-3.5 py-1.5 rounded-xl text-xs font-black bg-emerald-400 text-slate-950";
+      document.getElementById("maintMsg").value = cfg.maintenanceMsg || "";
+      document.getElementById("botGrid").innerHTML = Object.entries(BOT_PRESETS).map(([k, v]) => `
+        <button onclick="cfg.botDifficulty='${k}';pushCfg()" class="py-2 rounded-xl text-xs font-black ${cfg.botDifficulty===k?'bg-sky-500 text-white':'bg-slate-800 text-slate-300'}">${v.label}</button>
       `).join("");
-
-      document.getElementById("multSlider").value = adminConfig.rewardMult;
-      document.getElementById("multVal").textContent = `${adminConfig.rewardMult}x`;
-
-      document.getElementById("bjRateInp").value = adminConfig.bjPayoutRate;
-      document.getElementById("bjEdgeInp").value = adminConfig.bjDealerEdge;
-      document.getElementById("bjMinInp").value = adminConfig.bjMinBet;
-      document.getElementById("bjMaxInp").value = adminConfig.bjMaxBet;
+      document.getElementById("multRange").value = cfg.rewardMult;
+      document.getElementById("multLabel").textContent = `${cfg.rewardMult}x`;
+      document.getElementById("bjRate").value = cfg.bjPayoutRate;
+      document.getElementById("bjEdge").value = cfg.bjDealerEdge;
+      document.getElementById("bjMin").value = cfg.bjMinBet;
+      document.getElementById("bjMax").value = cfg.bjMaxBet;
     }
 
-    function toggleMaintenance() { adminConfig.maintenance = !adminConfig.maintenance; pushRemoteConfig(); }
-    function saveMaintenanceMsg() { adminConfig.maintenanceMsg = (document.getElementById("maintMsgInp").value || "").trim(); pushRemoteConfig(); }
-    function setDifficulty(k) { adminConfig.botDifficulty = k; pushRemoteConfig(); }
-    function onMultChange(v) { adminConfig.rewardMult = Number(v); document.getElementById("multVal").textContent = `${v}x`; document.getElementById("kpiMult").textContent = `${v}x`; clearTimeout(window._multTimer); window._multTimer = setTimeout(pushRemoteConfig, 250); }
-    function saveBjConfig() {
-      adminConfig.bjPayoutRate = Math.max(0.1, Number(document.getElementById("bjRateInp").value || 0.9));
-      adminConfig.bjDealerEdge = Math.max(0, Math.min(1, Number(document.getElementById("bjEdgeInp").value || 0.5)));
-      adminConfig.bjMinBet = Math.max(10, Number(document.getElementById("bjMinInp").value || 100));
-      adminConfig.bjMaxBet = Math.max(adminConfig.bjMinBet, Number(document.getElementById("bjMaxInp").value || 1000));
-      pushRemoteConfig();
+    function toggleMaint() { cfg.maintenance = !cfg.maintenance; pushCfg(); }
+    function saveMaintMsg() { cfg.maintenanceMsg = (document.getElementById("maintMsg").value || "").trim(); pushCfg(); }
+    function onMultSlide(v) { cfg.rewardMult = Number(v); document.getElementById("multLabel").textContent = `${v}x`; document.getElementById("kpiMult").textContent = `${v}x`; clearTimeout(window._mt); window._mt = setTimeout(pushCfg, 250); }
+    function saveBj() {
+      cfg.bjPayoutRate = Math.max(0.1, Number(document.getElementById("bjRate").value || 0.9));
+      cfg.bjDealerEdge = Math.max(0, Math.min(1, Number(document.getElementById("bjEdge").value || 0.5)));
+      cfg.bjMinBet = Math.max(10, Number(document.getElementById("bjMin").value || 100));
+      cfg.bjMaxBet = Math.max(cfg.bjMinBet, Number(document.getElementById("bjMax").value || 1000));
+      pushCfg();
     }
 
-    function readLocalAccBundle(key) {
-      try { return JSON.parse(localStorage.getItem(ACCOUNT_DATA_PREFIX + key) || "null"); } catch (e) { return null; }
-    }
-    function writeLocalAccBundle(key, bundle) {
-      try { localStorage.setItem(ACCOUNT_DATA_PREFIX + key, JSON.stringify(bundle)); } catch (e) {}
-    }
-
-    async function refreshPlayers(showMsg = false) {
+    async function loadPlayers(show) {
       const map = {};
       try {
-        const accs = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "{}");
+        const accs = JSON.parse(localStorage.getItem(ACCS_KEY) || "{}");
         for (const [k, v] of Object.entries(accs)) {
-          const p = readLocalAccBundle(k)?.profile || v.profile || {};
-          map[k] = { key: k, name: v.name || k, coins: Number(p.coins || 0), botDamageTotal: Number(p.botDamageTotal || 0), bestRaceStage: p.bestRaceStage || 1, bestRocketStage: p.bestRocketStage || 1, banned: !!p.banned, source: "local" };
+          const b = JSON.parse(localStorage.getItem(ACC_PREFIX + k) || "null");
+          const p = b?.profile || v.profile || {};
+          map[k] = { key: k, name: v.name || k, coins: Number(p.coins || 0), banned: !!p.banned, src: "local" };
         }
-      } catch (e) {}
-      try {
-        const lb = JSON.parse(localStorage.getItem(LEADERBOARD_KEY) || "{}");
-        for (const [k, v] of Object.entries(lb)) {
-          const nk = normKey(k);
-          if (!map[nk]) map[nk] = { key: nk, name: v.name || nk, coins: Number(v.coins || 0), botDamageTotal: Number(v.botDamageTotal || 0), bestRaceStage: 1, bestRocketStage: 1, banned: false, source: "lb" };
-        }
-      } catch (e) {}
-
-      if (FIREBASE_DB_URL) {
+      } catch {}
+      if (DB_URL) {
         try {
-          const r = await fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/players.json`);
-          const d = await r.json();
+          const d = await (await fetch(`${DB_URL}/dongaming/players.json`)).json();
           if (d && typeof d === "object") {
             for (const [k, v] of Object.entries(d)) {
               const nk = normKey(k);
-              map[nk] = { key: nk, name: v.name || nk, coins: Number(v.coins || 0), botDamageTotal: Number(v.botDamageTotal || 0), bestRaceStage: v.bestRaceStage || 1, bestRocketStage: v.bestRocketStage || 1, banned: !!v.banned, source: "firebase" };
+              map[nk] = { key: nk, name: v.name || nk, coins: Number(v.coins || 0), banned: !!v.banned, src: "firebase" };
             }
           }
-        } catch (e) {}
+        } catch {}
       }
-
-      playersList = Object.values(map).sort((a, b) => b.coins - a.coins);
-      document.getElementById("kpiPlayers").textContent = String(playersList.length);
-      if (!selectedPlayerKey && playersList[0]) selectedPlayerKey = playersList[0].key;
-      renderPlayerList();
-      if (showMsg) toast(`Đã tải ${playersList.length} tài khoản`);
+      players = Object.values(map).sort((a, b) => b.coins - a.coins);
+      document.getElementById("kpiCount").textContent = String(players.length);
+      if (!selectedKey && players[0]) selectedKey = players[0].key;
+      renderPlayers();
+      if (show) toast(`Đã tải ${players.length} tài khoản`);
     }
 
-    function renderPlayerList() {
-      const q = normKey(document.getElementById("searchPlayerInp")?.value || "");
-      const filtered = q ? playersList.filter(p => normKey(p.name).includes(q) || p.key.includes(q)) : playersList;
-      document.getElementById("playerChips").innerHTML = filtered.map(p => `
-        <button onclick="selectedPlayerKey='${p.key}';renderPlayerList()" class="px-3 py-1.5 rounded-xl text-[11px] font-black whitespace-nowrap ${selectedPlayerKey === p.key ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300 border border-slate-700"}">
-          ${escapeHtml(p.name)} • ${Math.round(p.coins).toLocaleString("vi-VN")}
-        </button>
-      `).join("") || `<span class="text-xs text-slate-400">Không tìm thấy tài khoản.</span>`;
-
-      const sel = filtered.find(p => p.key === selectedPlayerKey) || filtered[0];
-      const box = document.getElementById("playerDetail");
-      if (!sel) { box.innerHTML = "Chưa chọn tài khoản."; return; }
-      selectedPlayerKey = sel.key;
-      box.innerHTML = `
-        <div class="flex flex-col gap-2 text-xs text-slate-200">
-          <div class="flex justify-between"><span class="text-slate-400">Tài khoản:</span><b class="text-white">${escapeHtml(sel.name)} (${sel.source})</b></div>
-          <div class="flex justify-between"><span class="text-slate-400">Số dư DC:</span><b class="text-amber-300">${fmtDC(sel.coins)}</b></div>
-          <div class="flex justify-between"><span class="text-slate-400">Tổng dame Bot:</span><b class="text-emerald-300">${Math.round(sel.botDamageTotal).toLocaleString("vi-VN")}</b></div>
-          <div class="flex justify-between"><span class="text-slate-400">Màn Đua / Rocket:</span><b class="text-sky-300">${sel.bestRaceStage} / ${sel.bestRocketStage}</b></div>
-          <div class="flex gap-2 mt-2">
-            <input id="pumpAmtInp" type="number" step="1000" value="50000" class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 font-black text-white" />
-            <button onclick="pumpPlayerCoins('${sel.key}', 1)" class="btn-orange px-3.5 py-2 rounded-xl font-black text-white">+ Bơm</button>
-            <button onclick="pumpPlayerCoins('${sel.key}', -1)" class="px-3 py-2 rounded-xl bg-rose-500/20 border border-rose-400/40 font-black text-rose-200">- Trừ</button>
+    function renderPlayers() {
+      const q = normKey(document.getElementById("searchAcc")?.value || "");
+      const list = q ? players.filter(p => normKey(p.name).includes(q) || p.key.includes(q)) : players;
+      document.getElementById("playerChips").innerHTML = list.map(p => `
+        <button onclick="selectedKey='${p.key}';renderPlayers()" class="px-3 py-1.5 rounded-xl text-[11px] font-black whitespace-nowrap ${selectedKey===p.key?'bg-sky-500 text-white':'bg-slate-800 text-slate-300'}">${esc(p.name)} • ${Math.round(p.coins).toLocaleString("vi-VN")}</button>
+      `).join("") || `<span class="text-slate-400">Không có tài khoản.</span>`;
+      const sel = list.find(p => p.key === selectedKey) || list[0];
+      const card = document.getElementById("playerCard");
+      if (!sel) { card.textContent = "Chưa chọn tài khoản."; return; }
+      selectedKey = sel.key;
+      card.innerHTML = `
+        <div class="flex flex-col gap-2 text-slate-200">
+          <div class="flex justify-between"><span class="text-slate-400">Tài khoản:</span><b>${esc(sel.name)} (${sel.src})</b></div>
+          <div class="flex justify-between"><span class="text-slate-400">Số dư:</span><b class="text-amber-300">${fmtDC(sel.coins)}</b></div>
+          <div class="flex gap-2 mt-1">
+            <input id="pumpAmt" type="number" step="1000" value="50000" class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 font-black text-white" />
+            <button onclick="pump('${sel.key}',1)" class="btn-gold px-3.5 py-2 rounded-xl font-black">+ Bơm</button>
+            <button onclick="pump('${sel.key}',-1)" class="px-3 py-2 rounded-xl bg-rose-500/20 border border-rose-400/40 font-black text-rose-200">- Trừ</button>
           </div>
           <div class="grid grid-cols-2 gap-2 mt-1">
-            <button onclick="unlockFullGear('${sel.key}')" class="py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 font-black text-emerald-200">Mở full đồ</button>
-            <button onclick="toggleBanPlayer('${sel.key}')" class="py-2 rounded-xl bg-rose-500/20 border border-rose-400/40 font-black text-rose-200">${sel.banned ? "Mở khóa TK" : "Khóa TK"}</button>
+            <button onclick="unlockAll('${sel.key}')" class="py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 font-black text-emerald-200">Mở full đồ</button>
+            <button onclick="toggleBan('${sel.key}')" class="py-2 rounded-xl bg-rose-500/20 border border-rose-400/40 font-black text-rose-200">${sel.banned ? "Mở khóa TK" : "Khóa TK"}</button>
           </div>
         </div>`;
     }
 
-    async function patchPlayer(key, updater) {
-      const target = playersList.find(p => p.key === key);
-      if (!target) return;
-      updater(target);
-
+    async function patchAcc(key, fn) {
+      const p = players.find(x => x.key === key);
+      if (!p) return;
+      fn(p);
       try {
-        const accs = JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "{}");
-        const bundle = readLocalAccBundle(key) || { profile: accs[key]?.profile || {} };
-        bundle.profile = {
-          ...(bundle.profile || {}),
-          coins: target.coins,
-          banned: target.banned,
-          ...(target.ownedOutfits ? { ownedOutfits: target.ownedOutfits, ownedSwords: target.ownedSwords, ownedGears: target.ownedGears } : {})
-        };
-        writeLocalAccBundle(key, bundle);
-        if (accs[key]) { accs[key].profile = { ...bundle.profile }; localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accs)); }
-      } catch (e) {}
-
-      if (FIREBASE_DB_URL) {
+        const accs = JSON.parse(localStorage.getItem(ACCS_KEY) || "{}");
+        const b = JSON.parse(localStorage.getItem(ACC_PREFIX + key) || "null") || { profile: accs[key]?.profile || {} };
+        b.profile = { ...(b.profile || {}), coins: p.coins, banned: !!p.banned, ...(p.ownedOutfits ? { ownedOutfits: p.ownedOutfits, ownedSwords: p.ownedSwords, ownedGears: p.ownedGears } : {}) };
+        localStorage.setItem(ACC_PREFIX + key, JSON.stringify(b));
+        if (accs[key]) { accs[key].profile = { ...b.profile }; localStorage.setItem(ACCS_KEY, JSON.stringify(accs)); }
+      } catch {}
+      if (DB_URL) {
         try {
-          const payload = { coins: target.coins, banned: !!target.banned, updatedAt: Date.now() };
-          if (target.ownedOutfits) {
-            payload.ownedOutfits = target.ownedOutfits;
-            payload.ownedSwords = target.ownedSwords;
-            payload.ownedGears = target.ownedGears;
-          }
-          await fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/players/${encodeURIComponent(key)}.json`, {
+          const payload = { coins: p.coins, banned: !!p.banned, updatedAt: Date.now() };
+          if (p.ownedOutfits) { payload.ownedOutfits = p.ownedOutfits; payload.ownedSwords = p.ownedSwords; payload.ownedGears = p.ownedGears; }
+          await fetch(`${DB_URL}/dongaming/players/${encodeURIComponent(key)}.json`, {
             method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
           });
-        } catch (e) {}
+        } catch {}
       }
-      renderPlayerList();
+      renderPlayers();
     }
 
-    function pumpPlayerCoins(key, sign) {
-      const amt = Math.abs(Number(document.getElementById("pumpAmtInp")?.value || 0)) * sign;
+    function pump(key, sign) {
+      const amt = Math.abs(Number(document.getElementById("pumpAmt")?.value || 0)) * sign;
       if (!amt) return toast("Nhập số DC hợp lệ!");
-      patchPlayer(key, (p) => { p.coins = Math.max(0, Number(p.coins || 0) + amt); });
+      patchAcc(key, p => { p.coins = Math.max(0, Number(p.coins || 0) + amt); });
       toast(`${sign > 0 ? "Đã bơm" : "Đã trừ"} ${fmtDC(Math.abs(amt))}`);
     }
 
-    function unlockFullGear(key) {
-      patchPlayer(key, (p) => {
-        p.ownedOutfits = ALL_OUTFIT_IDS;
-        p.ownedSwords = ALL_SWORD_IDS;
-        p.ownedGears = ALL_GEAR_IDS;
-      });
-      toast("Đã mở khóa full trang phục, kiếm & phụ kiện!");
+    function unlockAll(key) {
+      patchAcc(key, p => { p.ownedOutfits = ALL_OUTFITS; p.ownedSwords = ALL_SWORDS; p.ownedGears = ALL_GEARS; });
+      toast("Đã mở full đồ!");
     }
 
-    function toggleBanPlayer(key) {
-      patchPlayer(key, (p) => { p.banned = !p.banned; toast(p.banned ? "Đã khóa tài khoản!" : "Đã mở khóa tài khoản!"); });
+    function toggleBan(key) {
+      patchAcc(key, p => { p.banned = !p.banned; toast(p.banned ? "Đã khóa TK!" : "Đã mở khóa TK!"); });
     }
 
-    async function sendBroadcast() {
-      const title = (document.getElementById("notiTitleInp").value || "Thông báo Admin").trim();
-      const body = (document.getElementById("notiBodyInp").value || "").trim();
-      if (!body) return toast("Nhập nội dung thông báo!");
-      const payload = { id: "adm_" + Date.now(), title, body, time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) };
-      if (FIREBASE_DB_URL) {
+    async function sendNoti() {
+      const title = (document.getElementById("notiTitle").value || "Thông báo Admin").trim();
+      const body = (document.getElementById("notiBody").value || "").trim();
+      if (!body) return toast("Nhập nội dung!");
+      const item = { id: "adm_" + Date.now(), title, body, time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) };
+      if (DB_URL) {
         try {
-          await fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/broadcast.json`, {
-            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
-          });
-          await fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/broadcasts/${payload.id}.json`, {
-            method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
-          });
-        } catch (e) {}
+          await fetch(`${DB_URL}/dongaming/broadcast.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(item) });
+          await fetch(`${DB_URL}/dongaming/broadcasts/${item.id}.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(item) });
+        } catch {}
       }
-      document.getElementById("notiBodyInp").value = "";
+      document.getElementById("notiBody").value = "";
       toast("Đã phát thông báo!");
-      loadBroadcastHistory();
+      loadNotis();
     }
 
-    async function loadBroadcastHistory() {
-      if (!FIREBASE_DB_URL) return;
+    async function loadNotis() {
+      if (!DB_URL) return;
       try {
-        const r = await fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/broadcasts.json`);
-        const d = await r.json();
-        const items = d && typeof d === "object" ? Object.values(d).sort((a, b) => String(b.id).localeCompare(String(a.id))).slice(0, 8) : [];
-        document.getElementById("broadcastHistory").innerHTML = items.map(n => `
+        const d = await (await fetch(`${DB_URL}/dongaming/broadcasts.json`)).json();
+        const items = d && typeof d === "object" ? Object.values(d).sort((a, b) => String(b.id).localeCompare(String(a.id))).slice(0, 6) : [];
+        document.getElementById("notiList").innerHTML = items.map(n => `
           <div class="rounded-xl bg-slate-950/80 border border-slate-800 px-3 py-2 text-xs">
-            <div class="flex justify-between font-black text-amber-300"><span>${escapeHtml(n.title)}</span><span class="text-[10px] text-slate-400">${escapeHtml(n.time || "")}</span></div>
-            <div class="text-slate-300 mt-0.5">${escapeHtml(n.body)}</div>
+            <div class="flex justify-between font-black text-amber-300"><span>${esc(n.title)}</span><span class="text-[10px] text-slate-400">${esc(n.time || "")}</span></div>
+            <div class="text-slate-300 mt-0.5">${esc(n.body)}</div>
           </div>
         `).join("");
-      } catch (e) {}
+      } catch {}
     }
 
-    initAuthGate();
+    initAuth();
   </script>
 </body>
 </html>
