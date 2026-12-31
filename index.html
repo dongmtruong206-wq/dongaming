@@ -140,7 +140,7 @@
           <span class="text-[11px] font-semibold text-sky-50/95 mt-0.5">3 Phần • 30 Màn</span>
         </button>
       </div>
-      <div class="grid grid-cols-6 gap-1.5">
+      <div class="grid grid-cols-7 gap-1">
         <button onclick="openModal('shop')" class="btn-nav rounded-2xl py-2.5 flex flex-col items-center gap-1 text-white transition">
           <span class="text-base leading-none">🛍️</span><span class="text-[9px] font-extrabold tracking-wide">SHOP</span>
         </button>
@@ -150,6 +150,10 @@
         <button onclick="openFriendsModal()" class="btn-nav relative rounded-2xl py-2.5 flex flex-col items-center gap-1 text-white transition">
           <span class="text-base leading-none">👥</span><span class="text-[9px] font-extrabold tracking-wide">BẠN BÈ</span>
           <span id="friendsBadgeDot" class="hidden absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-rose-500 border border-slate-900"></span>
+        </button>
+        <button onclick="openModal('notifications')" class="btn-nav relative rounded-2xl py-2.5 flex flex-col items-center gap-1 text-white transition">
+          <span class="text-base leading-none">🔔</span><span class="text-[9px] font-extrabold tracking-wide">TB</span>
+          <span id="notifBadgeDot" class="hidden absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-amber-400 border border-slate-900"></span>
         </button>
         <button onclick="openModal('leaderboard')" class="btn-nav rounded-2xl py-2.5 flex flex-col items-center gap-1 text-white transition">
           <span class="text-base leading-none">🏆</span><span class="text-[9px] font-extrabold tracking-wide">BXH</span>
@@ -315,6 +319,24 @@
     // =========================================================================
     // HELPER & STATE
     // =========================================================================
+    function defaultNotifications() {
+      return [
+        {
+          id: "sys_v15_welcome",
+          title: "Chào mừng đến DonGaming v1.5",
+          body: "Dữ liệu tài khoản, Shop 35 trang phục, Xì Dách DC và Bạn Bè đã được cô lập theo từng tài khoản.",
+          time: "Hệ thống",
+          read: false
+        },
+        {
+          id: "sys_v15_stages",
+          title: "30 Màn Đua Xe & Rocket",
+          body: "Chinh phục 3 phần thử thách và hạ Boss để nhận thưởng DC + mở khóa màn tiếp theo.",
+          time: "Sự kiện",
+          read: false
+        }
+      ];
+    }
     function defaultProfile() {
       return {
         name: "Don_Draco", coins: 500,
@@ -376,7 +398,8 @@
         return {
           profile: accs[key].profile,
           friends: { friends: {}, requests: {}, outgoing: {} },
-          chats: {}
+          chats: {},
+          notifications: defaultNotifications()
         };
       }
       return null;
@@ -388,6 +411,100 @@
       try {
         localStorage.setItem(getAccountStorageKey(key), JSON.stringify(data));
       } catch (e) {}
+    }
+
+    function readNotificationsStore() {
+      const me = getMyAccId();
+      if (!me) return defaultNotifications();
+      const bundle = readAccountLocalData(me) || {};
+      if (Array.isArray(bundle.notifications) && bundle.notifications.length) return bundle.notifications;
+      return defaultNotifications();
+    }
+
+    function writeNotificationsStore(list) {
+      const me = getMyAccId();
+      if (!me) return;
+      const bundle = readAccountLocalData(me) || { profile, friends: { friends: {}, requests: {}, outgoing: {} }, chats: {} };
+      bundle.notifications = Array.isArray(list) ? list.slice(0, 40) : defaultNotifications();
+      bundle.updatedAt = Date.now();
+      writeAccountLocalData(me, bundle);
+      if (FIREBASE_DB_URL) {
+        const base = FIREBASE_DB_URL.replace(/\/$/, "");
+        fetch(`${base}/dongaming/notifications/${encodeURIComponent(me)}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(bundle.notifications)
+        }).catch(() => {});
+      }
+    }
+
+    function pushNotification(title, body, id = "") {
+      const me = getMyAccId();
+      if (!me) return;
+      const list = readNotificationsStore();
+      if (id && list.some(n => n.id === id)) return;
+      list.unshift({
+        id: id || `n_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        title,
+        body,
+        time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
+        read: false
+      });
+      writeNotificationsStore(list);
+      updateNotificationsBadge();
+    }
+
+    function updateNotificationsBadge() {
+      const dot = document.getElementById("notifBadgeDot");
+      if (!dot) return;
+      const unread = readNotificationsStore().some(n => !n.read);
+      dot.classList.toggle("hidden", !unread);
+    }
+
+    function markAllNotificationsRead() {
+      const list = readNotificationsStore().map(n => ({ ...n, read: true }));
+      writeNotificationsStore(list);
+      updateNotificationsBadge();
+      if (modalType === "notifications") renderNotificationsModal();
+      toast("Đã đọc tất cả thông báo");
+    }
+
+    function renderNotificationsModal() {
+      const sheet = document.getElementById("modalSheet");
+      const list = readNotificationsStore();
+      const unreadCount = list.filter(n => !n.read).length;
+      sheet.innerHTML = `
+        <div class="p-4 pb-2 flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-black text-white">🔔 Thông Báo</h2>
+            <p class="text-[11px] font-bold text-amber-300">${unreadCount ? `${unreadCount} thông báo chưa đọc` : "Đã đọc tất cả"}</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="markAllNotificationsRead()" class="px-3 py-1.5 rounded-xl bg-sky-500/20 border border-sky-400/40 text-[11px] font-extrabold text-sky-200">Đọc hết</button>
+            <button onclick="closeModal()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-bold">Đóng</button>
+          </div>
+        </div>
+        <div class="px-4 pb-5 overflow-y-auto max-h-[55vh] flex flex-col gap-2">
+          ${list.map(n => `
+            <div onclick="markSingleNotificationRead('${escapeHtml(n.id)}')" class="cursor-pointer rounded-2xl border px-3.5 py-3 flex flex-col gap-1 transition ${n.read ? "bg-slate-900/70 border-slate-800" : "bg-sky-950/50 border-sky-400/50"}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-black text-white flex items-center gap-1.5">
+                  ${!n.read ? `<span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>` : ""}
+                  ${escapeHtml(n.title)}
+                </span>
+                <span class="text-[10px] text-slate-400 whitespace-nowrap">${escapeHtml(n.time || "")}</span>
+              </div>
+              <p class="text-[11px] text-slate-300 leading-snug">${escapeHtml(n.body)}</p>
+            </div>
+          `).join("") || `<div class="text-center text-xs text-slate-400 py-8">Chưa có thông báo nào.</div>`}
+        </div>`;
+    }
+
+    function markSingleNotificationRead(id) {
+      const list = readNotificationsStore().map(n => n.id === id ? { ...n, read: true } : n);
+      writeNotificationsStore(list);
+      updateNotificationsBadge();
+      if (modalType === "notifications") renderNotificationsModal();
     }
 
     function isUsernameTakenLocally(accKey, ignoreKey = "") {
@@ -461,13 +578,14 @@
         accs[key] = existingAcc;
         saveLocalAccounts(accs);
 
-        const prevBundle = readAccountLocalData(key) || { friends: { friends: {}, requests: {}, outgoing: {} }, chats: {} };
+        const prevBundle = readAccountLocalData(key) || { friends: { friends: {}, requests: {}, outgoing: {} }, chats: {}, notifications: defaultNotifications() };
         writeAccountLocalData(key, {
           accountKey: key,
           name: profile.name,
           profile: existingAcc.profile,
           friends: prevBundle.friends || { friends: {}, requests: {}, outgoing: {} },
           chats: prevBundle.chats || {},
+          notifications: prevBundle.notifications || defaultNotifications(),
           updatedAt: Date.now()
         });
 
@@ -514,6 +632,11 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(accBundle.friends || { friends: {}, requests: {}, outgoing: {} })
         });
+        await fetch(`${base}/dongaming/notifications/${encodeURIComponent(key)}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(accBundle.notifications || defaultNotifications())
+        });
       } catch (e) {}
     }
 
@@ -531,6 +654,7 @@
       setDomText(document.getElementById("raceCoinsText"), fmtNum(profile.coins));
       setDomText(document.getElementById("rocketCoinsText"), fmtNum(profile.coins));
       updateFriendsBadge();
+      updateNotificationsBadge();
     }
 
     function toast(msg) {
@@ -710,6 +834,7 @@
           profile: accs[accKey].profile,
           friends: { friends: {}, requests: {}, outgoing: {} },
           chats: {},
+          notifications: defaultNotifications(),
           updatedAt: Date.now()
         });
         localStorage.setItem(SESSION_KEY, accKey);
@@ -739,13 +864,14 @@
               currentAccKey = accKey;
               accs[accKey] = { name: remote.name, passHash: remote.passHash || pHash, profile: { ...profile, equipped: { ...profile.equipped } }, updatedAt: Date.now() };
               saveLocalAccounts(accs);
-              const existingBundle = readAccountLocalData(accKey) || { chats: {} };
+              const existingBundle = readAccountLocalData(accKey) || { chats: {}, notifications: defaultNotifications() };
               writeAccountLocalData(accKey, {
                 accountKey: accKey,
                 name: remote.name,
                 profile: accs[accKey].profile,
                 friends: remote.friends || existingBundle.friends || { friends: {}, requests: {}, outgoing: {} },
                 chats: existingBundle.chats || {},
+                notifications: existingBundle.notifications || defaultNotifications(),
                 updatedAt: Date.now()
               });
               localStorage.setItem(SESSION_KEY, accKey);
@@ -1320,7 +1446,7 @@
     }
 
     // =========================================================================
-    // MODALS: SHOP, BLACKJACK, LEADERBOARD, HISTORY, SETTINGS, ACCOUNT
+    // MODALS: SHOP, BLACKJACK, NOTIFICATIONS, LEADERBOARD, HISTORY, SETTINGS, ACCOUNT
     // =========================================================================
     let shopTab = "outfits", shopPreview = { outfit: null, sword: null, gear: null };
     let bj = { active: false, bet: 100, deck: [], player: [], dealer: [], msg: "Nhập cược từ 100 đến 1000 DC" };
@@ -1331,6 +1457,7 @@
       modalType = type; document.getElementById("modalBackdrop").classList.remove("hidden"); canvas.classList.add("canvas-blur");
       if (type === "shop") { shopPreview = { outfit: null, sword: null, gear: null }; renderShopModal(); }
       else if (type === "blackjack") renderBlackjackModal();
+      else if (type === "notifications") renderNotificationsModal();
       else if (type === "leaderboard") renderLeaderboardModal();
       else if (type === "history") renderHistoryModal();
       else if (type === "settings") renderSettingsModal();
@@ -1531,7 +1658,7 @@
     const writeFriendsStore = (s) => {
       const me = getMyAccId();
       if (!me) return;
-      const bundle = readAccountLocalData(me) || { profile, chats: {} };
+      const bundle = readAccountLocalData(me) || { profile, chats: {}, notifications: defaultNotifications() };
       bundle.friends = {
         friends: { ...(s.friends || {}) },
         requests: { ...(s.requests || {}) },
@@ -1557,7 +1684,7 @@
     const writeChatsStore = (s) => {
       const me = getMyAccId();
       if (!me) return;
-      const bundle = readAccountLocalData(me) || { profile, friends: { friends: {}, requests: {}, outgoing: {} } };
+      const bundle = readAccountLocalData(me) || { profile, friends: { friends: {}, requests: {}, outgoing: {} }, notifications: defaultNotifications() };
       bundle.chats = { ...s };
       bundle.updatedAt = Date.now();
       writeAccountLocalData(me, bundle);
@@ -1609,6 +1736,14 @@
         targetBundle.friends = targetBundle.friends || { friends: {}, requests: {}, outgoing: {} };
         targetBundle.friends.requests = targetBundle.friends.requests || {};
         targetBundle.friends.requests[me] = { key: me, name: profile.name, skin: profile.equipped.outfit, time: Date.now() };
+        targetBundle.notifications = Array.isArray(targetBundle.notifications) ? targetBundle.notifications : defaultNotifications();
+        targetBundle.notifications.unshift({
+          id: `fr_req_${me}_${Date.now()}`,
+          title: "Lời mời kết bạn mới",
+          body: `${profile.name} đã gửi lời mời kết bạn cho bạn.`,
+          time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
+          read: false
+        });
         writeAccountLocalData(target, targetBundle);
       }
       if (FIREBASE_DB_URL) {
