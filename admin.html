@@ -3,9 +3,13 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-  <title>DonGaming v1.4 — Admin Local</title>
+  <title>DonGaming v1.4 — Admin Online</title>
   <style>
-    :root { --bg:#0b1220; --panel:#121c33; --panel2:#182542; --line:rgba(255,255,255,.12); --text:#eef4ff; --muted:#9eb0d0; --blue:#3b82f6; --amber:#f59e0b; --green:#10b981; --red:#ef4444; }
+    :root {
+      --bg:#0b1220; --panel:#121c33; --panel2:#182542;
+      --line:rgba(255,255,255,.12); --text:#eef4ff; --muted:#9eb0d0;
+      --blue:#3b82f6; --amber:#f59e0b; --green:#10b981; --red:#ef4444;
+    }
     * { box-sizing:border-box; }
     body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:linear-gradient(180deg,#09101d,var(--bg)); color:var(--text); padding:14px; }
     .wrap { max-width:760px; margin:0 auto; display:grid; gap:12px; }
@@ -20,15 +24,20 @@
     button { border:0; border-radius:10px; padding:9px 13px; font-weight:700; font-size:13px; cursor:pointer; color:#fff; background:var(--blue); }
     button.ok { background:var(--green); color:#052e16; }
     button.red { background:var(--red); }
-    .item { background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:10px 12px; display:flex; justify-content:space-between; gap:10px; margin-bottom:8px; }
+    button.ghost { background:var(--panel2); border:1px solid var(--line); }
+    .item { background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:10px 12px; display:flex; justify-content:space-between; gap:10px; align-items:center; margin-bottom:8px; }
     .status { font-size:12px; color:#6ee7b7; min-height:18px; margin-top:8px; }
+    .pill { display:inline-block; padding:3px 9px; border-radius:999px; font-size:11px; font-weight:700; background:var(--panel2); border:1px solid var(--line); color:var(--muted); }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="card">
       <h1>DonGaming v1.4 — Admin Điều Hành</h1>
-      <p class="muted">Gửi thông báo &amp; đồng bộ dữ liệu với <code>index.html</code> qua <code>localStorage</code> + <code>BroadcastChannel('dongaming_v13_sync')</code>.</p>
+      <p class="muted">Gửi thông báo &amp; theo dõi người chơi. Chế độ hiện tại: <span id="modePill" class="pill">Local + BroadcastChannel</span></p>
+      <div class="row">
+        <a href="./" style="color:#60a5fa;font-size:13px;font-weight:700;text-decoration:none;">← Quay lại index.html</a>
+      </div>
     </div>
 
     <div class="card">
@@ -43,6 +52,7 @@
         </label>
         <div class="row">
           <button type="submit" class="ok">Gửi thông báo</button>
+          <button type="button" id="refreshBtn" class="ghost">Tải lại</button>
           <button type="button" id="clearAll" class="red">Xóa toàn bộ tin</button>
         </div>
         <div id="status" class="status"></div>
@@ -53,76 +63,161 @@
       <h2>Danh sách thông báo</h2>
       <div id="list"></div>
     </div>
+
+    <div class="card">
+      <h2>Người chơi online (Firebase)</h2>
+      <div id="playersList" class="muted">Chưa gắn FIREBASE_DB_URL.</div>
+    </div>
   </div>
 
   <script>
+    // Dán cùng URL Firebase Realtime Database với index.html khi muốn đồng bộ xuyên máy:
+    // Ví dụ: 'https://ten-project-default-rtdb.firebaseio.com'
+    const FIREBASE_DB_URL = '';
+
     const CHANNEL_NAME = 'dongaming_v13_sync';
     const NOTICES_KEY = 'dongaming_v14_notices';
     const META_KEY = 'dongaming_v14_sync_meta';
     const channel = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
+
     const statusEl = document.getElementById('status');
     const listEl = document.getElementById('list');
+    const playersEl = document.getElementById('playersList');
+    const modePill = document.getElementById('modePill');
 
-    function loadNotices() {
+    const dbBase = FIREBASE_DB_URL ? FIREBASE_DB_URL.replace(/\/$/, '') : '';
+    if (dbBase) {
+      modePill.textContent = 'Firebase Realtime DB';
+      modePill.style.color = '#6ee7b7';
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, m => ({
+        '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+      }[m]));
+    }
+
+    function loadLocalNotices() {
       try {
         const d = JSON.parse(localStorage.getItem(NOTICES_KEY) || '[]');
         return Array.isArray(d) ? d : [];
       } catch { return []; }
     }
 
-    function saveNotices(arr, msg) {
-      const prev = JSON.parse(localStorage.getItem(META_KEY) || '{"rev":0}');
-      const meta = { rev:(prev.rev || 0) + 1, updatedAt:Date.now() };
+    async function fetchNotices() {
+      if (!dbBase) return loadLocalNotices();
+      try {
+        const res = await fetch(`${dbBase}/dongaming/notices.json`);
+        const data = await res.json();
+        const arr = Array.isArray(data) ? data : (data && typeof data === 'object' ? Object.values(data) : []);
+        localStorage.setItem(NOTICES_KEY, JSON.stringify(arr));
+        return arr;
+      } catch (e) {
+        statusEl.textContent = 'Lỗi đọc Firebase, đang dùng bản local.';
+        return loadLocalNotices();
+      }
+    }
+
+    async function saveNotices(arr, msg) {
+      const prev = (() => { try { return JSON.parse(localStorage.getItem(META_KEY) || '{"rev":0}'); } catch { return { rev:0 }; } })();
+      const meta = { rev: (prev.rev || 0) + 1, updatedAt: Date.now() };
       localStorage.setItem(NOTICES_KEY, JSON.stringify(arr));
       localStorage.setItem(META_KEY, JSON.stringify(meta));
-      if (channel) channel.postMessage({ type:'notices_updated', notices:arr, meta });
-      statusEl.textContent = `${msg} (rev #${meta.rev})`;
-      render();
+      if (channel) channel.postMessage({ type: 'notices_updated', notices: arr, meta });
+
+      if (dbBase) {
+        try {
+          await fetch(`${dbBase}/dongaming/notices.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(arr)
+          });
+          statusEl.textContent = `${msg} · Firebase (rev #${meta.rev})`;
+        } catch {
+          statusEl.textContent = `${msg} · Lỗi ghi Firebase (đã lưu local)`;
+        }
+      } else {
+        statusEl.textContent = `${msg} · Local (rev #${meta.rev})`;
+      }
+      renderNotices(arr);
     }
 
-    function esc(s) {
-      return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-    }
-
-    function render() {
-      const arr = loadNotices().sort((a,b) => (b.pinned?1:0)-(a.pinned?1:0) || (b.createdAt||0)-(a.createdAt||0));
-      if (!arr.length) {
+    function renderNotices(arr) {
+      const sorted = [...arr].sort((a,b) => (b.pinned?1:0)-(a.pinned?1:0) || (b.createdAt||0)-(a.createdAt||0));
+      if (!sorted.length) {
         listEl.innerHTML = '<p class="muted">Chưa có thông báo nào.</p>';
         return;
       }
-      listEl.innerHTML = arr.map((it, idx) => `
-        <div class="item">
-          <div>
-            <strong>${it.pinned ? '📌 ' : ''}${esc(it.title)}</strong>
-            <div class="muted">${esc(it.body)}</div>
+      listEl.innerHTML = sorted.map((it, idx) => {
+        const id = it.id || idx;
+        return `
+          <div class="item">
+            <div>
+              <strong>${it.pinned ? '📌 ' : ''}${esc(it.title)}</strong>
+              <div class="muted">${esc(it.body)}</div>
+            </div>
+            <button type="button" class="red" data-del="${esc(id)}">Xóa</button>
           </div>
-          <button type="button" class="red" onclick="removeNotice('${it.id || idx}')">Xóa</button>
-        </div>
-      `).join('');
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-del]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const id = btn.dataset.del;
+          const current = await fetchNotices();
+          const next = current.filter((it, i) => String(it.id || i) !== String(id));
+          await saveNotices(next, 'Đã xóa thông báo');
+        });
+      });
     }
 
-    window.removeNotice = function(id) {
-      const arr = loadNotices().filter((it, i) => String(it.id || i) !== String(id));
-      saveNotices(arr, 'Đã xóa thông báo');
-    };
+    async function fetchPlayers() {
+      if (!dbBase) return;
+      try {
+        const res = await fetch(`${dbBase}/dongaming/players.json`);
+        const data = await res.json();
+        if (!data || typeof data !== 'object') {
+          playersEl.textContent = 'Chưa có dữ liệu người chơi.';
+          return;
+        }
+        const rows = Object.values(data).sort((a,b) => (b.dc||0)-(a.dc||0));
+        playersEl.innerHTML = rows.map(p => `
+          <div class="item">
+            <div>
+              <strong>${esc(p.acc || 'player')}</strong>
+              <div class="muted">Đua màn ${p.raceStage||1}/30 · Rocket màn ${p.rocketStage||1}/30</div>
+            </div>
+            <span class="pill">${p.dc||0} DC</span>
+          </div>
+        `).join('');
+      } catch {
+        playersEl.textContent = 'Không đọc được danh sách người chơi từ Firebase.';
+      }
+    }
 
-    document.getElementById('noticeForm').addEventListener('submit', e => {
+    document.getElementById('noticeForm').addEventListener('submit', async e => {
       e.preventDefault();
       const title = document.getElementById('nTitle').value.trim();
       const body = document.getElementById('nBody').value.trim();
       const pinned = document.getElementById('nPin').checked;
       if (!title || !body) return;
-      const arr = loadNotices();
+      const arr = await fetchNotices();
       arr.unshift({ id: 'n_' + Date.now(), title, body, pinned, createdAt: Date.now() });
-      saveNotices(arr, 'Đã gửi thông báo');
+      await saveNotices(arr, 'Đã gửi thông báo');
       e.target.reset();
     });
 
-    document.getElementById('clearAll').addEventListener('click', () => {
-      saveNotices([], 'Đã xóa toàn bộ tin');
+    document.getElementById('clearAll').addEventListener('click', () => saveNotices([], 'Đã xóa toàn bộ tin'));
+    document.getElementById('refreshBtn').addEventListener('click', async () => {
+      renderNotices(await fetchNotices());
+      await fetchPlayers();
+      statusEl.textContent = 'Đã làm mới.';
     });
 
-    render();
+    (async () => {
+      renderNotices(await fetchNotices());
+      await fetchPlayers();
+    })();
   </script>
 </body>
 </html>
