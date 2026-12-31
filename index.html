@@ -248,21 +248,13 @@
   <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 pill-dark px-4 py-2 rounded-full text-xs font-extrabold text-amber-300 pointer-events-none"></div>
 
   <script>
-    // =========================================================================
-    // CẤU HÌNH FIREBASE (Đã gắn link Realtime Database của bạn)
-    // =========================================================================
     const FIREBASE_DB_URL = "https://dongaming-eae31-default-rtdb.asia-southeast1.firebasedatabase.app";
-    const STORAGE_KEY = "dongaming_v15_profile";
     const LEADERBOARD_KEY = "dongaming_v15_players";
     const ACCOUNTS_KEY = "dongaming_v15_accounts";
     const SESSION_KEY = "dongaming_session_v15";
-    const FRIENDS_KEY = "dongaming_friends_v15";
-    const CHATS_KEY = "dongaming_chats_v15";
     const BGM_VOL_KEY = "dongaming_bgm_vol_v15";
     const ACCOUNT_DATA_PREFIX = "dongaming_v15_acc_data_";
-    // =========================================================================
-    // DỮ LIỆU: 35 TRANG PHỤC + KIẾM BOSS + PHỤ KIỆN
-    // =========================================================================
+
     const FARMER_NAMES = [
       "Don Draco", "Nông Dân Xanh", "Áo Bà Ba Nâu", "Chú Bé Rơm", "Gánh Lúa Vàng",
       "Thợ Săn Sương", "Tiều Phu Rừng", "Ngư Phủ Sông", "Cậu Bé Tre", "Đồi Chè Xanh",
@@ -316,25 +308,10 @@
       { id: "gr_pet", name: "Linh Thú Bay Kèm", tier: "LEGENDARY", price: 50000, type: "pet", color: "#34d399" }
     ];
 
-    // =========================================================================
-    // HELPER & STATE
-    // =========================================================================
     function defaultNotifications() {
       return [
-        {
-          id: "sys_v15_welcome",
-          title: "Chào mừng đến DonGaming v1.5",
-          body: "Dữ liệu tài khoản, Shop 35 trang phục, Xì Dách DC và Bạn Bè đã được cô lập theo từng tài khoản.",
-          time: "Hệ thống",
-          read: false
-        },
-        {
-          id: "sys_v15_stages",
-          title: "30 Màn Đua Xe & Rocket",
-          body: "Chinh phục 3 phần thử thách và hạ Boss để nhận thưởng DC + mở khóa màn tiếp theo.",
-          time: "Sự kiện",
-          read: false
-        }
+        { id: "sys_v15_boss_fx", title: "Boss v1.5 Nâng Cấp Đồ Họa", body: "Boss có lõi năng lượng 3 giai đoạn, vương miện xoay, cảnh báo đạn tỏa và tia quét.", time: "Mới", read: false },
+        { id: "sys_v15_stages", title: "30 Màn Đua Xe & Rocket", body: "Chinh phục 3 phần thử thách và hạ Boss để nhận thưởng DC + mở khóa màn tiếp theo.", time: "Sự kiện", read: false }
       ];
     }
     function defaultProfile() {
@@ -353,8 +330,7 @@
       let h1 = 0xdeadbeef ^ str.length, h2 = 0x41c6ce57 ^ str.length;
       for (let i = 0; i < str.length; i++) {
         const ch = str.charCodeAt(i);
-        h1 = Math.imul(h1 ^ ch, 2654435761);
-        h2 = Math.imul(h2 ^ ch, 1597334677);
+        h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677);
       }
       h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
       h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
@@ -371,949 +347,216 @@
     const setDomText = (el, val) => { if (el && el.textContent !== val) el.textContent = val; };
     const setDomWidth = (el, val) => { if (el && el.style.width !== val) el.style.width = val; };
 
-    let currentAccKey = null;
-    let profile = defaultProfile();
-    let mode = "lobby";
-    let modalType = null;
-    let gateTab = "login";
-    let toastTimer = null;
+    let currentAccKey = null, profile = defaultProfile(), mode = "lobby", modalType = null, gateTab = "login", toastTimer = null;
     let audioCtx = null, bgmMasterGain = null, bgmTimer = null, bgmStep = 0;
 
-    function getAccountStorageKey(accKey) {
-      return `${ACCOUNT_DATA_PREFIX}${normalizeUsername(accKey)}`;
-    }
-
+    function getAccountStorageKey(accKey) { return `${ACCOUNT_DATA_PREFIX}${normalizeUsername(accKey)}`; }
     function readAccountLocalData(accKey) {
-      const key = normalizeUsername(accKey);
-      if (!key) return null;
-      try {
-        const raw = localStorage.getItem(getAccountStorageKey(key));
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === "object") return parsed;
-        }
-      } catch (e) {}
+      const key = normalizeUsername(accKey); if (!key) return null;
+      try { const raw = localStorage.getItem(getAccountStorageKey(key)); if (raw) { const p = JSON.parse(raw); if (p && typeof p === "object") return p; } } catch (e) {}
       const accs = getLocalAccounts();
-      if (accs[key] && accs[key].profile) {
-        return {
-          profile: accs[key].profile,
-          friends: { friends: {}, requests: {}, outgoing: {} },
-          chats: {},
-          notifications: defaultNotifications()
-        };
-      }
-      return null;
+      return accs[key]?.profile ? { profile: accs[key].profile, friends: { friends: {}, requests: {}, outgoing: {} }, chats: {}, notifications: defaultNotifications() } : null;
     }
-
-    function writeAccountLocalData(accKey, data) {
-      const key = normalizeUsername(accKey);
-      if (!key) return;
-      try {
-        localStorage.setItem(getAccountStorageKey(key), JSON.stringify(data));
-      } catch (e) {}
-    }
-
-    function readNotificationsStore() {
-      const me = getMyAccId();
-      if (!me) return defaultNotifications();
-      const bundle = readAccountLocalData(me) || {};
-      if (Array.isArray(bundle.notifications) && bundle.notifications.length) return bundle.notifications;
-      return defaultNotifications();
-    }
-
+    function writeAccountLocalData(accKey, data) { const key = normalizeUsername(accKey); if (!key) return; try { localStorage.setItem(getAccountStorageKey(key), JSON.stringify(data)); } catch (e) {} }
+    function readNotificationsStore() { const me = getMyAccId(); if (!me) return defaultNotifications(); const n = (readAccountLocalData(me) || {}).notifications; return Array.isArray(n) && n.length ? n : defaultNotifications(); }
     function writeNotificationsStore(list) {
-      const me = getMyAccId();
-      if (!me) return;
-      const bundle = readAccountLocalData(me) || { profile, friends: { friends: {}, requests: {}, outgoing: {} }, chats: {} };
-      bundle.notifications = Array.isArray(list) ? list.slice(0, 40) : defaultNotifications();
-      bundle.updatedAt = Date.now();
-      writeAccountLocalData(me, bundle);
-      if (FIREBASE_DB_URL) {
-        const base = FIREBASE_DB_URL.replace(/\/$/, "");
-        fetch(`${base}/dongaming/notifications/${encodeURIComponent(me)}.json`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(bundle.notifications)
-        }).catch(() => {});
-      }
+      const me = getMyAccId(); if (!me) return;
+      const b = readAccountLocalData(me) || { profile, friends: { friends: {}, requests: {}, outgoing: {} }, chats: {} };
+      b.notifications = Array.isArray(list) ? list.slice(0, 40) : defaultNotifications(); b.updatedAt = Date.now(); writeAccountLocalData(me, b);
     }
-
-    function pushNotification(title, body, id = "") {
-      const me = getMyAccId();
-      if (!me) return;
-      const list = readNotificationsStore();
-      if (id && list.some(n => n.id === id)) return;
-      list.unshift({
-        id: id || `n_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        title,
-        body,
-        time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
-        read: false
-      });
-      writeNotificationsStore(list);
-      updateNotificationsBadge();
-    }
-
-    function updateNotificationsBadge() {
-      const dot = document.getElementById("notifBadgeDot");
-      if (!dot) return;
-      const unread = readNotificationsStore().some(n => !n.read);
-      dot.classList.toggle("hidden", !unread);
-    }
-
-    function markAllNotificationsRead() {
-      const list = readNotificationsStore().map(n => ({ ...n, read: true }));
-      writeNotificationsStore(list);
-      updateNotificationsBadge();
-      if (modalType === "notifications") renderNotificationsModal();
-      toast("Đã đọc tất cả thông báo");
-    }
-
+    function updateNotificationsBadge() { const dot = document.getElementById("notifBadgeDot"); if (dot) dot.classList.toggle("hidden", !readNotificationsStore().some(n => !n.read)); }
+    function markAllNotificationsRead() { writeNotificationsStore(readNotificationsStore().map(n => ({ ...n, read: true }))); updateNotificationsBadge(); if (modalType === "notifications") renderNotificationsModal(); toast("Đã đọc tất cả thông báo"); }
+    function markSingleNotificationRead(id) { writeNotificationsStore(readNotificationsStore().map(n => n.id === id ? { ...n, read: true } : n)); updateNotificationsBadge(); if (modalType === "notifications") renderNotificationsModal(); }
     function renderNotificationsModal() {
-      const sheet = document.getElementById("modalSheet");
-      const list = readNotificationsStore();
-      const unreadCount = list.filter(n => !n.read).length;
-      sheet.innerHTML = `
-        <div class="p-4 pb-2 flex items-center justify-between gap-2">
-          <div>
-            <h2 class="text-lg font-black text-white">🔔 Thông Báo</h2>
-            <p class="text-[11px] font-bold text-amber-300">${unreadCount ? `${unreadCount} thông báo chưa đọc` : "Đã đọc tất cả"}</p>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button onclick="markAllNotificationsRead()" class="px-3 py-1.5 rounded-xl bg-sky-500/20 border border-sky-400/40 text-[11px] font-extrabold text-sky-200">Đọc hết</button>
-            <button onclick="closeModal()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-bold">Đóng</button>
-          </div>
-        </div>
-        <div class="px-4 pb-5 overflow-y-auto max-h-[55vh] flex flex-col gap-2">
-          ${list.map(n => `
-            <div onclick="markSingleNotificationRead('${escapeHtml(n.id)}')" class="cursor-pointer rounded-2xl border px-3.5 py-3 flex flex-col gap-1 transition ${n.read ? "bg-slate-900/70 border-slate-800" : "bg-sky-950/50 border-sky-400/50"}">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-black text-white flex items-center gap-1.5">
-                  ${!n.read ? `<span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>` : ""}
-                  ${escapeHtml(n.title)}
-                </span>
-                <span class="text-[10px] text-slate-400 whitespace-nowrap">${escapeHtml(n.time || "")}</span>
-              </div>
-              <p class="text-[11px] text-slate-300 leading-snug">${escapeHtml(n.body)}</p>
-            </div>
-          `).join("") || `<div class="text-center text-xs text-slate-400 py-8">Chưa có thông báo nào.</div>`}
-        </div>`;
-    }
-
-    function markSingleNotificationRead(id) {
-      const list = readNotificationsStore().map(n => n.id === id ? { ...n, read: true } : n);
-      writeNotificationsStore(list);
-      updateNotificationsBadge();
-      if (modalType === "notifications") renderNotificationsModal();
+      const sheet = document.getElementById("modalSheet"), list = readNotificationsStore(), unread = list.filter(n => !n.read).length;
+      sheet.innerHTML = `<div class="p-4 pb-2 flex items-center justify-between gap-2"><div><h2 class="text-lg font-black text-white">🔔 Thông Báo</h2><p class="text-[11px] font-bold text-amber-300">${unread ? `${unread} thông báo chưa đọc` : "Đã đọc tất cả"}</p></div><div class="flex items-center gap-1.5"><button onclick="markAllNotificationsRead()" class="px-3 py-1.5 rounded-xl bg-sky-500/20 border border-sky-400/40 text-[11px] font-extrabold text-sky-200">Đọc hết</button><button onclick="closeModal()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-bold">Đóng</button></div></div><div class="px-4 pb-5 overflow-y-auto max-h-[55vh] flex flex-col gap-2">${list.map(n => `<div onclick="markSingleNotificationRead('${escapeHtml(n.id)}')" class="cursor-pointer rounded-2xl border px-3.5 py-3 flex flex-col gap-1 ${n.read ? "bg-slate-900/70 border-slate-800" : "bg-sky-950/50 border-sky-400/50"}"><div class="flex items-center justify-between gap-2"><span class="text-xs font-black text-white flex items-center gap-1.5">${!n.read ? `<span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span>` : ""}${escapeHtml(n.title)}</span><span class="text-[10px] text-slate-400 whitespace-nowrap">${escapeHtml(n.time || "")}</span></div><p class="text-[11px] text-slate-300 leading-snug">${escapeHtml(n.body)}</p></div>`).join("")}</div>`;
     }
 
     function isUsernameTakenLocally(accKey, ignoreKey = "") {
-      const target = normalizeUsername(accKey);
-      const ignore = normalizeUsername(ignoreKey);
-      if (!target || target === ignore) return false;
-      const accs = getLocalAccounts();
-      if (Object.keys(accs).some(k => normalizeUsername(k) === target)) return true;
-      try {
-        const lb = JSON.parse(localStorage.getItem(LEADERBOARD_KEY) || "{}");
-        if (Object.entries(lb).some(([k, v]) => normalizeUsername(k) === target || normalizeUsername(v && v.name) === target)) {
-          return true;
-        }
-      } catch (e) {}
+      const target = normalizeUsername(accKey), ignore = normalizeUsername(ignoreKey); if (!target || target === ignore) return false;
+      if (Object.keys(getLocalAccounts()).some(k => normalizeUsername(k) === target)) return true;
+      try { const lb = JSON.parse(localStorage.getItem(LEADERBOARD_KEY) || "{}"); if (Object.entries(lb).some(([k, v]) => normalizeUsername(k) === target || normalizeUsername(v && v.name) === target)) return true; } catch (e) {}
       return false;
     }
-
     async function checkUsernameExistsRemote(accKey) {
-      const target = normalizeUsername(accKey);
-      if (!FIREBASE_DB_URL || !target) return false;
-      try {
-        const base = FIREBASE_DB_URL.replace(/\/$/, "");
-        const res = await fetch(`${base}/dongaming/players/${encodeURIComponent(target)}.json`);
-        if (!res.ok) return false;
-        const data = await res.json();
-        return !!(data && (data.name || data.passHash || typeof data.coins === "number"));
-      } catch (e) {
-        return false;
-      }
+      const target = normalizeUsername(accKey); if (!FIREBASE_DB_URL || !target) return false;
+      try { const r = await fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/players/${encodeURIComponent(target)}.json`); if (!r.ok) return false; const d = await r.json(); return !!(d && (d.name || d.passHash || typeof d.coins === "number")); } catch (e) { return false; }
     }
-
     function loadProfile() {
       try {
-        const savedSession = normalizeUsername(localStorage.getItem(SESSION_KEY));
-        const accs = getLocalAccounts();
+        const savedSession = normalizeUsername(localStorage.getItem(SESSION_KEY)), accs = getLocalAccounts();
         if (savedSession && accs[savedSession]) {
-          currentAccKey = savedSession;
-          const accBundle = readAccountLocalData(savedSession);
-          const loaded = (accBundle && accBundle.profile) || accs[savedSession].profile || {};
-          profile = { ...defaultProfile(), ...loaded };
-          profile.name = accs[savedSession].name || loaded.name || savedSession;
-          profile.equipped = { ...defaultProfile().equipped, ...(loaded.equipped || {}) };
-        } else {
-          currentAccKey = null;
-          profile = defaultProfile();
-        }
+          currentAccKey = savedSession; const b = readAccountLocalData(savedSession), loaded = b?.profile || accs[savedSession].profile || {};
+          profile = { ...defaultProfile(), ...loaded }; profile.name = accs[savedSession].name || loaded.name || savedSession; profile.equipped = { ...defaultProfile().equipped, ...(loaded.equipped || {}) };
+        } else { currentAccKey = null; profile = defaultProfile(); }
         const savedVol = localStorage.getItem(BGM_VOL_KEY);
-        if (savedVol !== null && Number.isFinite(Number(savedVol))) {
-          profile.bgmVolume = Math.max(0, Math.min(100, Math.round(Number(savedVol))));
-        } else if (!Number.isFinite(Number(profile.bgmVolume))) {
-          profile.bgmVolume = 35;
-        }
+        profile.bgmVolume = savedVol !== null && Number.isFinite(Number(savedVol)) ? Math.max(0, Math.min(100, Math.round(Number(savedVol)))) : 35;
       } catch (e) {}
       updateHUDCoins();
     }
-
     function saveProfile() {
-      if (!currentAccKey) {
-        updateHUDCoins();
-        return;
-      }
-      const key = normalizeUsername(currentAccKey);
-      currentAccKey = key;
+      if (!currentAccKey) { updateHUDCoins(); return; }
+      const key = normalizeUsername(currentAccKey); currentAccKey = key;
       try {
         localStorage.setItem(BGM_VOL_KEY, String(profile.bgmVolume));
-        const accs = getLocalAccounts();
-        const existingAcc = accs[key] || { passHash: "", name: profile.name, createdAt: Date.now() };
-        existingAcc.name = profile.name;
-        existingAcc.profile = { ...profile, equipped: { ...profile.equipped } };
-        existingAcc.updatedAt = Date.now();
-        accs[key] = existingAcc;
-        saveLocalAccounts(accs);
-
-        const prevBundle = readAccountLocalData(key) || { friends: { friends: {}, requests: {}, outgoing: {} }, chats: {}, notifications: defaultNotifications() };
-        writeAccountLocalData(key, {
-          accountKey: key,
-          name: profile.name,
-          profile: existingAcc.profile,
-          friends: prevBundle.friends || { friends: {}, requests: {}, outgoing: {} },
-          chats: prevBundle.chats || {},
-          notifications: prevBundle.notifications || defaultNotifications(),
-          updatedAt: Date.now()
-        });
-
+        const accs = getLocalAccounts(), ex = accs[key] || { passHash: "", name: profile.name, createdAt: Date.now() };
+        ex.name = profile.name; ex.profile = { ...profile, equipped: { ...profile.equipped } }; ex.updatedAt = Date.now(); accs[key] = ex; saveLocalAccounts(accs);
+        const prev = readAccountLocalData(key) || { friends: { friends: {}, requests: {}, outgoing: {} }, chats: {}, notifications: defaultNotifications() };
+        writeAccountLocalData(key, { accountKey: key, name: profile.name, profile: ex.profile, friends: prev.friends, chats: prev.chats, notifications: prev.notifications, updatedAt: Date.now() });
         const list = JSON.parse(localStorage.getItem(LEADERBOARD_KEY) || "{}");
-        list[key] = {
-          accountKey: key,
-          name: profile.name,
-          coins: profile.coins,
-          botDamageTotal: profile.botDamageTotal,
-          skin: profile.equipped.outfit,
-          updatedAt: Date.now()
-        };
+        list[key] = { accountKey: key, name: profile.name, coins: profile.coins, botDamageTotal: profile.botDamageTotal, skin: profile.equipped.outfit, updatedAt: Date.now() };
         localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(list));
       } catch (e) {}
-      updateHUDCoins();
-      syncFirebase();
+      updateHUDCoins(); syncFirebase();
     }
-
     async function syncFirebase() {
       if (!FIREBASE_DB_URL || !currentAccKey) return;
       try {
-        const base = FIREBASE_DB_URL.replace(/\/$/, "");
-        const key = normalizeUsername(currentAccKey);
-        const accs = getLocalAccounts();
-        const passHash = (accs[key] && accs[key].passHash) || "";
-        const accBundle = readAccountLocalData(key) || {};
-        await fetch(`${base}/dongaming/players/${encodeURIComponent(key)}.json`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            accountKey: key,
-            name: profile.name, coins: profile.coins, skin: profile.equipped.outfit,
-            sword: profile.equipped.sword, gear: profile.equipped.gear,
-            ownedOutfits: profile.ownedOutfits, ownedSwords: profile.ownedSwords, ownedGears: profile.ownedGears,
-            botDamageTotal: profile.botDamageTotal, bestRaceStage: profile.bestRaceStage,
-            bestRocketStage: profile.bestRocketStage, bjProfit: profile.bjProfit,
-            history: profile.history.slice(0, 30),
-            friends: accBundle.friends || { friends: {}, requests: {}, outgoing: {} },
-            ...(passHash ? { passHash } : {}), updatedAt: Date.now()
-          })
-        });
-        await fetch(`${base}/dongaming/friends/${encodeURIComponent(key)}.json`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(accBundle.friends || { friends: {}, requests: {}, outgoing: {} })
-        });
-        await fetch(`${base}/dongaming/notifications/${encodeURIComponent(key)}.json`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(accBundle.notifications || defaultNotifications())
-        });
+        const base = FIREBASE_DB_URL.replace(/\/$/, ""), key = normalizeUsername(currentAccKey), passHash = getLocalAccounts()[key]?.passHash || "", b = readAccountLocalData(key) || {};
+        await fetch(`${base}/dongaming/players/${encodeURIComponent(key)}.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accountKey: key, name: profile.name, coins: profile.coins, skin: profile.equipped.outfit, sword: profile.equipped.sword, gear: profile.equipped.gear, ownedOutfits: profile.ownedOutfits, ownedSwords: profile.ownedSwords, ownedGears: profile.ownedGears, botDamageTotal: profile.botDamageTotal, bestRaceStage: profile.bestRaceStage, bestRocketStage: profile.bestRocketStage, bjProfit: profile.bjProfit, history: profile.history.slice(0, 30), friends: b.friends || { friends: {}, requests: {}, outgoing: {} }, ...(passHash ? { passHash } : {}), updatedAt: Date.now() }) });
       } catch (e) {}
     }
+    function addHistory(modeName, title, delta) { profile.history.unshift({ mode: modeName, title, delta, time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) }); if (profile.history.length > 50) profile.history.pop(); }
+    function updateHUDCoins() { setDomText(document.getElementById("lobbyPlayerName"), profile.name); setDomText(document.getElementById("lobbyCoins"), fmtDC(profile.coins)); setDomText(document.getElementById("raceCoinsText"), fmtNum(profile.coins)); setDomText(document.getElementById("rocketCoinsText"), fmtNum(profile.coins)); updateFriendsBadge(); updateNotificationsBadge(); }
+    function toast(msg) { const el = document.getElementById("toast"); el.textContent = msg; el.classList.remove("hidden"); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add("hidden"), 2000); }
+    function beep(freq = 520, dur = 0.08, type = "sine", vol = 0.06) { if (!profile.sound) return; try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = type; o.frequency.value = freq; g.gain.value = vol; o.connect(g); g.connect(audioCtx.destination); o.start(); g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur); o.stop(audioCtx.currentTime + dur); } catch (e) {} }
 
-    function addHistory(modeName, title, delta) {
-      profile.history.unshift({
-        mode: modeName, title, delta,
-        time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
-      });
-      if (profile.history.length > 50) profile.history.pop();
-    }
+    const BGM_CHORDS = [[261.63,329.63,392.00],[220.00,261.63,329.63],[174.61,220.00,261.63],[196.00,246.94,293.66]];
+    const BGM_MELODY = [523.25,493.88,392.00,440.00,349.23,392.00,440.00,392.00];
+    const bgmVolToGain = (v) => (Math.max(0, Math.min(100, Number(v ?? 35))) / 100) * 0.1286;
+    function applyBgmVolume(volPct) { const pct = Math.max(0, Math.min(100, Math.round(Number(volPct ?? 35)))); profile.bgmVolume = pct; try { localStorage.setItem(BGM_VOL_KEY, String(pct)); } catch (e) {} const el = document.getElementById("bgmVolVal"); if (el) el.textContent = `${pct}%`; if (bgmMasterGain && audioCtx && profile.sound && bgmTimer) { try { bgmMasterGain.gain.setTargetAtTime(Math.max(0.0001, bgmVolToGain(pct)), audioCtx.currentTime, 0.06); } catch (e) {} } }
+    function stopBGM() { if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; } if (bgmMasterGain && audioCtx) { try { bgmMasterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.08); } catch (e) {} } }
+    function playBgmStep() { if (!profile.sound || !audioCtx || !bgmMasterGain) return; try { const now = audioCtx.currentTime; for (const freq of BGM_CHORDS[bgmStep % BGM_CHORDS.length]) { const osc = audioCtx.createOscillator(), g = audioCtx.createGain(); osc.type = "sine"; osc.frequency.value = freq; g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.28, now + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, now + 2.15); osc.connect(g); g.connect(bgmMasterGain); osc.start(now); osc.stop(now + 2.2); } const melOsc = audioCtx.createOscillator(), melGain = audioCtx.createGain(); melOsc.type = "triangle"; melOsc.frequency.value = BGM_MELODY[bgmStep % BGM_MELODY.length]; melGain.gain.setValueAtTime(0.0001, now + 0.25); melGain.gain.exponentialRampToValueAtTime(0.22, now + 0.45); melGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.55); melOsc.connect(melGain); melGain.connect(bgmMasterGain); melOsc.start(now + 0.25); melOsc.stop(now + 1.6); bgmStep++; } catch (e) {} }
+    function startBGM() { if (!profile.sound || bgmTimer) return; try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === "suspended") audioCtx.resume(); const targetGain = Math.max(0.0001, bgmVolToGain(profile.bgmVolume)); if (!bgmMasterGain) { const filter = audioCtx.createBiquadFilter(); filter.type = "lowpass"; filter.frequency.value = 950; bgmMasterGain = audioCtx.createGain(); bgmMasterGain.gain.value = targetGain; bgmMasterGain.connect(filter); filter.connect(audioCtx.destination); } else bgmMasterGain.gain.setTargetAtTime(targetGain, audioCtx.currentTime, 0.12); playBgmStep(); bgmTimer = setInterval(playBgmStep, 2200); } catch (e) {} }
+    function toggleBGM(enabled) { if (enabled) startBGM(); else stopBGM(); }
+    function stageReward(modeName, stage) { const t = Math.max(0, Math.min(1, (stage - 1) / 29)); const base = Math.round((10 + t * 190) / 5) * 5; return modeName === "rocket" ? Math.min(200, base + 5) : base; }
 
-    function updateHUDCoins() {
-      setDomText(document.getElementById("lobbyPlayerName"), profile.name);
-      setDomText(document.getElementById("lobbyCoins"), fmtDC(profile.coins));
-      setDomText(document.getElementById("raceCoinsText"), fmtNum(profile.coins));
-      setDomText(document.getElementById("rocketCoinsText"), fmtNum(profile.coins));
-      updateFriendsBadge();
-      updateNotificationsBadge();
-    }
-
-    function toast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg; el.classList.remove("hidden");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add("hidden"), 2000);
-    }
-
-    function beep(freq = 520, dur = 0.08, type = "sine", vol = 0.06) {
-      if (!profile.sound) return;
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-        o.type = type; o.frequency.value = freq; g.gain.value = vol;
-        o.connect(g); g.connect(audioCtx.destination); o.start();
-        g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
-        o.stop(audioCtx.currentTime + dur);
-      } catch (e) {}
-    }
-
-    const BGM_CHORDS = [
-      [261.63, 329.63, 392.00],
-      [220.00, 261.63, 329.63],
-      [174.61, 220.00, 261.63],
-      [196.00, 246.94, 293.66]
-    ];
-    const BGM_MELODY = [523.25, 493.88, 392.00, 440.00, 349.23, 392.00, 440.00, 392.00];
-
-    function bgmVolToGain(volPct) {
-      const pct = Math.max(0, Math.min(100, Number(volPct ?? 35)));
-      return (pct / 100) * 0.1286;
-    }
-
-    function applyBgmVolume(volPct) {
-      const pct = Math.max(0, Math.min(100, Math.round(Number(volPct ?? 35))));
-      profile.bgmVolume = pct;
-      try { localStorage.setItem(BGM_VOL_KEY, String(pct)); } catch (e) {}
-      const valEl = document.getElementById("bgmVolVal");
-      if (valEl) valEl.textContent = `${pct}%`;
-      if (bgmMasterGain && audioCtx && profile.sound && bgmTimer) {
-        try {
-          bgmMasterGain.gain.cancelScheduledValues(audioCtx.currentTime);
-          bgmMasterGain.gain.setTargetAtTime(Math.max(0.0001, bgmVolToGain(pct)), audioCtx.currentTime, 0.06);
-        } catch (e) {}
-      }
-    }
-
-    function stopBGM() {
-      if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
-      if (bgmMasterGain && audioCtx) {
-        try {
-          bgmMasterGain.gain.cancelScheduledValues(audioCtx.currentTime);
-          bgmMasterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.08);
-        } catch (e) {}
-      }
-    }
-
-    function playBgmStep() {
-      if (!profile.sound || !audioCtx || !bgmMasterGain) return;
-      try {
-        const now = audioCtx.currentTime;
-        const chord = BGM_CHORDS[bgmStep % BGM_CHORDS.length];
-        chord.forEach((freq) => {
-          const osc = audioCtx.createOscillator();
-          const g = audioCtx.createGain();
-          osc.type = "sine";
-          osc.frequency.value = freq;
-          g.gain.setValueAtTime(0.0001, now);
-          g.gain.exponentialRampToValueAtTime(0.28, now + 0.5);
-          g.gain.exponentialRampToValueAtTime(0.0001, now + 2.15);
-          osc.connect(g); g.connect(bgmMasterGain);
-          osc.start(now); osc.stop(now + 2.2);
-        });
-        const noteFreq = BGM_MELODY[bgmStep % BGM_MELODY.length];
-        const melOsc = audioCtx.createOscillator();
-        const melGain = audioCtx.createGain();
-        melOsc.type = "triangle";
-        melOsc.frequency.value = noteFreq;
-        melGain.gain.setValueAtTime(0.0001, now + 0.25);
-        melGain.gain.exponentialRampToValueAtTime(0.22, now + 0.45);
-        melGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.55);
-        melOsc.connect(melGain); melGain.connect(bgmMasterGain);
-        melOsc.start(now + 0.25); melOsc.stop(now + 1.6);
-        bgmStep++;
-      } catch (e) {}
-    }
-
-    function startBGM() {
-      if (!profile.sound || bgmTimer) return;
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-        const targetGain = Math.max(0.0001, bgmVolToGain(profile.bgmVolume));
-        if (!bgmMasterGain) {
-          const filter = audioCtx.createBiquadFilter();
-          filter.type = "lowpass";
-          filter.frequency.value = 950;
-          bgmMasterGain = audioCtx.createGain();
-          bgmMasterGain.gain.value = targetGain;
-          bgmMasterGain.connect(filter);
-          filter.connect(audioCtx.destination);
-        } else {
-          bgmMasterGain.gain.setTargetAtTime(targetGain, audioCtx.currentTime, 0.12);
-        }
-        playBgmStep();
-        bgmTimer = setInterval(playBgmStep, 2200);
-      } catch (e) {}
-    }
-
-    function toggleBGM(enabled) {
-      if (enabled) startBGM();
-      else stopBGM();
-    }
-
-    function stageReward(modeName, stage) {
-      const t = Math.max(0, Math.min(1, (stage - 1) / 29));
-      const base = Math.round((10 + t * 190) / 5) * 5;
-      return modeName === "rocket" ? Math.min(200, base + 5) : base;
-    }
-
-    // =========================================================================
     // AUTH GATE
-    // =========================================================================
-    function showAuthGate(tab = "login") {
-      gateTab = tab;
-      document.getElementById("authGate").classList.remove("hidden");
-      canvas.classList.add("canvas-blur");
-      setGateTab(tab);
-      const note = document.getElementById("gateSyncNote");
-      if (note) note.textContent = FIREBASE_DB_URL ? "Đang đồng bộ online qua Firebase" : "Lưu cục bộ trên trình duyệt hiện tại";
-    }
-    function hideAuthGate() {
-      document.getElementById("authGate").classList.add("hidden");
-      if (!modalType && document.getElementById("friendsModal").classList.contains("hidden")) {
-        canvas.classList.remove("canvas-blur");
-      }
-    }
-    function setGateTab(tab) {
-      gateTab = tab;
-      const isLogin = tab === "login";
-      document.getElementById("gateTabLogin").className = `py-2 rounded-xl text-xs font-extrabold ${isLogin ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300 border border-slate-700"}`;
-      document.getElementById("gateTabRegister").className = `py-2 rounded-xl text-xs font-extrabold ${!isLogin ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300 border border-slate-700"}`;
-      document.getElementById("gateSubmitBtn").textContent = isLogin ? "Đăng nhập ngay" : "Tạo tài khoản (+500 DC)";
-      document.getElementById("gateMsg").classList.add("hidden");
-    }
-    function showGateMsg(text, ok = false) {
-      const msg = document.getElementById("gateMsg");
-      msg.textContent = text;
-      msg.className = `rounded-xl px-3 py-2 text-xs font-bold ${ok ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/40" : "bg-rose-500/20 text-rose-300 border border-rose-400/40"}`;
-    }
+    function showAuthGate(tab = "login") { gateTab = tab; document.getElementById("authGate").classList.remove("hidden"); canvas.classList.add("canvas-blur"); setGateTab(tab); const note = document.getElementById("gateSyncNote"); if (note) note.textContent = FIREBASE_DB_URL ? "Đang đồng bộ online qua Firebase" : "Lưu cục bộ trên trình duyệt hiện tại"; }
+    function hideAuthGate() { document.getElementById("authGate").classList.add("hidden"); if (!modalType && document.getElementById("friendsModal").classList.contains("hidden")) canvas.classList.remove("canvas-blur"); }
+    function setGateTab(tab) { gateTab = tab; const isLogin = tab === "login"; document.getElementById("gateTabLogin").className = `py-2 rounded-xl text-xs font-extrabold ${isLogin ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300 border border-slate-700"}`; document.getElementById("gateTabRegister").className = `py-2 rounded-xl text-xs font-extrabold ${!isLogin ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300 border border-slate-700"}`; document.getElementById("gateSubmitBtn").textContent = isLogin ? "Đăng nhập ngay" : "Tạo tài khoản (+500 DC)"; document.getElementById("gateMsg").classList.add("hidden"); }
+    function showGateMsg(text, ok = false) { const msg = document.getElementById("gateMsg"); msg.textContent = text; msg.className = `rounded-xl px-3 py-2 text-xs font-bold ${ok ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/40" : "bg-rose-500/20 text-rose-300 border border-rose-400/40"}`; }
     async function submitGateAuth() {
-      const rawUser = document.getElementById("gateUserInp").value.trim();
-      const pass = document.getElementById("gatePassInp").value;
-      const accKey = normalizeAccKey(rawUser);
-      if (!/^[a-zA-Z0-9_]{3,20}$/.test(rawUser)) {
-        showGateMsg("Tên tài khoản phải từ 3–20 ký tự (chỉ chữ, số, _)."); return;
-      }
-      if (!pass || pass.length < 4) {
-        showGateMsg("Mật khẩu phải có ít nhất 4 ký tự."); return;
-      }
-      const pHash = hashPass(accKey, pass);
-      const accs = getLocalAccounts();
-
+      const rawUser = document.getElementById("gateUserInp").value.trim(), pass = document.getElementById("gatePassInp").value, accKey = normalizeAccKey(rawUser);
+      if (!/^[a-zA-Z0-9_]{3,20}$/.test(rawUser)) { showGateMsg("Tên tài khoản phải từ 3–20 ký tự (chỉ chữ, số, _)."); return; }
+      if (!pass || pass.length < 4) { showGateMsg("Mật khẩu phải có ít nhất 4 ký tự."); return; }
+      const pHash = hashPass(accKey, pass), accs = getLocalAccounts();
       if (gateTab === "register") {
-        if (isUsernameTakenLocally(accKey)) { showGateMsg("Tên tài khoản đã tồn tại (không phân biệt hoa/thường)!"); return; }
-        const remoteExists = await checkUsernameExistsRemote(accKey);
-        if (remoteExists) { showGateMsg("Tên tài khoản đã được đăng ký trên hệ thống!"); return; }
-        profile = defaultProfile();
-        profile.name = rawUser;
-        currentAccKey = accKey;
-        accs[accKey] = { name: rawUser, passHash: pHash, profile: { ...profile, equipped: { ...profile.equipped } }, createdAt: Date.now(), updatedAt: Date.now() };
-        saveLocalAccounts(accs);
-        writeAccountLocalData(accKey, {
-          accountKey: accKey,
-          name: rawUser,
-          profile: accs[accKey].profile,
-          friends: { friends: {}, requests: {}, outgoing: {} },
-          chats: {},
-          notifications: defaultNotifications(),
-          updatedAt: Date.now()
-        });
-        localStorage.setItem(SESSION_KEY, accKey);
-        saveProfile();
-        hideAuthGate();
-        beep(780, 0.12, "triangle");
-        toast(`Chào mừng ${rawUser}! +500 DC`);
+        if (isUsernameTakenLocally(accKey) || await checkUsernameExistsRemote(accKey)) { showGateMsg("Tên tài khoản đã tồn tại!"); return; }
+        profile = defaultProfile(); profile.name = rawUser; currentAccKey = accKey; accs[accKey] = { name: rawUser, passHash: pHash, profile: { ...profile, equipped: { ...profile.equipped } }, createdAt: Date.now(), updatedAt: Date.now() }; saveLocalAccounts(accs);
+        writeAccountLocalData(accKey, { accountKey: accKey, name: rawUser, profile: accs[accKey].profile, friends: { friends: {}, requests: {}, outgoing: {} }, chats: {}, notifications: defaultNotifications(), updatedAt: Date.now() });
+        localStorage.setItem(SESSION_KEY, accKey); saveProfile(); hideAuthGate(); beep(780, 0.12, "triangle"); toast(`Chào mừng ${rawUser}! +500 DC`);
       } else {
         const localAcc = accs[accKey];
         if (FIREBASE_DB_URL) {
           try {
-            const r = await fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/players/${encodeURIComponent(accKey)}.json`);
-            const remote = await r.json();
+            const remote = await (await fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/players/${encodeURIComponent(accKey)}.json`)).json();
             if (remote && remote.name) {
               if (remote.passHash && remote.passHash !== pHash) { showGateMsg("Sai mật khẩu!"); return; }
-              profile = {
-                ...defaultProfile(),
-                name: remote.name, coins: Number(remote.coins || 500),
-                ownedOutfits: remote.ownedOutfits || ["farmer_1"],
-                ownedSwords: remote.ownedSwords || ["sw_1"],
-                ownedGears: remote.ownedGears || ["gr_none"],
-                equipped: { outfit: remote.skin || "farmer_1", sword: remote.sword || "sw_1", gear: remote.gear || "gr_none" },
-                bestRaceStage: remote.bestRaceStage || 1, bestRocketStage: remote.bestRocketStage || 1,
-                botDamageTotal: remote.botDamageTotal || 0, bjProfit: remote.bjProfit || 0,
-                history: Array.isArray(remote.history) ? remote.history : []
-              };
-              currentAccKey = accKey;
-              accs[accKey] = { name: remote.name, passHash: remote.passHash || pHash, profile: { ...profile, equipped: { ...profile.equipped } }, updatedAt: Date.now() };
-              saveLocalAccounts(accs);
+              profile = { ...defaultProfile(), name: remote.name, coins: Number(remote.coins || 500), ownedOutfits: remote.ownedOutfits || ["farmer_1"], ownedSwords: remote.ownedSwords || ["sw_1"], ownedGears: remote.ownedGears || ["gr_none"], equipped: { outfit: remote.skin || "farmer_1", sword: remote.sword || "sw_1", gear: remote.gear || "gr_none" }, bestRaceStage: remote.bestRaceStage || 1, bestRocketStage: remote.bestRocketStage || 1, botDamageTotal: remote.botDamageTotal || 0, bjProfit: remote.bjProfit || 0, history: Array.isArray(remote.history) ? remote.history : [] };
+              currentAccKey = accKey; accs[accKey] = { name: remote.name, passHash: remote.passHash || pHash, profile: { ...profile, equipped: { ...profile.equipped } }, updatedAt: Date.now() }; saveLocalAccounts(accs);
               const existingBundle = readAccountLocalData(accKey) || { chats: {}, notifications: defaultNotifications() };
-              writeAccountLocalData(accKey, {
-                accountKey: accKey,
-                name: remote.name,
-                profile: accs[accKey].profile,
-                friends: remote.friends || existingBundle.friends || { friends: {}, requests: {}, outgoing: {} },
-                chats: existingBundle.chats || {},
-                notifications: existingBundle.notifications || defaultNotifications(),
-                updatedAt: Date.now()
-              });
-              localStorage.setItem(SESSION_KEY, accKey);
-              updateHUDCoins();
-              hideAuthGate();
-              beep(680, 0.1, "triangle");
-              toast(`Đăng nhập: ${profile.name}`);
-              return;
+              writeAccountLocalData(accKey, { accountKey: accKey, name: remote.name, profile: accs[accKey].profile, friends: remote.friends || existingBundle.friends || { friends: {}, requests: {}, outgoing: {} }, chats: existingBundle.chats || {}, notifications: existingBundle.notifications || defaultNotifications(), updatedAt: Date.now() });
+              localStorage.setItem(SESSION_KEY, accKey); updateHUDCoins(); hideAuthGate(); beep(680, 0.1, "triangle"); toast(`Đăng nhập: ${profile.name}`); return;
             }
           } catch (e) {}
         }
         if (!localAcc) { showGateMsg("Tài khoản chưa tồn tại. Hãy qua tab Đăng ký!"); return; }
         if (localAcc.passHash && localAcc.passHash !== pHash) { showGateMsg("Sai mật khẩu!"); return; }
-        currentAccKey = accKey;
-        const bundle = readAccountLocalData(accKey);
-        const loadedProfile = (bundle && bundle.profile) || localAcc.profile || {};
-        profile = { ...defaultProfile(), ...loadedProfile };
-        profile.name = localAcc.name || loadedProfile.name || accKey;
-        profile.equipped = { ...defaultProfile().equipped, ...(loadedProfile.equipped || {}) };
-        localStorage.setItem(SESSION_KEY, accKey);
-        updateHUDCoins();
-        hideAuthGate();
-        beep(680, 0.1, "triangle");
-        toast(`Đăng nhập: ${profile.name}`);
+        currentAccKey = accKey; const bundle = readAccountLocalData(accKey), loadedProfile = bundle?.profile || localAcc.profile || {};
+        profile = { ...defaultProfile(), ...loadedProfile }; profile.name = localAcc.name || loadedProfile.name || accKey; profile.equipped = { ...defaultProfile().equipped, ...(loadedProfile.equipped || {}) };
+        localStorage.setItem(SESSION_KEY, accKey); updateHUDCoins(); hideAuthGate(); beep(680, 0.1, "triangle"); toast(`Đăng nhập: ${profile.name}`);
       }
     }
+    function logoutAccount() { localStorage.removeItem(SESSION_KEY); currentAccKey = null; frChatPeer = null; profile = defaultProfile(); updateHUDCoins(); closeModal(); closeFriendsModal(); goLobby(); showAuthGate("login"); toast("Đã đăng xuất!"); }
 
-    function logoutAccount() {
-      localStorage.removeItem(SESSION_KEY);
-      currentAccKey = null;
-      frChatPeer = null;
-      profile = defaultProfile();
-      updateHUDCoins();
-      closeModal();
-      closeFriendsModal();
-      goLobby();
-      showAuthGate("login");
-      toast("Đã đăng xuất!");
-    }
-
-    // =========================================================================
-    // CANVAS & CHIBI DRAWING
-    // =========================================================================
-    const canvas = document.getElementById("gameCanvas");
-    const ctx = canvas.getContext("2d");
+    // CANVAS & CHIBI
+    const canvas = document.getElementById("gameCanvas"), ctx = canvas.getContext("2d");
     let W = 0, H = 0;
-
-    function resizeCanvas() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = window.innerWidth; H = window.innerHeight;
-      canvas.width = Math.floor(W * dpr); canvas.height = Math.floor(H * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
+    function resizeCanvas() { const dpr = Math.min(window.devicePixelRatio || 1, 2); W = window.innerWidth; H = window.innerHeight; canvas.width = Math.floor(W * dpr); canvas.height = Math.floor(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
     window.addEventListener("resize", resizeCanvas);
 
     function drawChibiTo(c, x, y, scale, outfitId, swordId, gearId, t, swing = 0, compact = false, moving = false) {
-      const o = getOutfit(outfitId), sw = getSword(swordId), gr = getGear(gearId);
-      const q = profile.quality;
-      const isLeg = o.tier === "LEGENDARY";
-      c.save();
-      c.translate(x, y);
-      c.scale(scale, scale);
-
-      c.fillStyle = "rgba(2, 6, 23, 0.42)";
-      c.beginPath(); c.ellipse(0, 26, 22, 7.5, 0, 0, Math.PI * 2); c.fill();
-      if (isLeg && !compact) {
-        c.fillStyle = o.aura;
-        c.globalAlpha = 0.22;
-        c.beginPath(); c.ellipse(0, 26, 28, 10, 0, 0, Math.PI * 2); c.fill();
-        c.globalAlpha = 1;
-      }
-
-      if (isLeg && !compact) {
-        const pulse = 0.5 + 0.5 * Math.sin(t * 4);
-        if (o.fx === "jade") {
-          const g = c.createRadialGradient(0, 4, 8, 0, 4, 48 + pulse * 6);
-          g.addColorStop(0, "rgba(52,211,153,0.34)"); g.addColorStop(1, "rgba(16,185,129,0)");
-          c.fillStyle = g; c.beginPath(); c.arc(0, 4, 52, 0, Math.PI * 2); c.fill();
-          c.save(); c.translate(0, 22); c.scale(1, 0.36); c.rotate(t * 1.4);
-          c.strokeStyle = "rgba(52,211,153,0.85)"; c.lineWidth = 2.5;
-          c.beginPath(); c.arc(0, 0, 34, 0, Math.PI * 2); c.stroke();
-          c.rotate(-t * 2.8); c.strokeStyle = "rgba(167,243,208,0.7)";
-          c.setLineDash([8, 6]); c.beginPath(); c.arc(0, 0, 26, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
-          c.restore();
-          const cnt = q === "low" ? 2 : 5;
-          for (let i = 0; i < cnt; i++) {
-            const ang = t * 2.4 + i * (Math.PI * 2 / cnt);
-            const ry = 18 - ((t * 28 + i * 11) % 44);
-            c.fillStyle = "#6ee7b7";
-            c.beginPath(); c.arc(Math.cos(ang) * 26, ry, 2.5, 0, Math.PI * 2); c.fill();
-          }
-        } else if (o.fx === "sky") {
-          const g = c.createRadialGradient(0, 2, 8, 0, 2, 50);
-          g.addColorStop(0, "rgba(186,230,253,0.32)"); g.addColorStop(1, "rgba(56,189,248,0)");
-          c.fillStyle = g; c.beginPath(); c.arc(0, 2, 50, 0, Math.PI * 2); c.fill();
-          c.strokeStyle = "rgba(125,211,252,0.8)"; c.lineWidth = 2;
-          c.beginPath(); c.ellipse(0, 22, 34, 11, 0, 0, Math.PI * 2); c.stroke();
-          const stars = q === "low" ? 2 : 3;
-          for (let i = 0; i < stars; i++) {
-            const ang = t * 2.8 + i * (Math.PI * 2 / stars);
-            const sx = Math.cos(ang) * 32, sy = Math.sin(ang) * 14 + 2;
-            c.fillStyle = "#e0f2fe";
-            c.beginPath(); c.arc(sx, sy, 3.2, 0, Math.PI * 2); c.fill();
-          }
-        } else if (o.fx === "thunder") {
-          const g = c.createRadialGradient(0, 2, 6, 0, 2, 46);
-          g.addColorStop(0, "rgba(168,85,247,0.32)"); g.addColorStop(1, "rgba(250,204,21,0)");
-          c.fillStyle = g; c.beginPath(); c.arc(0, 2, 46, 0, Math.PI * 2); c.fill();
-          c.strokeStyle = "rgba(253,224,71,0.85)"; c.lineWidth = 2;
-          const bolts = q === "low" ? 2 : 4;
-          for (let i = 0; i < bolts; i++) {
-            const a = (Math.floor(t * 14 + i * 3) * 1.7 + i) % (Math.PI * 2);
-            c.beginPath();
-            c.moveTo(Math.cos(a) * 22, Math.sin(a) * 22);
-            c.lineTo(Math.cos(a + 0.18) * 28, Math.sin(a - 0.15) * 28);
-            c.lineTo(Math.cos(a) * 34, Math.sin(a) * 34);
-            c.stroke();
-          }
-        } else if (o.fx === "phoenix") {
-          const g = c.createRadialGradient(0, 6, 8, 0, 6, 52 + pulse * 6);
-          g.addColorStop(0, "rgba(251,146,60,0.38)"); g.addColorStop(1, "rgba(239,68,68,0)");
-          c.fillStyle = g; c.beginPath(); c.arc(0, 6, 54, 0, Math.PI * 2); c.fill();
-          c.save(); c.translate(0, 22); c.scale(1, 0.35); c.rotate(t * 2.2);
-          c.strokeStyle = "rgba(249,115,22,0.9)"; c.lineWidth = 3; c.setLineDash([10, 6]);
-          c.beginPath(); c.arc(0, 0, 33, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
-          c.restore();
-        } else if (o.fx === "void") {
-          if (moving && q !== "low") {
-            c.save(); c.globalAlpha = 0.25; c.fillStyle = "#581c87";
-            c.beginPath(); c.ellipse(-10, 4, 16, 20, 0, 0, Math.PI * 2); c.fill();
-            c.restore();
-          }
-          c.save(); c.translate(0, 22); c.scale(1, 0.38); c.rotate(-t * 1.8);
-          c.fillStyle = "rgba(2,6,23,0.65)"; c.beginPath(); c.arc(0, 0, 34, 0, Math.PI * 2); c.fill();
-          c.strokeStyle = "#c084fc"; c.lineWidth = 2.5; c.setLineDash([9, 5]);
-          c.beginPath(); c.arc(0, 0, 34, 0, Math.PI * 2); c.stroke(); c.setLineDash([]);
-          c.restore();
-        }
-      }
-
+      const o = getOutfit(outfitId), sw = getSword(swordId), gr = getGear(gearId), q = profile.quality, isLeg = o.tier === "LEGENDARY";
+      c.save(); c.translate(x, y); c.scale(scale, scale);
+      c.fillStyle = "rgba(2, 6, 23, 0.42)"; c.beginPath(); c.ellipse(0, 26, 22, 7.5, 0, 0, Math.PI * 2); c.fill();
+      if (isLeg && !compact) { const g = c.createRadialGradient(0, 4, 8, 0, 4, 48 + 4 * Math.sin(t * 4)); g.addColorStop(0, o.aura + "55"); g.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = g; c.beginPath(); c.arc(0, 4, 52, 0, Math.PI * 2); c.fill(); }
       if (gr.type === "wing") {
         const flap = compact ? 0 : Math.sin(t * 4.5) * 0.14;
-        c.save();
-        for (const side of [-1, 1]) {
-          c.save();
-          c.scale(side, 1);
-          c.translate(11, -1);
-          c.rotate(-0.12 + flap);
-          const wingGrad = c.createLinearGradient(0, -18, 28, 14);
-          wingGrad.addColorStop(0, "#7dd3fc"); wingGrad.addColorStop(0.55, "#0284c7"); wingGrad.addColorStop(1, "#0c4a6e");
-          c.fillStyle = wingGrad; c.strokeStyle = "#e0f2fe"; c.lineWidth = 1.4;
-          c.beginPath();
-          c.moveTo(0, 2); c.quadraticCurveTo(14, -24, 30, -16);
-          c.lineTo(24, -4); c.lineTo(28, 4); c.lineTo(18, 10); c.lineTo(10, 14);
-          c.closePath(); c.fill(); c.stroke();
-          c.restore();
-        }
-        c.restore();
+        for (const side of [-1, 1]) { c.save(); c.scale(side, 1); c.translate(11, -1); c.rotate(-0.12 + flap); const wingGrad = c.createLinearGradient(0, -18, 28, 14); wingGrad.addColorStop(0, "#7dd3fc"); wingGrad.addColorStop(0.55, "#0284c7"); wingGrad.addColorStop(1, "#0c4a6e"); c.fillStyle = wingGrad; c.strokeStyle = "#e0f2fe"; c.lineWidth = 1.4; c.beginPath(); c.moveTo(0, 2); c.quadraticCurveTo(14, -24, 30, -16); c.lineTo(24, -4); c.lineTo(28, 4); c.lineTo(18, 10); c.lineTo(10, 14); c.closePath(); c.fill(); c.stroke(); c.restore(); }
       } else if (gr.type === "pet" && !compact) {
-        const px = -29 + Math.sin(t * 2.2) * 3;
-        const py = -20 + Math.sin(t * 4.6) * 4.5;
-        c.save(); c.translate(px, py);
-        if (q !== "low") {
-          const pg = c.createRadialGradient(0, 0, 2, 0, 0, 18);
-          pg.addColorStop(0, "rgba(52,211,153,0.52)"); pg.addColorStop(1, "rgba(16,185,129,0)");
-          c.fillStyle = pg; c.beginPath(); c.arc(0, 0, 18, 0, Math.PI * 2); c.fill();
-        }
-        const petGrad = c.createRadialGradient(-2, -3, 1, 0, 0, 9);
-        petGrad.addColorStop(0, "#a7f3d0"); petGrad.addColorStop(0.6, "#34d399"); petGrad.addColorStop(1, "#047857");
-        c.fillStyle = petGrad; c.strokeStyle = "#ecfdf5"; c.lineWidth = 1.2;
-        c.beginPath(); c.arc(0, 0, 7.8, 0, Math.PI * 2); c.fill(); c.stroke();
-        c.fillStyle = "#064e3b";
-        c.beginPath(); c.arc(-2.6, -1, 1.3, 0, Math.PI * 2); c.arc(2.6, -1, 1.3, 0, Math.PI * 2); c.fill();
-        c.restore();
+        const px = -29 + Math.sin(t * 2.2) * 3, py = -20 + Math.sin(t * 4.6) * 4.5;
+        c.save(); c.translate(px, py); const petGrad = c.createRadialGradient(-2, -3, 1, 0, 0, 9); petGrad.addColorStop(0, "#a7f3d0"); petGrad.addColorStop(0.6, "#34d399"); petGrad.addColorStop(1, "#047857"); c.fillStyle = petGrad; c.strokeStyle = "#ecfdf5"; c.lineWidth = 1.2; c.beginPath(); c.arc(0, 0, 7.8, 0, Math.PI * 2); c.fill(); c.stroke(); c.restore();
       }
-
-      const bob = compact ? 0 : Math.sin(t * 4) * 2;
-      c.translate(0, bob);
-
-      c.fillStyle = o.trim;
-      c.beginPath(); c.roundRect(-11, 14, 9, 12, 4); c.fill();
-      c.beginPath(); c.roundRect(2, 14, 9, 12, 4); c.fill();
-
-      c.fillStyle = o.body;
-      c.strokeStyle = isLeg ? o.aura : o.trim; c.lineWidth = isLeg ? 2.2 : 2;
-      c.beginPath(); c.roundRect(-14, -4, 28, 22, 9); c.fill(); c.stroke();
-
-      if (gr.type === "bag") {
-        const bgGrad = c.createLinearGradient(-20, 2, -11, 15);
-        bgGrad.addColorStop(0, "#fde047"); bgGrad.addColorStop(1, "#d97706");
-        c.fillStyle = bgGrad; c.strokeStyle = "#78350f"; c.lineWidth = 1.2;
-        c.beginPath(); c.roundRect(-20, 3, 10, 12, 3); c.fill(); c.stroke();
-      } else if (gr.type === "ammo") {
-        const amGrad = c.createLinearGradient(-21, 0, -11, 15);
-        amGrad.addColorStop(0, "#c084fc"); amGrad.addColorStop(0.55, "#7c3aed"); amGrad.addColorStop(1, "#3b0764");
-        c.fillStyle = amGrad; c.strokeStyle = "#38bdf8"; c.lineWidth = 1.3;
-        c.beginPath(); c.roundRect(-21, 1, 11, 14, 2.5); c.fill(); c.stroke();
-      }
-
-      c.fillStyle = "#fde68a";
-      c.strokeStyle = isLeg ? "rgba(255,255,255,0.65)" : "#d97706"; c.lineWidth = 1.6;
-      c.beginPath(); c.arc(0, -16, 16, 0, Math.PI * 2); c.fill(); c.stroke();
-      c.fillStyle = "#0f172a";
-      c.beginPath(); c.ellipse(-5.5, -15, 2.5, 3.2, 0, 0, Math.PI * 2); c.ellipse(5.5, -15, 2.5, 3.2, 0, 0, Math.PI * 2); c.fill();
-
-      c.fillStyle = o.trim;
-      c.beginPath(); c.arc(0, -21, 16, Math.PI, Math.PI * 2); c.fill();
-      if (isLeg) {
-        c.fillStyle = o.aura;
-        c.beginPath(); c.moveTo(-10, -28); c.lineTo(-16, -42); c.lineTo(-4, -33); c.closePath(); c.fill();
-        c.beginPath(); c.moveTo(10, -28); c.lineTo(16, -42); c.lineTo(4, -33); c.closePath(); c.fill();
-      }
-
-      c.save();
-      c.translate(18, 6);
-      c.rotate(swing ? 0.25 + swing * 2.1 : 0.42);
-      drawSwordShape(c, sw, t, compact, q);
-      c.restore();
-
+      c.translate(0, compact ? 0 : Math.sin(t * 4) * 2);
+      c.fillStyle = o.trim; c.beginPath(); c.roundRect(-11, 14, 9, 12, 4); c.roundRect(2, 14, 9, 12, 4); c.fill();
+      c.fillStyle = o.body; c.strokeStyle = isLeg ? o.aura : o.trim; c.lineWidth = isLeg ? 2.2 : 2; c.beginPath(); c.roundRect(-14, -4, 28, 22, 9); c.fill(); c.stroke();
+      c.fillStyle = "#fde68a"; c.strokeStyle = isLeg ? "rgba(255,255,255,0.65)" : "#d97706"; c.lineWidth = 1.6; c.beginPath(); c.arc(0, -16, 16, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = "#0f172a"; c.beginPath(); c.ellipse(-5.5, -15, 2.5, 3.2, 0, 0, Math.PI * 2); c.ellipse(5.5, -15, 2.5, 3.2, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = o.trim; c.beginPath(); c.arc(0, -21, 16, Math.PI, Math.PI * 2); c.fill();
+      c.save(); c.translate(18, 6); c.rotate(swing ? 0.25 + swing * 2.3 : 0.42); drawSwordShape(c, sw, t, compact, q); c.restore();
       c.restore();
     }
-
     function drawSwordShape(c, sw, t, compact = false, q = "high") {
-      const isLeg = sw.tier === "LEGENDARY";
-      const isRare = sw.tier === "RARE";
-      const pulse = 0.5 + 0.5 * Math.sin(t * 5);
-      if ((isLeg || isRare) && !compact) {
-        const g = c.createRadialGradient(0, -22, 2, 0, -22, isLeg ? 26 + pulse * 4 : 18);
-        g.addColorStop(0, sw.glow + (isLeg ? "77" : "55"));
-        g.addColorStop(1, "rgba(0,0,0,0)");
-        c.fillStyle = g;
-        c.beginPath(); c.arc(0, -22, isLeg ? 28 : 20, 0, Math.PI * 2); c.fill();
-      }
-      c.fillStyle = isLeg ? "#fbbf24" : isRare ? "#94a3b8" : "#78350f";
-      c.beginPath(); c.arc(0, 10, 3, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#451a03";
-      c.beginPath(); c.roundRect(-2.6, -3, 5.2, 13, 2); c.fill();
-      c.fillStyle = isRare ? "#cbd5e1" : "#fbbf24";
-      c.beginPath(); c.roundRect(-7.5, -6, 15, 3.8, 1.5); c.fill();
-      const blLen = isLeg ? -42 : isRare ? -37 : -32;
-      c.fillStyle = sw.color;
-      c.beginPath();
-      c.moveTo(-3.8, -6); c.lineTo(-3.2, blLen + 10); c.lineTo(0, blLen); c.lineTo(3.2, blLen + 10); c.lineTo(3.8, -6);
-      c.closePath(); c.fill();
-      c.strokeStyle = isLeg || isRare ? sw.glow : "rgba(255,255,255,0.5)"; c.lineWidth = isLeg ? 1.8 : 1.2; c.stroke();
-      if (!compact && q !== "low" && (sw.id === "sw_6" || sw.id === "sw_7" || sw.id === "sw_8")) {
-        const ang = t * 3.5;
-        c.fillStyle = sw.glow;
-        c.beginPath(); c.arc(Math.cos(ang) * 9, -22 + Math.sin(ang) * 14, 2, 0, Math.PI * 2); c.fill();
-      }
+      if ((sw.tier === "LEGENDARY" || sw.tier === "RARE") && !compact) { const g = c.createRadialGradient(0, -22, 2, 0, -22, sw.tier === "LEGENDARY" ? 28 : 20); g.addColorStop(0, sw.glow + "77"); g.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = g; c.beginPath(); c.arc(0, -22, sw.tier === "LEGENDARY" ? 28 : 20, 0, Math.PI * 2); c.fill(); }
+      c.fillStyle = "#451a03"; c.beginPath(); c.roundRect(-2.6, -3, 5.2, 13, 2); c.fill();
+      c.fillStyle = "#fbbf24"; c.beginPath(); c.roundRect(-7.5, -6, 15, 3.8, 1.5); c.fill();
+      const blLen = sw.tier === "LEGENDARY" ? -42 : sw.tier === "RARE" ? -37 : -32;
+      c.fillStyle = sw.color; c.beginPath(); c.moveTo(-3.8, -6); c.lineTo(-3.2, blLen + 10); c.lineTo(0, blLen); c.lineTo(3.2, blLen + 10); c.lineTo(3.8, -6); c.closePath(); c.fill(); c.strokeStyle = sw.glow; c.lineWidth = 1.5; c.stroke();
     }
-
-    function drawSwordIcon(cv, sw) {
-      if (!cv) return;
-      const c = cv.getContext("2d");
-      c.clearRect(0, 0, cv.width, cv.height);
-      c.save(); c.translate(24, 46); c.rotate(0.72);
-      drawSwordShape(c, sw, 0.8, false, "high");
-      c.restore();
-    }
-
-    function drawAccessoryIcon(cv, gr) {
-      if (!cv) return;
-      const c = cv.getContext("2d");
-      c.clearRect(0, 0, cv.width, cv.height);
-      c.save(); c.translate(32, 32);
-      if (gr.type === "none") {
-        c.strokeStyle = "#94a3b8"; c.lineWidth = 3;
-        c.beginPath(); c.arc(0, 0, 16, 0, Math.PI * 2); c.stroke();
-      } else if (gr.type === "bag") {
-        c.fillStyle = "#f59e0b"; c.strokeStyle = "#fef9c3"; c.lineWidth = 1.6;
-        c.beginPath(); c.roundRect(-16, -11, 32, 29, 8); c.fill(); c.stroke();
-      } else if (gr.type === "ammo") {
-        c.fillStyle = "#6d28d9"; c.strokeStyle = "#38bdf8"; c.lineWidth = 1.8;
-        c.beginPath(); c.roundRect(-16, -12, 32, 28, 6); c.fill(); c.stroke();
-      } else if (gr.type === "wing") {
-        for (const side of [-1, 1]) {
-          c.save(); c.scale(side, 1);
-          c.fillStyle = "#38bdf8"; c.strokeStyle = "#e0f2fe"; c.lineWidth = 1.4;
-          c.beginPath(); c.moveTo(2, 2); c.quadraticCurveTo(12, -22, 26, -14); c.lineTo(14, 12); c.closePath(); c.fill(); c.stroke();
-          c.restore();
-        }
-      } else if (gr.type === "pet") {
-        c.fillStyle = "#34d399"; c.strokeStyle = "#ecfdf5"; c.lineWidth = 1.5;
-        c.beginPath(); c.arc(0, 0, 13.5, 0, Math.PI * 2); c.fill(); c.stroke();
-      }
-      c.restore();
-    }
-
+    function drawSwordIcon(cv, sw) { const c = cv.getContext("2d"); c.clearRect(0, 0, cv.width, cv.height); c.save(); c.translate(24, 46); c.rotate(0.72); drawSwordShape(c, sw, 0.8, false, "high"); c.restore(); }
+    function drawAccessoryIcon(cv, gr) { const c = cv.getContext("2d"); c.clearRect(0, 0, cv.width, cv.height); c.save(); c.translate(32, 32); c.fillStyle = gr.color; c.beginPath(); c.arc(0, 0, 16, 0, Math.PI * 2); c.fill(); c.restore(); }
     function renderLobby(t) {
-      const grad = ctx.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, "#0369a1"); grad.addColorStop(0.42, "#1d4ed8"); grad.addColorStop(1, "#0b1120");
+      const grad = ctx.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, "#0369a1"); grad.addColorStop(0.42, "#1d4ed8"); grad.addColorStop(1, "#0b1120");
       ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = "rgba(15, 23, 42, 0.45)";
-      ctx.beginPath(); ctx.ellipse(W * 0.5, H * 0.59, 118, 30, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = "rgba(125, 211, 252, 0.68)"; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.ellipse(W * 0.5, H * 0.59, 118, 30, 0, 0, Math.PI * 2); ctx.stroke();
-      drawChibiTo(ctx, W * 0.5, H * 0.52, Math.min(2.1, Math.max(1.5, W / 220)),
-        profile.equipped.outfit, profile.equipped.sword, profile.equipped.gear, t, 0, false, false);
+      ctx.fillStyle = "rgba(15, 23, 42, 0.45)"; ctx.beginPath(); ctx.ellipse(W * 0.5, H * 0.59, 118, 30, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(125, 211, 252, 0.68)"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(W * 0.5, H * 0.59, 118, 30, 0, 0, Math.PI * 2); ctx.stroke();
+      drawChibiTo(ctx, W * 0.5, H * 0.52, Math.min(2.1, Math.max(1.5, W / 220)), profile.equipped.outfit, profile.equipped.sword, profile.equipped.gear, t, 0, false, false);
     }
 
-    // =========================================================================
-    // STAGE SELECT & NAVIGATION
-    // =========================================================================
-    function goLobby() {
-      mode = "lobby"; race = null; rocket = null;
-      document.getElementById("lobbyUI").classList.remove("hidden");
-      document.getElementById("raceHUD").classList.add("hidden");
-      document.getElementById("rocketHUD").classList.add("hidden");
-      updateHUDCoins();
-    }
+    function goLobby() { mode = "lobby"; race = null; rocket = null; document.getElementById("lobbyUI").classList.remove("hidden"); document.getElementById("raceHUD").classList.add("hidden"); document.getElementById("rocketHUD").classList.add("hidden"); updateHUDCoins(); }
     let selectMode = "race", selectPart = 1;
-    function openStageSelect(m) {
-      selectMode = m;
-      const unlocked = m === "race" ? profile.bestRaceStage : profile.bestRocketStage;
-      selectPart = Math.min(3, Math.max(1, Math.ceil(unlocked / 10)));
-      modalType = "stages";
-      document.getElementById("modalBackdrop").classList.remove("hidden");
-      canvas.classList.add("canvas-blur");
-      renderStageModal();
-    }
+    function openStageSelect(m) { selectMode = m; const unlocked = m === "race" ? profile.bestRaceStage : profile.bestRocketStage; selectPart = Math.min(3, Math.max(1, Math.ceil(unlocked / 10))); modalType = "stages"; document.getElementById("modalBackdrop").classList.remove("hidden"); canvas.classList.add("canvas-blur"); renderStageModal(); }
     function renderStageModal() {
-      const sheet = document.getElementById("modalSheet");
-      const unlocked = selectMode === "race" ? profile.bestRaceStage : profile.bestRocketStage;
-      const title = selectMode === "race" ? "🏎️ Đua Xe Chibi (30 Màn)" : "⚔️ Rocket Kiếm Chém (30 Màn)";
-      const start = (selectPart - 1) * 10 + 1;
-      const btns = Array.from({ length: 10 }, (_, i) => {
-        const st = start + i, ok = st <= unlocked, rew = stageReward(selectMode, st);
-        return `<button ${ok ? `onclick="launchStage('${selectMode}',${st})"` : "disabled"} class="rounded-2xl py-2.5 px-1 flex flex-col items-center justify-center border text-xs font-black transition ${ok ? "bg-slate-800 border-sky-400/50 text-white active:scale-95" : "bg-slate-900/60 border-slate-800 text-slate-500 opacity-60"}">
-          <span>${selectPart}-${i + 1}</span>
-          <span class="text-[9px] font-bold text-amber-300 mt-0.5">${ok ? `+${rew} DC` : "🔒"}</span>
-        </button>`;
-      }).join("");
-      sheet.innerHTML = `
-        <div class="p-4 pb-2 flex items-center justify-between">
-          <h2 class="text-base font-black text-white">${title}</h2>
-          <button onclick="closeModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-bold">Đóng</button>
-        </div>
-        <div class="px-4 grid grid-cols-3 gap-2 pb-3">
-          ${[1, 2, 3].map(p => `<button onclick="selectPart=${p};renderStageModal()" class="py-2 rounded-xl text-xs font-extrabold ${selectPart === p ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300 border border-slate-700"}">Phần ${p}</button>`).join("")}
-        </div>
-        <div class="px-4 pb-6 grid grid-cols-5 gap-2">${btns}</div>`;
+      const sheet = document.getElementById("modalSheet"), unlocked = selectMode === "race" ? profile.bestRaceStage : profile.bestRocketStage, start = (selectPart - 1) * 10 + 1;
+      const btns = Array.from({ length: 10 }, (_, i) => { const st = start + i, ok = st <= unlocked, rew = stageReward(selectMode, st); return `<button ${ok ? `onclick="launchStage('${selectMode}',${st})"` : "disabled"} class="rounded-2xl py-2.5 px-1 flex flex-col items-center justify-center border text-xs font-black transition ${ok ? "bg-slate-800 border-sky-400/50 text-white active:scale-95" : "bg-slate-900/60 border-slate-800 text-slate-500 opacity-60"}"><span>${selectPart}-${i + 1}</span><span class="text-[9px] font-bold text-amber-300 mt-0.5">${ok ? `+${rew} DC` : "🔒"}</span></button>`; }).join("");
+      sheet.innerHTML = `<div class="p-4 pb-2 flex items-center justify-between"><h2 class="text-base font-black text-white">${selectMode === "race" ? "🏎️ Đua Xe Chibi (30 Màn)" : "⚔️ Rocket Kiếm Chém (30 Màn)"}</h2><button onclick="closeModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-bold">Đóng</button></div><div class="px-4 grid grid-cols-3 gap-2 pb-3">${[1, 2, 3].map(p => `<button onclick="selectPart=${p};renderStageModal()" class="py-2 rounded-xl text-xs font-extrabold ${selectPart === p ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300 border border-slate-700"}">Phần ${p}</button>`).join("")}</div><div class="px-4 pb-6 grid grid-cols-5 gap-2">${btns}</div>`;
     }
-    function launchStage(m, st) {
-      closeModal(); resizeCanvas();
-      document.getElementById("lobbyUI").classList.add("hidden");
-      if (m === "race") startRace(st); else startRocket(st);
-    }
+    function launchStage(m, st) { closeModal(); resizeCanvas(); document.getElementById("lobbyUI").classList.add("hidden"); if (m === "race") startRace(st); else startRocket(st); }
 
-    // =========================================================================
-    // ĐUA XE CHIBI (30 MÀN)
-    // =========================================================================
+    // RACE
     let race = null;
-    function startRace(stage) {
-      mode = "race";
-      const part = Math.ceil(stage / 10), targetDist = 1100 + stage * 130;
-      race = { stage, part, targetDist, dist: 0, lane: 1, laneX: 1, speed: 390 + stage * 16, nitro: 0, nitroCd: 0, spawnTimer: 0.7, obstacles: [], ended: false, hp: 3 };
-      document.getElementById("raceHUD").classList.remove("hidden");
-      setDomText(document.getElementById("raceStagePill"), `Đua ${part}-${((stage - 1) % 10) + 1}`);
-      setDomText(document.getElementById("raceBannerText"), `Đua ${part}-${((stage - 1) % 10) + 1} — Đích ${targetDist}m`);
-      updateHUDCoins();
-    }
+    function startRace(stage) { mode = "race"; const part = Math.ceil(stage / 10), targetDist = 1100 + stage * 130; race = { stage, part, targetDist, dist: 0, lane: 1, laneX: 1, speed: 390 + stage * 16, nitro: 0, nitroCd: 0, spawnTimer: 0.7, obstacles: [], ended: false, hp: 3 }; document.getElementById("raceHUD").classList.remove("hidden"); setDomText(document.getElementById("raceStagePill"), `Đua ${part}-${((stage - 1) % 10) + 1}`); setDomText(document.getElementById("raceBannerText"), `Đua ${part}-${((stage - 1) % 10) + 1} — Đích ${targetDist}m`); updateHUDCoins(); }
     function raceSteer(dir) { if (race && !race.ended) race.lane = Math.max(0, Math.min(2, race.lane + dir)); }
     function activateNitro() { if (race && !race.ended && race.nitroCd <= 0) { race.nitro = 2.0; race.nitroCd = 6.5; beep(880, 0.14, "sawtooth", 0.05); } }
     function updateAndRenderRace(dt, t) {
-      const roadW = Math.min(W * 0.86, 360), roadX = (W - roadW) * 0.5, laneW = roadW / 3;
-      const bg = ctx.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, race.part === 3 ? "#1e1b4b" : race.part === 2 ? "#0f766e" : "#0369a1");
-      bg.addColorStop(1, "#090f1d");
-      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = "#1f2937"; ctx.fillRect(roadX, 0, roadW, H);
-      const dashOffset = (race.dist * 1.4) % 60;
-      ctx.strokeStyle = "rgba(248, 250, 252, 0.42)"; ctx.lineWidth = 3;
-      for (let l = 1; l < 3; l++) for (let y = -60 + dashOffset; y < H; y += 60) {
-        ctx.beginPath(); ctx.moveTo(roadX + laneW * l, y); ctx.lineTo(roadX + laneW * l, y + 32); ctx.stroke();
-      }
+      const roadW = Math.min(W * 0.86, 360), roadX = (W - roadW) * 0.5, laneW = roadW / 3, bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, race.part === 3 ? "#1e1b4b" : race.part === 2 ? "#0f766e" : "#0369a1"); bg.addColorStop(1, "#090f1d");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H); ctx.fillStyle = "#1f2937"; ctx.fillRect(roadX, 0, roadW, H);
+      const dashOffset = (race.dist * 1.4) % 60; ctx.strokeStyle = "rgba(248, 250, 252, 0.42)"; ctx.lineWidth = 3;
+      for (let l = 1; l < 3; l++) for (let y = -60 + dashOffset; y < H; y += 60) { ctx.beginPath(); ctx.moveTo(roadX + laneW * l, y); ctx.lineTo(roadX + laneW * l, y + 32); ctx.stroke(); }
       if (!race.ended) {
-        if (race.nitro > 0) race.nitro -= dt;
-        if (race.nitroCd > 0) race.nitroCd -= dt;
-        const curSpeed = race.speed * (race.nitro > 0 ? 1.55 : 1);
-        race.dist += curSpeed * dt * 0.42;
-        race.laneX += (race.lane - race.laneX) * Math.min(1, dt * 14);
-        race.spawnTimer -= dt;
-        if (race.spawnTimer <= 0) {
-          race.spawnTimer = Math.max(0.42, 1.05 - race.stage * 0.018);
-          const used = [], count = (race.part >= 2 && Math.random() < (race.part === 3 ? 0.62 : 0.42)) ? 2 : 1;
-          while (used.length < count) {
-            const ln = Math.floor(Math.random() * 3);
-            if (!used.includes(ln)) { used.push(ln); race.obstacles.push({ lane: ln, y: -40, type: Math.random() < 0.35 ? "fire" : Math.random() < 0.5 ? "ice" : "cone" }); }
-          }
-        }
+        if (race.nitro > 0) race.nitro -= dt; if (race.nitroCd > 0) race.nitroCd -= dt;
+        const curSpeed = race.speed * (race.nitro > 0 ? 1.55 : 1); race.dist += curSpeed * dt * 0.42; race.laneX += (race.lane - race.laneX) * Math.min(1, dt * 14); race.spawnTimer -= dt;
+        if (race.spawnTimer <= 0) { race.spawnTimer = Math.max(0.42, 1.05 - race.stage * 0.018); const used = [], count = (race.part >= 2 && Math.random() < (race.part === 3 ? 0.62 : 0.42)) ? 2 : 1; while (used.length < count) { const ln = Math.floor(Math.random() * 3); if (!used.includes(ln)) { used.push(ln); race.obstacles.push({ lane: ln, y: -40, type: Math.random() < 0.35 ? "fire" : Math.random() < 0.5 ? "ice" : "cone" }); } } }
         const playerY = H - 180;
-        for (let i = race.obstacles.length - 1; i >= 0; i--) {
-          const ob = race.obstacles[i]; ob.y += curSpeed * dt;
-          if (Math.abs(ob.y - playerY) < 34 && Math.abs(ob.lane - race.laneX) < 0.42) {
-            race.obstacles.splice(i, 1);
-            if (race.nitro <= 0) {
-              race.hp--; beep(180, 0.14, "sawtooth", 0.08); toast(`Va chạm! Còn ${race.hp} mạng`);
-              if (race.hp <= 0) { race.ended = true; addHistory("Đua Xe", `Thua màn ${race.stage}`, 0); saveProfile(); setTimeout(() => { toast("Thua rồi!"); goLobby(); }, 900); }
-            }
-            continue;
-          }
-          if (ob.y > H + 60) race.obstacles.splice(i, 1);
-        }
-        if (race.dist >= race.targetDist) {
-          race.ended = true; const rew = stageReward("race", race.stage); profile.coins += rew;
-          if (race.stage >= profile.bestRaceStage && race.stage < 30) profile.bestRaceStage = race.stage + 1;
-          addHistory("Đua Xe", `Thắng màn ${race.stage}`, rew); saveProfile();
-          setTimeout(() => { toast(`Về đích! +${rew} DC`); goLobby(); }, 950);
-        }
+        for (let i = race.obstacles.length - 1; i >= 0; i--) { const ob = race.obstacles[i]; ob.y += curSpeed * dt; if (Math.abs(ob.y - playerY) < 34 && Math.abs(ob.lane - race.laneX) < 0.42) { race.obstacles.splice(i, 1); if (race.nitro <= 0) { race.hp--; beep(180, 0.14, "sawtooth", 0.08); toast(`Va chạm! Còn ${race.hp} mạng`); if (race.hp <= 0) { race.ended = true; addHistory("Đua Xe", `Thua màn ${race.stage}`, 0); saveProfile(); setTimeout(() => { toast("Thua rồi!"); goLobby(); }, 900); } } continue; } if (ob.y > H + 60) race.obstacles.splice(i, 1); }
+        if (race.dist >= race.targetDist) { race.ended = true; const rew = stageReward("race", race.stage); profile.coins += rew; if (race.stage >= profile.bestRaceStage && race.stage < 30) profile.bestRaceStage = race.stage + 1; addHistory("Đua Xe", `Thắng màn ${race.stage}`, rew); saveProfile(); setTimeout(() => { toast(`Về đích! +${rew} DC`); goLobby(); }, 950); }
       }
-      for (const ob of race.obstacles) {
-        const ox = roadX + laneW * (ob.lane + 0.5);
-        ctx.fillStyle = ob.type === "fire" ? "#ef4444" : ob.type === "ice" ? "#38bdf8" : "#f59e0b";
-        ctx.beginPath(); ctx.roundRect(ox - 20, ob.y - 20, 40, 40, 10); ctx.fill();
-      }
-      const px = roadX + laneW * (race.laneX + 0.5), py = H - 180;
-      ctx.fillStyle = race.nitro > 0 ? "#fb923c" : "#2563eb";
-      ctx.beginPath(); ctx.roundRect(px - 24, py - 10, 48, 36, 12); ctx.fill();
+      for (const ob of race.obstacles) { const ox = roadX + laneW * (ob.lane + 0.5); ctx.fillStyle = ob.type === "fire" ? "#ef4444" : ob.type === "ice" ? "#38bdf8" : "#f59e0b"; ctx.beginPath(); ctx.roundRect(ox - 20, ob.y - 20, 40, 40, 10); ctx.fill(); }
+      const px = roadX + laneW * (race.laneX + 0.5), py = H - 180; ctx.fillStyle = race.nitro > 0 ? "#fb923c" : "#2563eb"; ctx.beginPath(); ctx.roundRect(px - 24, py - 10, 48, 36, 12); ctx.fill();
       drawChibiTo(ctx, px, py - 12, 0.9, profile.equipped.outfit, profile.equipped.sword, profile.equipped.gear, t, 0, true, race.nitro > 0);
       setDomText(document.getElementById("raceDistText"), `${Math.min(race.targetDist, Math.round(race.dist))}/${race.targetDist}m`);
       const nBtn = document.getElementById("btnNitro");
-      if (race.nitro > 0) { setDomText(document.getElementById("nitroLabel"), "NITRO!"); nBtn.classList.remove("skill-cd"); }
-      else if (race.nitroCd > 0) { setDomText(document.getElementById("nitroLabel"), `${Math.ceil(race.nitroCd)}s`); nBtn.classList.add("skill-cd"); }
-      else { setDomText(document.getElementById("nitroLabel"), "NITRO SẴN"); nBtn.classList.remove("skill-cd"); }
+      if (race.nitro > 0) { setDomText(document.getElementById("nitroLabel"), "NITRO!"); nBtn.classList.remove("skill-cd"); } else if (race.nitroCd > 0) { setDomText(document.getElementById("nitroLabel"), `${Math.ceil(race.nitroCd)}s`); nBtn.classList.add("skill-cd"); } else { setDomText(document.getElementById("nitroLabel"), "NITRO SẴN"); nBtn.classList.remove("skill-cd"); }
     }
 
-    // =========================================================================
-    // ROCKET KIẾM CHÉM (30 MÀN)
-    // =========================================================================
+    // ROCKET BOSS FX ULTRA
     let rocket = null;
     const joyState = { active: false, dx: 0, dy: 0, id: null };
     function setupJoystick() {
-      const zone = document.getElementById("joystickZone"), knob = document.getElementById("joystickKnob");
-      if (!zone || !knob) return;
-      const move = (cx, cy) => {
-        const r = zone.getBoundingClientRect(), mx = cx - (r.left + r.width / 2), my = cy - (r.top + r.height / 2), max = r.width * 0.36;
-        const d = Math.hypot(mx, my), k = d > max ? max / d : 1;
-        knob.style.transform = `translate(${mx * k}px, ${my * k}px)`;
-        joyState.dx = d > 6 ? (mx / d) * Math.min(1, d / max) : 0;
-        joyState.dy = d > 6 ? (my / d) * Math.min(1, d / max) : 0;
-      };
+      const zone = document.getElementById("joystickZone"), knob = document.getElementById("joystickKnob"); if (!zone || !knob) return;
+      const move = (cx, cy) => { const r = zone.getBoundingClientRect(), mx = cx - (r.left + r.width / 2), my = cy - (r.top + r.height / 2), max = r.width * 0.36, d = Math.hypot(mx, my), k = d > max ? max / d : 1; knob.style.transform = `translate(${mx * k}px, ${my * k}px)`; joyState.dx = d > 6 ? (mx / d) * Math.min(1, d / max) : 0; joyState.dy = d > 6 ? (my / d) * Math.min(1, d / max) : 0; };
       zone.addEventListener("pointerdown", e => { joyState.active = true; joyState.id = e.pointerId; zone.setPointerCapture(e.pointerId); move(e.clientX, e.clientY); });
       zone.addEventListener("pointermove", e => { if (joyState.active && e.pointerId === joyState.id) move(e.clientX, e.clientY); });
       const end = () => { joyState.active = false; joyState.id = null; joyState.dx = 0; joyState.dy = 0; knob.style.transform = "translate(0,0)"; };
@@ -1322,621 +565,244 @@
     function startRocket(stage) {
       mode = "rocket"; joyState.dx = 0; joyState.dy = 0;
       const part = Math.ceil(stage / 10), mobTarget = 10 + stage * 2;
-      rocket = { stage, part, hp: 100, maxHp: 100, px: W * 0.5, py: H * 0.65, shield: 0, swing: 0, cd: { shield: 0, fire: 0, earth: 0, dash: 0 }, mobKills: 0, mobTarget, spawnTimer: 0.4, mobs: [], shots: [], orbs: [], zones: [], particles: [], floats: [], rings: [], boss: null, ended: false };
-      document.getElementById("rocketHUD").classList.remove("hidden");
-      document.getElementById("bossBarWrap").classList.add("hidden");
-      setDomText(document.getElementById("rocketStagePill"), `Màn ${part}-${((stage - 1) % 10) + 1}`);
-      updateHUDCoins();
+      rocket = { stage, part, hp: 100, maxHp: 100, px: W * 0.5, py: H * 0.65, shield: 0, swing: 0, shake: 0, flash: 0, cd: { shield: 0, fire: 0, earth: 0, dash: 0 }, mobKills: 0, mobTarget, spawnTimer: 0.4, mobs: [], shots: [], orbs: [], waves: [], particles: [], floats: [], afterimages: [], boss: null, ended: false };
+      document.getElementById("rocketHUD").classList.remove("hidden"); document.getElementById("bossBarWrap").classList.add("hidden");
+      setDomText(document.getElementById("rocketStagePill"), `Màn ${part}-${((stage - 1) % 10) + 1}`); updateHUDCoins();
     }
-    function addDmgText(x, y, txt, color = "#fde047") {
+    function addDmgText(x, y, txt, color = "#fde047") { if (!rocket) return; if (rocket.floats.length >= 24) rocket.floats.shift(); rocket.floats.push({ x, y, txt, color, life: 0.72 }); }
+    function addParticles(x, y, color, count = 10, speedMin = 70, speedMax = 210) {
       if (!rocket) return;
-      if (rocket.floats.length >= 20) rocket.floats.shift();
-      rocket.floats.push({ x, y, txt, color, life: 0.65 });
+      const cap = profile.quality === "low" ? 55 : profile.quality === "medium" ? 105 : 180;
+      for (let i = 0; i < count && rocket.particles.length < cap; i++) { const a = Math.random() * Math.PI * 2, sp = speedMin + Math.random() * (speedMax - speedMin); rocket.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.35 + Math.random() * 0.35, maxLife: 0.7, size: 2.2 + Math.random() * 3.8, color }); }
     }
-    function addParticles(x, y, color, count = 6) {
-      if (!rocket) return;
-      const cap = profile.quality === "low" ? 20 : profile.quality === "medium" ? 40 : 60;
-      for (let i = 0; i < count && rocket.particles.length < cap; i++) {
-        const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 140;
-        rocket.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.35, color });
-      }
-    }
+    function addWave(x, y, maxR, color, lineWidth = 4) { if (!rocket) return; rocket.waves.push({ x, y, r: 16, maxR, life: 0.45, maxLife: 0.45, color, lineWidth }); }
     function damagePlayer(amt) {
       if (!rocket || rocket.ended) return;
-      if (rocket.shield > 0) { addDmgText(rocket.px, rocket.py - 34, "CHẶN!", "#22d3ee"); return; }
-      rocket.hp = Math.max(0, rocket.hp - amt);
-      addDmgText(rocket.px, rocket.py - 30, `-${amt}`, "#fb7185");
+      if (rocket.shield > 0) { addDmgText(rocket.px, rocket.py - 34, "CHẶN!", "#22d3ee"); addWave(rocket.px, rocket.py, 62, "#22d3ee", 3); return; }
+      rocket.hp = Math.max(0, rocket.hp - amt); rocket.shake = Math.max(rocket.shake, 7); addDmgText(rocket.px, rocket.py - 30, `-${amt}`, "#fb7185");
       if (rocket.hp <= 0) { rocket.ended = true; addHistory("Rocket", `Thua màn ${rocket.stage}`, 0); saveProfile(); setTimeout(() => { toast("Đã gục!"); goLobby(); }, 800); }
     }
     function applyAoEDamage(cx, cy, radius, dmg, color) {
       if (!rocket) return;
-      const finalDmg = Math.round(dmg * getSword(profile.equipped.sword).dmgMult);
+      const sw = getSword(profile.equipped.sword), finalDmg = Math.round(dmg * sw.dmgMult);
       for (let i = rocket.mobs.length - 1; i >= 0; i--) {
         const m = rocket.mobs[i];
         if (Math.hypot(m.x - cx, m.y - cy) <= radius + m.r) {
-          m.hp -= finalDmg; addDmgText(m.x, m.y - 18, `-${finalDmg}`, color);
-          if (m.hp <= 0) {
-            if (Math.random() < 0.15) rocket.orbs.push({ x: m.x, y: m.y, life: 8 });
-            rocket.mobs.splice(i, 1); rocket.mobKills++; profile.botDamageTotal += finalDmg;
-          }
+          m.hp -= finalDmg; m.hitFlash = 0.14; addParticles(m.x, m.y, color, 8, 60, 170); addDmgText(m.x, m.y - 18, `-${finalDmg}`, color);
+          if (m.hp <= 0) { addWave(m.x, m.y, 52, color, 3); addParticles(m.x, m.y, "#fbbf24", 14, 90, 230); if (Math.random() < 0.18) rocket.orbs.push({ x: m.x, y: m.y, life: 8 }); rocket.mobs.splice(i, 1); rocket.mobKills++; profile.botDamageTotal += finalDmg; }
         }
       }
       if (rocket.boss && Math.hypot(rocket.boss.x - cx, rocket.boss.y - cy) <= radius + rocket.boss.r) {
-        rocket.boss.hp -= finalDmg; profile.botDamageTotal += finalDmg;
-        addDmgText(rocket.boss.x, rocket.boss.y - 38, `-${finalDmg}`, color);
+        rocket.boss.hp -= finalDmg; rocket.boss.hitFlash = 0.18; rocket.shake = Math.max(rocket.shake, 5.5); profile.botDamageTotal += finalDmg;
+        addParticles(rocket.boss.x + (Math.random() - 0.5) * 36, rocket.boss.y + (Math.random() - 0.5) * 36, sw.glow, 14, 90, 240);
+        addParticles(rocket.boss.x, rocket.boss.y, "#ffffff", 6, 120, 280);
+        addDmgText(rocket.boss.x + (Math.random() - 0.5) * 28, rocket.boss.y - 46, `-${finalDmg}`, color);
         if (rocket.boss.hp <= 0) {
+          rocket.flash = 0.35; addWave(rocket.boss.x, rocket.boss.y, 230, "#fde047", 7); addWave(rocket.boss.x, rocket.boss.y, 140, "#fb7185", 5);
+          addParticles(rocket.boss.x, rocket.boss.y, "#fb923c", 42, 110, 360); addParticles(rocket.boss.x, rocket.boss.y, "#e879f9", 24, 80, 280);
           rocket.boss = null; rocket.ended = true; const rew = stageReward("rocket", rocket.stage); profile.coins += rew;
           if (rocket.stage >= profile.bestRocketStage && rocket.stage < 30) profile.bestRocketStage = rocket.stage + 1;
-          addHistory("Rocket", `Hạ Boss màn ${rocket.stage}`, rew); saveProfile();
-          setTimeout(() => { toast(`Hạ Boss! +${rew} DC`); goLobby(); }, 950);
+          addHistory("Rocket", `Hạ Boss màn ${rocket.stage}`, rew); saveProfile(); setTimeout(() => { toast(`Hạ Boss! +${rew} DC`); goLobby(); }, 950);
         }
       }
     }
     function useSkill(type) {
       if (!rocket || rocket.ended) return;
-      if (type === "slash") { rocket.swing = 1; beep(640, 0.06, "triangle", 0.05); applyAoEDamage(rocket.px, rocket.py, 96, 26 + rocket.stage * 2, "#38bdf8"); }
-      else if (type === "shield" && rocket.cd.shield <= 0) { rocket.shield = 4.0; rocket.cd.shield = 10.0; addDmgText(rocket.px, rocket.py - 36, "GIÁP 4s", "#22d3ee"); }
-      else if (type === "fire" && rocket.cd.fire <= 0) { rocket.cd.fire = 5.0; addParticles(rocket.px, rocket.py, "#fb923c", 10); applyAoEDamage(rocket.px, rocket.py, 150, 58 + rocket.stage * 4, "#fb923c"); }
-      else if (type === "earth" && rocket.cd.earth <= 0) { rocket.cd.earth = 7.0; addParticles(rocket.px, rocket.py, "#fbbf24", 12); applyAoEDamage(rocket.px, rocket.py, 190, 82 + rocket.stage * 5, "#fbbf24"); }
-      else if (type === "dash" && rocket.cd.dash <= 0) {
-        rocket.cd.dash = 2.6;
-        const dx = joyState.dx || 0, dy = joyState.dy || -1, len = Math.hypot(dx, dy) || 1;
-        rocket.px = Math.max(30, Math.min(W - 30, rocket.px + (dx / len) * 115));
-        rocket.py = Math.max(90, Math.min(H - 120, rocket.py + (dy / len) * 115));
-      }
+      const sw = getSword(profile.equipped.sword);
+      if (type === "slash") { rocket.swing = 1; beep(640, 0.06, "triangle", 0.05); addWave(rocket.px, rocket.py, 98, sw.glow, 3.5); addParticles(rocket.px, rocket.py, sw.color, 9, 50, 150); applyAoEDamage(rocket.px, rocket.py, 98, 26 + rocket.stage * 2, "#38bdf8"); }
+      else if (type === "shield" && rocket.cd.shield <= 0) { rocket.shield = 4.0; rocket.cd.shield = 10.0; beep(520, 0.12, "sine", 0.06); addWave(rocket.px, rocket.py, 68, "#22d3ee", 4); addDmgText(rocket.px, rocket.py - 36, "GIÁP 4s", "#22d3ee"); }
+      else if (type === "fire" && rocket.cd.fire <= 0) { rocket.cd.fire = 5.0; rocket.shake = Math.max(rocket.shake, 6); beep(240, 0.16, "sawtooth", 0.06); addWave(rocket.px, rocket.py, 158, "#fb923c", 5.5); addParticles(rocket.px, rocket.py, "#fb923c", 26, 90, 270); applyAoEDamage(rocket.px, rocket.py, 158, 58 + rocket.stage * 4, "#fb923c"); }
+      else if (type === "earth" && rocket.cd.earth <= 0) { rocket.cd.earth = 7.0; rocket.shake = Math.max(rocket.shake, 9); beep(130, 0.2, "triangle", 0.07); addWave(rocket.px, rocket.py, 205, "#fbbf24", 6.5); addParticles(rocket.px, rocket.py, "#fde047", 30, 80, 300); applyAoEDamage(rocket.px, rocket.py, 205, 82 + rocket.stage * 5, "#fbbf24"); }
+      else if (type === "dash" && rocket.cd.dash <= 0) { rocket.cd.dash = 2.6; beep(940, 0.09, "sine", 0.05); rocket.afterimages.push({ x: rocket.px, y: rocket.py, life: 0.28 }); const dx = joyState.dx || 0, dy = joyState.dy || -1, len = Math.hypot(dx, dy) || 1; rocket.px = Math.max(30, Math.min(W - 30, rocket.px + (dx / len) * 115)); rocket.py = Math.max(90, Math.min(H - 120, rocket.py + (dy / len) * 115)); addParticles(rocket.px, rocket.py, "#34d399", 15, 70, 190); }
     }
+
     function updateAndRenderRocket(dt, t) {
       const grad = ctx.createRadialGradient(W * 0.5, H * 0.38, 20, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
-      grad.addColorStop(0, "#1e3a8a"); grad.addColorStop(0.55, "#0f172a"); grad.addColorStop(1, "#070b14");
+      grad.addColorStop(0, rocket.part === 3 ? "#311042" : rocket.part === 2 ? "#0c4a6e" : "#1e3a8a"); grad.addColorStop(0.55, "#0f172a"); grad.addColorStop(1, "#070b14");
       ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+
+      ctx.save(); ctx.strokeStyle = "rgba(125, 211, 252, 0.08)"; ctx.lineWidth = 1;
+      const gridStep = 48, shiftY = (t * 24) % gridStep;
+      for (let x = 0; x < W; x += gridStep) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = shiftY; y < H; y += gridStep) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+      ctx.restore();
+
+      ctx.save();
+      if (rocket.shake > 0) { ctx.translate((Math.random() - 0.5) * rocket.shake * 1.5, (Math.random() - 0.5) * rocket.shake * 1.5); rocket.shake = Math.max(0, rocket.shake - dt * 28); }
+
       if (!rocket.ended) {
-        rocket.px = Math.max(30, Math.min(W - 30, rocket.px + joyState.dx * 235 * dt));
-        rocket.py = Math.max(90, Math.min(H - 120, rocket.py + joyState.dy * 235 * dt));
-        if (rocket.swing > 0) rocket.swing = Math.max(0, rocket.swing - dt * 5.2);
-        if (rocket.shield > 0) rocket.shield = Math.max(0, rocket.shield - dt);
+        rocket.px = Math.max(30, Math.min(W - 30, rocket.px + joyState.dx * 235 * dt)); rocket.py = Math.max(90, Math.min(H - 120, rocket.py + joyState.dy * 235 * dt));
+        if (rocket.swing > 0) rocket.swing = Math.max(0, rocket.swing - dt * 5.2); if (rocket.shield > 0) rocket.shield = Math.max(0, rocket.shield - dt);
         for (const k of ["shield", "fire", "earth", "dash"]) if (rocket.cd[k] > 0) rocket.cd[k] = Math.max(0, rocket.cd[k] - dt);
+
         if (!rocket.boss && rocket.mobKills < rocket.mobTarget) {
           rocket.spawnTimer -= dt;
-          if (rocket.spawnTimer <= 0 && rocket.mobs.length < 14) {
-            rocket.spawnTimer = Math.max(0.45, 1.05 - rocket.stage * 0.015);
-            rocket.mobs.push({ x: Math.random() * W, y: 80 + Math.random() * 70, r: 18, hp: 36 + rocket.stage * 8, shootCd: 1.5 });
-          }
+          if (rocket.spawnTimer <= 0 && rocket.mobs.length < 14) { rocket.spawnTimer = Math.max(0.45, 1.05 - rocket.stage * 0.015); rocket.mobs.push({ x: Math.random() * W, y: 80 + Math.random() * 70, r: 18, hp: 36 + rocket.stage * 8, shootCd: 1.5, hitFlash: 0 }); }
           setDomText(document.getElementById("rocketBanner"), `⚔️ Hạ quái nhỏ: ${rocket.mobKills}/${rocket.mobTarget}`);
         } else if (!rocket.boss && rocket.mobKills >= rocket.mobTarget && rocket.mobs.length === 0) {
           const maxHp = 450 + rocket.stage * 110;
-          rocket.boss = { x: W * 0.5, y: H * 0.25, r: 42, hp: maxHp, maxHp, ultiTimer: 2.8, phase: 0 };
-          document.getElementById("bossBarWrap").classList.remove("hidden");
-          setDomText(document.getElementById("bossNameText"), `BOSS ${rocket.stage}`);
+          rocket.boss = { x: W * 0.5, y: H * 0.25, r: 46, hp: maxHp, maxHp, ultiTimer: 2.8, beamTimer: 5.5, beamActive: 0, beamAngle: Math.PI * 0.5, hitFlash: 0 };
+          document.getElementById("bossBarWrap").classList.remove("hidden"); setDomText(document.getElementById("bossNameText"), `BOSS ${rocket.stage}`);
+          addWave(W * 0.5, H * 0.25, 175, "#e879f9", 5.5); addParticles(W * 0.5, H * 0.25, "#c084fc", 24, 80, 260);
         }
+
         for (let i = rocket.mobs.length - 1; i >= 0; i--) {
-          const m = rocket.mobs[i], ang = Math.atan2(rocket.py - m.y, rocket.px - m.x);
-          m.x += Math.cos(ang) * 65 * dt; m.y += Math.sin(ang) * 65 * dt;
-          if (Math.hypot(rocket.px - m.x, rocket.py - m.y) < m.r + 18) damagePlayer(8);
-          m.shootCd -= dt;
-          if (m.shootCd <= 0 && rocket.shots.length < 35) { m.shootCd = 2.1; rocket.shots.push({ x: m.x, y: m.y, vx: Math.cos(ang) * 180, vy: Math.sin(ang) * 180, life: 3.5 }); }
+          const m = rocket.mobs[i], ang = Math.atan2(rocket.py - m.y, rocket.px - m.x); m.x += Math.cos(ang) * 65 * dt; m.y += Math.sin(ang) * 65 * dt;
+          if (m.hitFlash > 0) m.hitFlash = Math.max(0, m.hitFlash - dt); if (Math.hypot(rocket.px - m.x, rocket.py - m.y) < m.r + 18) damagePlayer(8);
+          m.shootCd -= dt; if (m.shootCd <= 0 && rocket.shots.length < 35) { m.shootCd = 2.1; rocket.shots.push({ x: m.x, y: m.y, vx: Math.cos(ang) * 180, vy: Math.sin(ang) * 180, life: 3.5, color: "#fde047", tx: m.x, ty: m.y }); }
         }
+
         if (rocket.boss) {
-          const b = rocket.boss; b.x += Math.sin(t * 1.4) * 90 * dt; b.ultiTimer -= dt;
-          if (b.ultiTimer <= 0) {
-            b.ultiTimer = 2.6;
-            for (let k = 0; k < 6; k++) { const a = t + k * (Math.PI / 3); rocket.shots.push({ x: b.x, y: b.y, vx: Math.cos(a) * 210, vy: Math.sin(a) * 210, life: 3 }); }
+          const b = rocket.boss; b.x += Math.sin(t * 1.4) * 90 * dt; b.y = H * 0.25 + Math.cos(t * 1.1) * 14;
+          if (b.hitFlash > 0) b.hitFlash = Math.max(0, b.hitFlash - dt);
+          b.ultiTimer -= dt;
+          if (b.ultiTimer <= 0) { b.ultiTimer = 2.6; addWave(b.x, b.y, 104, "#fb7185", 3.5); for (let k = 0; k < 8; k++) { const a = t + k * (Math.PI / 4); rocket.shots.push({ x: b.x, y: b.y, vx: Math.cos(a) * 215, vy: Math.sin(a) * 215, life: 3, color: "#fb7185", tx: b.x, ty: b.y }); } }
+          if (rocket.stage >= 5) {
+            b.beamTimer -= dt;
+            if (b.beamTimer <= 1.0 && b.beamTimer > 0) {
+              // Vạch cảnh báo tia quét
+              ctx.save(); ctx.strokeStyle = "rgba(251,113,133,0.55)"; ctx.setLineDash([10, 8]); ctx.lineWidth = 3;
+              ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(rocket.px, rocket.py); ctx.stroke(); ctx.restore();
+              b.beamAngle = Math.atan2(rocket.py - b.y, rocket.px - b.x);
+            } else if (b.beamTimer <= 0) {
+              b.beamTimer = 5.5; b.beamActive = 0.45; beep(190, 0.25, "sawtooth", 0.06);
+            }
+            if (b.beamActive > 0) {
+              b.beamActive -= dt;
+              const ex = b.x + Math.cos(b.beamAngle) * 700, ey = b.y + Math.sin(b.beamAngle) * 700;
+              ctx.save(); ctx.strokeStyle = "#fb7185"; ctx.lineWidth = 18; ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(ex, ey); ctx.stroke();
+              ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 6; ctx.globalAlpha = 0.92; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(ex, ey); ctx.stroke(); ctx.restore();
+              const distToBeam = Math.abs((ey - b.y) * rocket.px - (ex - b.x) * rocket.py + ex * b.y - ey * b.x) / Math.hypot(ey - b.y, ex - b.x);
+              if (distToBeam < 22 && rocket.py > b.y - 10) damagePlayer(12);
+            }
           }
           setDomWidth(document.getElementById("bossHpBar"), `${Math.max(0, (b.hp / b.maxHp) * 100)}%`);
         }
-        for (let i = rocket.shots.length - 1; i >= 0; i--) {
-          const s = rocket.shots[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
-          if (Math.hypot(s.x - rocket.px, s.y - rocket.py) < 22) { damagePlayer(10); rocket.shots.splice(i, 1); continue; }
-          if (s.life <= 0) rocket.shots.splice(i, 1);
-        }
-        for (let i = rocket.orbs.length - 1; i >= 0; i--) {
-          const o = rocket.orbs[i]; o.life -= dt;
-          if (Math.hypot(rocket.px - o.x, rocket.py - o.y) < 34) { rocket.hp = Math.min(rocket.maxHp, rocket.hp + 20); addDmgText(rocket.px, rocket.py - 32, "+20 HP", "#4ade80"); rocket.orbs.splice(i, 1); continue; }
-          if (o.life <= 0) rocket.orbs.splice(i, 1);
-        }
+
+        for (let i = rocket.shots.length - 1; i >= 0; i--) { const s = rocket.shots[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; if (Math.hypot(s.x - rocket.px, s.y - rocket.py) < 22) { damagePlayer(10); rocket.shots.splice(i, 1); continue; } if (s.life <= 0) rocket.shots.splice(i, 1); }
+        for (let i = rocket.orbs.length - 1; i >= 0; i--) { const o = rocket.orbs[i]; o.life -= dt; if (Math.hypot(rocket.px - o.x, rocket.py - o.y) < 34) { rocket.hp = Math.min(rocket.maxHp, rocket.hp + 20); addDmgText(rocket.px, rocket.py - 32, "+20 HP", "#4ade80"); rocket.orbs.splice(i, 1); continue; } if (o.life <= 0) rocket.orbs.splice(i, 1); }
       }
+
+      for (let i = rocket.waves.length - 1; i >= 0; i--) { const w = rocket.waves[i]; w.r += (w.maxR - w.r) * Math.min(1, dt * 11); w.life -= dt; if (w.life <= 0) { rocket.waves.splice(i, 1); continue; } ctx.save(); ctx.globalAlpha = Math.max(0, w.life / w.maxLife); ctx.strokeStyle = w.color; ctx.lineWidth = w.lineWidth; ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+      for (let i = rocket.afterimages.length - 1; i >= 0; i--) { const a = rocket.afterimages[i]; a.life -= dt; if (a.life <= 0) { rocket.afterimages.splice(i, 1); continue; } ctx.save(); ctx.globalAlpha = a.life * 1.6; drawChibiTo(ctx, a.x, a.y, 1.0, profile.equipped.outfit, profile.equipped.sword, profile.equipped.gear, t, 0, true, false); ctx.restore(); }
       for (const o of rocket.orbs) { ctx.fillStyle = "#22c55e"; ctx.beginPath(); ctx.arc(o.x, o.y, 13, 0, Math.PI * 2); ctx.fill(); }
-      for (const m of rocket.mobs) { ctx.fillStyle = "#e11d48"; ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill(); }
-      if (rocket.boss) { ctx.fillStyle = "#7c3aed"; ctx.beginPath(); ctx.arc(rocket.boss.x, rocket.boss.y, rocket.boss.r, 0, Math.PI * 2); ctx.fill(); }
-      for (const s of rocket.shots) { ctx.fillStyle = "#fde047"; ctx.beginPath(); ctx.arc(s.x, s.y, 6, 0, Math.PI * 2); ctx.fill(); }
+
+      for (const m of rocket.mobs) {
+        ctx.save(); ctx.translate(m.x, m.y);
+        const mg = ctx.createRadialGradient(-4, -5, 2, 0, 0, m.r); mg.addColorStop(0, m.hitFlash > 0 ? "#ffffff" : "#fb7185"); mg.addColorStop(1, m.hitFlash > 0 ? "#fde047" : "#9f1239");
+        ctx.fillStyle = mg; ctx.strokeStyle = "#fecdd3"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, 0, m.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.arc(-5, -2, 2.5, 0, Math.PI * 2); ctx.arc(5, -2, 2.5, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
+
+      if (rocket.boss) {
+        const b = rocket.boss, ratio = Math.max(0, b.hp / b.maxHp), coreColor = ratio > 0.66 ? "#38bdf8" : ratio > 0.33 ? "#fb923c" : "#f43f5e";
+        ctx.save(); ctx.translate(b.x, b.y);
+        const aura = ctx.createRadialGradient(0, 0, b.r * 0.35, 0, 0, b.r * 1.85); aura.addColorStop(0, coreColor + "66"); aura.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(0, 0, b.r * 1.85, 0, Math.PI * 2); ctx.fill();
+
+        // Sừng / vương miện năng lượng
+        ctx.save(); ctx.rotate(-t * 0.7); ctx.fillStyle = coreColor;
+        for (let k = 0; k < 4; k++) { ctx.rotate(Math.PI * 0.5); ctx.beginPath(); ctx.moveTo(-8, -b.r + 2); ctx.lineTo(0, -b.r - 18); ctx.lineTo(8, -b.r + 2); ctx.closePath(); ctx.fill(); }
+        ctx.restore();
+
+        // Vòng năng lượng xoay
+        ctx.save(); ctx.rotate(t * 1.1); ctx.strokeStyle = coreColor; ctx.lineWidth = 3; ctx.setLineDash([12, 8]); ctx.beginPath(); ctx.arc(0, 0, b.r + 13, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+
+        const bg = ctx.createRadialGradient(-10, -12, 6, 0, 0, b.r); bg.addColorStop(0, b.hitFlash > 0 ? "#ffffff" : "#a855f7"); bg.addColorStop(1, b.hitFlash > 0 ? "#fef08a" : "#3b0764");
+        ctx.fillStyle = bg; ctx.strokeStyle = "#f5d0fe"; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Mắt Boss theo dõi người chơi
+        const eyeAng = Math.atan2(rocket.py - b.y, rocket.px - b.x), ex = Math.cos(eyeAng) * 5, ey = Math.sin(eyeAng) * 4;
+        ctx.fillStyle = "#fef08a"; ctx.beginPath(); ctx.ellipse(-14 + ex, -4 + ey, 7, 5, 0, 0, Math.PI * 2); ctx.ellipse(14 + ex, -4 + ey, 7, 5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#e11d48"; ctx.beginPath(); ctx.arc(-14 + ex, -4 + ey, 3, 0, Math.PI * 2); ctx.arc(14 + ex, -4 + ey, 3, 0, Math.PI * 2); ctx.fill();
+
+        // Lõi năng lượng
+        ctx.fillStyle = coreColor; ctx.beginPath(); ctx.arc(0, 14, 11 + Math.sin(t * 9) * 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      for (const s of rocket.shots) {
+        ctx.save(); ctx.strokeStyle = (s.color || "#fde047") + "66"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.vx * 0.04, s.y - s.vy * 0.04); ctx.stroke();
+        ctx.fillStyle = s.color || "#fde047"; ctx.beginPath(); ctx.arc(s.x, s.y, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      }
+
+      if (rocket.swing > 0) {
+        const sw = getSword(profile.equipped.sword);
+        ctx.save(); ctx.globalAlpha = rocket.swing * 0.9; ctx.strokeStyle = sw.glow; ctx.lineWidth = 10; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(rocket.px, rocket.py, 70, -Math.PI * 0.85, Math.PI * 0.35); ctx.stroke();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(rocket.px, rocket.py, 70, -Math.PI * 0.7, Math.PI * 0.25); ctx.stroke(); ctx.restore();
+      }
+
       drawChibiTo(ctx, rocket.px, rocket.py, 1.0, profile.equipped.outfit, profile.equipped.sword, profile.equipped.gear, t, rocket.swing, false, true);
-      if (rocket.shield > 0) { ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(rocket.px, rocket.py - 2, 39, 0, Math.PI * 2); ctx.stroke(); }
+      if (rocket.shield > 0) { ctx.strokeStyle = "#22d3ee"; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(rocket.px, rocket.py - 2, 40 + Math.sin(t * 10) * 2, 0, Math.PI * 2); ctx.stroke(); }
+
+      for (let i = rocket.particles.length - 1; i >= 0; i--) { const p = rocket.particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.94; p.vy *= 0.94; p.life -= dt; if (p.life <= 0) { rocket.particles.splice(i, 1); continue; } ctx.save(); ctx.globalAlpha = Math.max(0, p.life / p.maxLife); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+
+      if (rocket.flash > 0) { rocket.flash = Math.max(0, rocket.flash - dt); ctx.fillStyle = `rgba(255,255,255,${rocket.flash * 0.65})`; ctx.fillRect(0, 0, W, H); }
+
       ctx.font = "900 13px Inter"; ctx.textAlign = "center";
-      for (let i = rocket.floats.length - 1; i >= 0; i--) { const f = rocket.floats[i]; f.y -= 36 * dt; f.life -= dt; if (f.life <= 0) { rocket.floats.splice(i, 1); continue; } ctx.fillStyle = f.color; ctx.fillText(f.txt, f.x, f.y); }
+      for (let i = rocket.floats.length - 1; i >= 0; i--) { const f = rocket.floats[i]; f.y -= 38 * dt; f.life -= dt; if (f.life <= 0) { rocket.floats.splice(i, 1); continue; } ctx.fillStyle = f.color; ctx.fillText(f.txt, f.x, f.y); }
+      ctx.restore();
       setDomWidth(document.getElementById("rocketHpBar"), `${(rocket.hp / rocket.maxHp) * 100}%`);
     }
 
-    // =========================================================================
-    // MODALS: SHOP, BLACKJACK, NOTIFICATIONS, LEADERBOARD, HISTORY, SETTINGS, ACCOUNT
-    // =========================================================================
-    let shopTab = "outfits", shopPreview = { outfit: null, sword: null, gear: null };
-    let bj = { active: false, bet: 100, deck: [], player: [], dealer: [], msg: "Nhập cược từ 100 đến 1000 DC" };
-    let lbTab = "coins";
-
-    function openModal(type) {
-      if (!document.getElementById("friendsModal").classList.contains("hidden")) closeFriendsModal();
-      modalType = type; document.getElementById("modalBackdrop").classList.remove("hidden"); canvas.classList.add("canvas-blur");
-      if (type === "shop") { shopPreview = { outfit: null, sword: null, gear: null }; renderShopModal(); }
-      else if (type === "blackjack") renderBlackjackModal();
-      else if (type === "notifications") renderNotificationsModal();
-      else if (type === "leaderboard") renderLeaderboardModal();
-      else if (type === "history") renderHistoryModal();
-      else if (type === "settings") renderSettingsModal();
-      else if (type === "account") renderAccountModal();
-    }
-    function closeModal() {
-      modalType = null; document.getElementById("modalBackdrop").classList.add("hidden");
-      if (document.getElementById("authGate").classList.contains("hidden") && document.getElementById("friendsModal").classList.contains("hidden")) canvas.classList.remove("canvas-blur");
-    }
-
-    function previewShopItem(tab, id) {
-      if (tab === "outfits") shopPreview.outfit = id; else if (tab === "swords") shopPreview.sword = id; else shopPreview.gear = id;
-      beep(540, 0.04, "sine", 0.04); renderShopModal();
-    }
+    // MODALS
+    let shopTab = "outfits", shopPreview = { outfit: null, sword: null, gear: null }, bj = { active: false, bet: 100, deck: [], player: [], dealer: [], msg: "Nhập cược từ 100 đến 1000 DC" }, lbTab = "coins";
+    function openModal(type) { if (!document.getElementById("friendsModal").classList.contains("hidden")) closeFriendsModal(); modalType = type; document.getElementById("modalBackdrop").classList.remove("hidden"); canvas.classList.add("canvas-blur"); if (type === "shop") { shopPreview = { outfit: null, sword: null, gear: null }; renderShopModal(); } else if (type === "blackjack") renderBlackjackModal(); else if (type === "notifications") renderNotificationsModal(); else if (type === "leaderboard") renderLeaderboardModal(); else if (type === "history") renderHistoryModal(); else if (type === "settings") renderSettingsModal(); else if (type === "account") renderAccountModal(); }
+    function closeModal() { modalType = null; document.getElementById("modalBackdrop").classList.add("hidden"); if (document.getElementById("authGate").classList.contains("hidden") && document.getElementById("friendsModal").classList.contains("hidden")) canvas.classList.remove("canvas-blur"); }
+    function previewShopItem(tab, id) { if (tab === "outfits") shopPreview.outfit = id; else if (tab === "swords") shopPreview.sword = id; else shopPreview.gear = id; beep(540, 0.04, "sine", 0.04); renderShopModal(); }
     function resetShopPreview() { shopPreview = { outfit: null, sword: null, gear: null }; renderShopModal(); }
     function renderShopModal() {
-      const sheet = document.getElementById("modalSheet");
-      const items = shopTab === "outfits" ? OUTFITS : shopTab === "swords" ? SWORDS : GEARS;
-      const owned = shopTab === "outfits" ? profile.ownedOutfits : shopTab === "swords" ? profile.ownedSwords : profile.ownedGears;
-      const eqId = shopTab === "outfits" ? profile.equipped.outfit : shopTab === "swords" ? profile.equipped.sword : profile.equipped.gear;
-      const curPv = shopTab === "outfits" ? shopPreview.outfit : shopTab === "swords" ? shopPreview.sword : shopPreview.gear;
-      const hasPv = !!(shopPreview.outfit || shopPreview.sword || shopPreview.gear);
-      sheet.innerHTML = `
-        <div class="p-4 pb-2 flex items-center justify-between">
-          <div><h2 class="text-lg font-black text-white">🛍️ Shop Chibi</h2><p class="text-[11px] font-bold text-amber-300">${fmtDC(profile.coins)} • Chạm thẻ để xem thử</p></div>
-          <button onclick="closeModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-bold">Đóng</button>
-        </div>
-        <div class="px-4 pb-2 flex flex-col items-center gap-1.5">
-          <canvas id="shopPreview" width="180" height="108" class="rounded-2xl bg-slate-900/90 border border-sky-400/40"></canvas>
-          ${hasPv ? `<button onclick="resetShopPreview()" class="px-2.5 py-0.5 rounded-lg bg-slate-800 border border-slate-600 text-[10px] font-bold text-sky-300">Về đồ đang mặc</button>` : ""}
-        </div>
-        <div class="px-4 grid grid-cols-3 gap-1.5 pb-2.5">
-          <button onclick="shopTab='outfits';renderShopModal()" class="py-1.5 rounded-xl text-[11px] font-extrabold ${shopTab === "outfits" ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300"}">Trang phục (35)</button>
-          <button onclick="shopTab='swords';renderShopModal()" class="py-1.5 rounded-xl text-[11px] font-extrabold ${shopTab === "swords" ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300"}">Kiếm (${SWORDS.length})</button>
-          <button onclick="shopTab='gears';renderShopModal()" class="py-1.5 rounded-xl text-[11px] font-extrabold ${shopTab === "gears" ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300"}">Phụ kiện (${GEARS.length})</button>
-        </div>
-        <div class="px-4 pb-5 overflow-y-auto max-h-[38vh] grid grid-cols-2 gap-2">
-          ${items.map(it => {
-            const has = owned.includes(it.id), eq = eqId === it.id, isPv = curPv === it.id;
-            return `<div onclick="previewShopItem('${shopTab}','${it.id}')" class="cursor-pointer rounded-2xl bg-slate-900/90 border ${isPv ? "border-sky-400 ring-2 ring-sky-400/50" : eq ? "border-emerald-400" : "border-slate-800"} p-2.5 flex flex-col items-center gap-1.5">
-              <canvas data-id="${it.id}" width="64" height="64" class="rounded-xl bg-slate-950/70"></canvas>
-              <div class="text-center text-[11px] font-black text-white leading-tight">${it.name}</div>
-              <button onclick="event.stopPropagation();buyOrEquip('${shopTab}','${it.id}')" class="w-full py-1.5 rounded-xl text-[11px] font-extrabold ${eq ? "bg-emerald-500/20 text-emerald-300" : has ? "bg-sky-500 text-white" : "bg-amber-500 text-slate-950"}">${eq ? "Đang mặc" : has ? "Trang bị" : fmtDC(it.price)}</button>
-            </div>`;
-          }).join("")}
-        </div>`;
-      sheet.querySelectorAll("canvas[data-id]").forEach(cv => {
-        if (shopTab === "outfits") drawChibiTo(cv.getContext("2d"), 32, 36, 0.72, cv.dataset.id, profile.equipped.sword, profile.equipped.gear, 0.5, 0, true, false);
-        else if (shopTab === "swords") drawSwordIcon(cv, getSword(cv.dataset.id));
-        else drawAccessoryIcon(cv, getGear(cv.dataset.id));
-      });
+      const sheet = document.getElementById("modalSheet"), items = shopTab === "outfits" ? OUTFITS : shopTab === "swords" ? SWORDS : GEARS, owned = shopTab === "outfits" ? profile.ownedOutfits : shopTab === "swords" ? profile.ownedSwords : profile.ownedGears, eqId = shopTab === "outfits" ? profile.equipped.outfit : shopTab === "swords" ? profile.equipped.sword : profile.equipped.gear, curPv = shopTab === "outfits" ? shopPreview.outfit : shopTab === "swords" ? shopPreview.sword : shopPreview.gear, hasPv = !!(shopPreview.outfit || shopPreview.sword || shopPreview.gear);
+      sheet.innerHTML = `<div class="p-4 pb-2 flex items-center justify-between"><div><h2 class="text-lg font-black text-white">🛍️ Shop Chibi</h2><p class="text-[11px] font-bold text-amber-300">${fmtDC(profile.coins)} • Chạm thẻ để xem thử</p></div><button onclick="closeModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-bold">Đóng</button></div><div class="px-4 pb-2 flex flex-col items-center gap-1.5"><canvas id="shopPreview" width="180" height="108" class="rounded-2xl bg-slate-900/90 border border-sky-400/40"></canvas>${hasPv ? `<button onclick="resetShopPreview()" class="px-2.5 py-0.5 rounded-lg bg-slate-800 border border-slate-600 text-[10px] font-bold text-sky-300">Về đồ đang mặc</button>` : ""}</div><div class="px-4 grid grid-cols-3 gap-1.5 pb-2.5"><button onclick="shopTab='outfits';renderShopModal()" class="py-1.5 rounded-xl text-[11px] font-extrabold ${shopTab === "outfits" ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300"}">Trang phục (35)</button><button onclick="shopTab='swords';renderShopModal()" class="py-1.5 rounded-xl text-[11px] font-extrabold ${shopTab === "swords" ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300"}">Kiếm (${SWORDS.length})</button><button onclick="shopTab='gears';renderShopModal()" class="py-1.5 rounded-xl text-[11px] font-extrabold ${shopTab === "gears" ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300"}">Phụ kiện (${GEARS.length})</button></div><div class="px-4 pb-5 overflow-y-auto max-h-[38vh] grid grid-cols-2 gap-2">${items.map(it => { const has = owned.includes(it.id), eq = eqId === it.id, isPv = curPv === it.id; return `<div onclick="previewShopItem('${shopTab}','${it.id}')" class="cursor-pointer rounded-2xl bg-slate-900/90 border ${isPv ? "border-sky-400 ring-2 ring-sky-400/50" : eq ? "border-emerald-400" : "border-slate-800"} p-2.5 flex flex-col items-center gap-1.5"><canvas data-id="${it.id}" width="64" height="64" class="rounded-xl bg-slate-950/70"></canvas><div class="text-center text-[11px] font-black text-white leading-tight">${it.name}</div><button onclick="event.stopPropagation();buyOrEquip('${shopTab}','${it.id}')" class="w-full py-1.5 rounded-xl text-[11px] font-extrabold ${eq ? "bg-emerald-500/20 text-emerald-300" : has ? "bg-sky-500 text-white" : "bg-amber-500 text-slate-950"}">${eq ? "Đang mặc" : has ? "Trang bị" : fmtDC(it.price)}</button></div>`; }).join("")}</div>`;
+      sheet.querySelectorAll("canvas[data-id]").forEach(cv => { if (shopTab === "outfits") drawChibiTo(cv.getContext("2d"), 32, 36, 0.72, cv.dataset.id, profile.equipped.sword, profile.equipped.gear, 0.5, 0, true, false); else if (shopTab === "swords") drawSwordIcon(cv, getSword(cv.dataset.id)); else drawAccessoryIcon(cv, getGear(cv.dataset.id)); });
       drawShopPreviewCanvas();
     }
-    function drawShopPreviewCanvas() {
-      const cv = document.getElementById("shopPreview"); if (!cv) return;
-      const c = cv.getContext("2d"); c.clearRect(0, 0, cv.width, cv.height);
-      drawChibiTo(c, 90, 68, 1.08, shopPreview.outfit || profile.equipped.outfit, shopPreview.sword || profile.equipped.sword, shopPreview.gear || profile.equipped.gear, performance.now() * 0.001, 0, false, false);
-    }
-    function buyOrEquip(tab, id) {
-      const list = tab === "outfits" ? OUTFITS : tab === "swords" ? SWORDS : GEARS;
-      const owned = tab === "outfits" ? profile.ownedOutfits : tab === "swords" ? profile.ownedSwords : profile.ownedGears;
-      const item = list.find(x => x.id === id); if (!item) return;
-      if (!owned.includes(id)) {
-        if (profile.coins < item.price) { toast("Không đủ DC!"); return; }
-        profile.coins -= item.price; owned.push(id); addHistory("Shop", `Mua ${item.name}`, -item.price);
-      }
-      if (tab === "outfits") { profile.equipped.outfit = id; shopPreview.outfit = null; }
-      else if (tab === "swords") { profile.equipped.sword = id; shopPreview.sword = null; }
-      else { profile.equipped.gear = id; shopPreview.gear = null; }
-      saveProfile(); renderShopModal();
-    }
+    function drawShopPreviewCanvas() { const cv = document.getElementById("shopPreview"); if (!cv) return; const c = cv.getContext("2d"); c.clearRect(0, 0, cv.width, cv.height); drawChibiTo(c, 90, 68, 1.08, shopPreview.outfit || profile.equipped.outfit, shopPreview.sword || profile.equipped.sword, shopPreview.gear || profile.equipped.gear, performance.now() * 0.001, 0, false, false); }
+    function buyOrEquip(tab, id) { const list = tab === "outfits" ? OUTFITS : tab === "swords" ? SWORDS : GEARS, owned = tab === "outfits" ? profile.ownedOutfits : tab === "swords" ? profile.ownedSwords : profile.ownedGears, item = list.find(x => x.id === id); if (!item) return; if (!owned.includes(id)) { if (profile.coins < item.price) { toast("Không đủ DC!"); return; } profile.coins -= item.price; owned.push(id); addHistory("Shop", `Mua ${item.name}`, -item.price); } if (tab === "outfits") { profile.equipped.outfit = id; shopPreview.outfit = null; } else if (tab === "swords") { profile.equipped.sword = id; shopPreview.sword = null; } else { profile.equipped.gear = id; shopPreview.gear = null; } saveProfile(); renderShopModal(); }
 
-    function bjValue(hand) {
-      let sum = 0, aces = 0;
-      for (const c of hand) { if (c.r === "A") { sum += 11; aces++; } else if (["J", "Q", "K"].includes(c.r)) sum += 10; else sum += Number(c.r); }
-      while (sum > 21 && aces > 0) { sum -= 10; aces--; }
-      return sum;
-    }
-    function newDeck() {
-      const d = []; for (const s of ["♠", "♥", "♦", "♣"]) for (const r of ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"]) d.push({ s, r });
-      for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
-      return d;
-    }
-    function renderCards(hand, hideSecond = false) {
-      return hand.map((c, idx) => hideSecond && idx === 1 ? `<div class="card-back w-12 h-16 rounded-xl"></div>` : `<div class="card-face w-12 h-16 rounded-xl flex flex-col items-center justify-center font-black ${c.s === "♥" || c.s === "♦" ? "text-rose-600" : "text-slate-900"}"><span class="text-sm leading-none">${c.r}</span><span class="text-base leading-none">${c.s}</span></div>`).join("");
-    }
-    function renderBlackjackModal() {
-      const sheet = document.getElementById("modalSheet");
-      const pv = bj.player.length ? bjValue(bj.player) : 0, dv = bj.dealer.length ? (bj.active ? "?" : bjValue(bj.dealer)) : 0;
-      sheet.innerHTML = `
-        <div class="p-4 pb-2 flex items-center justify-between"><h2 class="text-lg font-black text-white">🃏 Xì Dách DC</h2><button onclick="closeModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-bold">Đóng</button></div>
-        <div class="px-4 pb-5 flex flex-col gap-3">
-          <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-3 text-center"><div class="text-xs font-bold text-slate-300 mb-2">Nhà Cái • ${dv}</div><div class="flex justify-center gap-2 min-h-[64px]">${renderCards(bj.dealer, bj.active)}</div></div>
-          <div class="text-center text-xs font-extrabold text-amber-300">${bj.msg}</div>
-          <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-3 text-center"><div class="text-xs font-bold text-sky-300 mb-2">${escapeHtml(profile.name)} • ${pv}</div><div class="flex justify-center gap-2 min-h-[64px]">${renderCards(bj.player, false)}</div></div>
-          ${bj.active ? `<div class="grid grid-cols-2 gap-2.5"><button onclick="bjHit()" class="btn-blue py-3 rounded-2xl text-sm font-black text-white">RÚT</button><button onclick="bjStand()" class="btn-orange py-3 rounded-2xl text-sm font-black text-white">DỪNG</button></div>` : `
-            <div class="flex flex-col gap-2">
-              <div class="flex items-center gap-2"><input id="bjBetInp" type="number" min="100" max="1000" step="10" value="${bj.bet}" class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm font-black text-white" /><button onclick="bjStart()" class="btn-orange px-5 py-2.5 rounded-xl text-sm font-black text-white">CHIA BÀI</button></div>
-              <div class="grid grid-cols-4 gap-1.5">${[100, 250, 500, 1000].map(v => `<button onclick="bj.bet=${v};const el=document.getElementById('bjBetInp');if(el)el.value=${v}" class="py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-extrabold text-amber-300">${v} DC</button>`).join("")}</div>
-              <div class="text-center text-[10px] font-semibold text-slate-400">Thắng nhận 190% cược</div>
-            </div>`}
-        </div>`;
-    }
-    function bjStart() {
-      const bet = Math.round(Number(document.getElementById("bjBetInp")?.value ?? bj.bet));
-      if (!Number.isFinite(bet) || bet < 100 || bet > 1000) { bj.msg = "Cược hợp lệ từ 100 đến 1000 DC!"; renderBlackjackModal(); return; }
-      if (profile.coins < bet) { bj.msg = "Không đủ DC!"; renderBlackjackModal(); return; }
-      bj.bet = bet; bj.deck = newDeck(); profile.coins -= bet;
-      bj.player = [bj.deck.pop(), bj.deck.pop()]; bj.dealer = [bj.deck.pop(), bj.deck.pop()];
-      bj.active = true; bj.msg = `Cược ${bet} DC • Chọn RÚT / DỪNG`; updateHUDCoins(); renderBlackjackModal();
-    }
-    function bjHit() {
-      if (!bj.active) return; bj.player.push(bj.deck.pop());
-      if (bjValue(bj.player) > 21) { bj.active = false; profile.bjProfit -= bj.bet; addHistory("Xì Dách", "Quắc", -bj.bet); saveProfile(); bj.msg = `Quắc! -${bj.bet} DC`; }
-      renderBlackjackModal();
-    }
-    function bjStand() {
-      if (!bj.active) return; bj.active = false;
-      while (bjValue(bj.dealer) < 17) bj.dealer.push(bj.deck.pop());
-      const pv = bjValue(bj.player), dv = bjValue(bj.dealer);
-      if (dv > 21 || pv > dv) { const profit = Math.floor(bj.bet * 0.9), payout = bj.bet + profit; profile.coins += payout; profile.bjProfit += profit; addHistory("Xì Dách", `Thắng ${pv} vs ${dv}`, profit); bj.msg = `Thắng! Nhận ${payout} DC`; }
-      else if (pv < dv) { profile.bjProfit -= bj.bet; addHistory("Xì Dách", `Thua ${pv} vs ${dv}`, -bj.bet); bj.msg = `Thua! -${bj.bet} DC`; }
-      else { profile.coins += bj.bet; addHistory("Xì Dách", `Hòa ${pv} vs ${dv}`, 0); bj.msg = `Hòa! Hoàn ${bj.bet} DC`; }
-      saveProfile(); renderBlackjackModal();
-    }
+    function bjValue(hand) { let sum = 0, aces = 0; for (const c of hand) { if (c.r === "A") { sum += 11; aces++; } else if (["J", "Q", "K"].includes(c.r)) sum += 10; else sum += Number(c.r); } while (sum > 21 && aces > 0) { sum -= 10; aces--; } return sum; }
+    function newDeck() { const d = []; for (const s of ["♠", "♥", "♦", "♣"]) for (const r of ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"]) d.push({ s, r }); for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } return d; }
+    function renderCards(hand, hideSecond = false) { return hand.map((c, idx) => hideSecond && idx === 1 ? `<div class="card-back w-12 h-16 rounded-xl"></div>` : `<div class="card-face w-12 h-16 rounded-xl flex flex-col items-center justify-center font-black ${c.s === "♥" || c.s === "♦" ? "text-rose-600" : "text-slate-900"}"><span class="text-sm leading-none">${c.r}</span><span class="text-base leading-none">${c.s}</span></div>`).join(""); }
+    function renderBlackjackModal() { const sheet = document.getElementById("modalSheet"), pv = bj.player.length ? bjValue(bj.player) : 0, dv = bj.dealer.length ? (bj.active ? "?" : bjValue(bj.dealer)) : 0; sheet.innerHTML = `<div class="p-4 pb-2 flex items-center justify-between"><h2 class="text-lg font-black text-white">🃏 Xì Dách DC</h2><button onclick="closeModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-bold">Đóng</button></div><div class="px-4 pb-5 flex flex-col gap-3"><div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-3 text-center"><div class="text-xs font-bold text-slate-300 mb-2">Nhà Cái • ${dv}</div><div class="flex justify-center gap-2 min-h-[64px]">${renderCards(bj.dealer, bj.active)}</div></div><div class="text-center text-xs font-extrabold text-amber-300">${bj.msg}</div><div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-3 text-center"><div class="text-xs font-bold text-sky-300 mb-2">${escapeHtml(profile.name)} • ${pv}</div><div class="flex justify-center gap-2 min-h-[64px]">${renderCards(bj.player, false)}</div></div>${bj.active ? `<div class="grid grid-cols-2 gap-2.5"><button onclick="bjHit()" class="btn-blue py-3 rounded-2xl text-sm font-black text-white">RÚT</button><button onclick="bjStand()" class="btn-orange py-3 rounded-2xl text-sm font-black text-white">DỪNG</button></div>` : `<div class="flex flex-col gap-2"><div class="flex items-center gap-2"><input id="bjBetInp" type="number" min="100" max="1000" step="10" value="${bj.bet}" class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm font-black text-white" /><button onclick="bjStart()" class="btn-orange px-5 py-2.5 rounded-xl text-sm font-black text-white">CHIA BÀI</button></div><div class="grid grid-cols-4 gap-1.5">${[100, 250, 500, 1000].map(v => `<button onclick="bj.bet=${v};const el=document.getElementById('bjBetInp');if(el)el.value=${v}" class="py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-extrabold text-amber-300">${v} DC</button>`).join("")}</div></div>`}</div>`; }
+    function bjStart() { const bet = Math.round(Number(document.getElementById("bjBetInp")?.value ?? bj.bet)); if (!Number.isFinite(bet) || bet < 100 || bet > 1000 || profile.coins < bet) { bj.msg = "Cược không hợp lệ hoặc thiếu DC!"; renderBlackjackModal(); return; } bj.bet = bet; bj.deck = newDeck(); profile.coins -= bet; bj.player = [bj.deck.pop(), bj.deck.pop()]; bj.dealer = [bj.deck.pop(), bj.deck.pop()]; bj.active = true; bj.msg = `Cược ${bet} DC • Chọn RÚT / DỪNG`; updateHUDCoins(); renderBlackjackModal(); }
+    function bjHit() { if (!bj.active) return; bj.player.push(bj.deck.pop()); if (bjValue(bj.player) > 21) { bj.active = false; profile.bjProfit -= bj.bet; addHistory("Xì Dách", "Quắc", -bj.bet); saveProfile(); bj.msg = `Quắc! -${bj.bet} DC`; } renderBlackjackModal(); }
+    function bjStand() { if (!bj.active) return; bj.active = false; while (bjValue(bj.dealer) < 17) bj.dealer.push(bj.deck.pop()); const pv = bjValue(bj.player), dv = bjValue(bj.dealer); if (dv > 21 || pv > dv) { const profit = Math.floor(bj.bet * 0.9), payout = bj.bet + profit; profile.coins += payout; profile.bjProfit += profit; addHistory("Xì Dách", `Thắng ${pv} vs ${dv}`, profit); bj.msg = `Thắng! Nhận ${payout} DC`; } else if (pv < dv) { profile.bjProfit -= bj.bet; addHistory("Xì Dách", `Thua ${pv} vs ${dv}`, -bj.bet); bj.msg = `Thua! -${bj.bet} DC`; } else { profile.coins += bj.bet; addHistory("Xì Dách", `Hòa ${pv} vs ${dv}`, 0); bj.msg = `Hòa! Hoàn ${bj.bet} DC`; } saveProfile(); renderBlackjackModal(); }
 
-    async function renderLeaderboardModal() {
-      const sheet = document.getElementById("modalSheet");
-      let entries = [];
-      try { entries = Object.values(JSON.parse(localStorage.getItem(LEADERBOARD_KEY) || "{}")); } catch (e) {}
-      if (FIREBASE_DB_URL) {
-        try { const d = await (await fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/players.json`)).json(); if (d && typeof d === "object") entries = Object.values(d); } catch (e) {}
-      }
-      entries.sort((a, b) => lbTab === "coins" ? (b.coins || 0) - (a.coins || 0) : (b.botDamageTotal || 0) - (a.botDamageTotal || 0));
-      sheet.innerHTML = `
-        <div class="p-4 pb-2 flex items-center justify-between"><h2 class="text-lg font-black text-white">🏆 Bảng Xếp Hạng</h2><button onclick="closeModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-bold">Đóng</button></div>
-        <div class="px-4 grid grid-cols-2 gap-2 pb-3"><button onclick="lbTab='coins';renderLeaderboardModal()" class="py-2 rounded-xl text-xs font-extrabold ${lbTab === "coins" ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300"}">Số tiền DC</button><button onclick="lbTab='dmg';renderLeaderboardModal()" class="py-2 rounded-xl text-xs font-extrabold ${lbTab === "dmg" ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300"}">Tổng dame hạ Bot</button></div>
-        <div class="px-4 pb-5 overflow-y-auto max-h-[50vh] flex flex-col gap-2">${entries.slice(0, 30).map((e, i) => `<div class="rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2.5 flex items-center justify-between"><span class="text-xs font-extrabold text-white">#${i + 1} ${escapeHtml(e.name)}</span><span class="text-xs font-black text-amber-300">${lbTab === "coins" ? fmtDC(e.coins || 0) : fmtNum(e.botDamageTotal || 0)}</span></div>`).join("")}</div>`;
-    }
-    function renderHistoryModal() {
-      const sheet = document.getElementById("modalSheet");
-      sheet.innerHTML = `<div class="p-4 pb-2 flex items-center justify-between"><h2 class="text-lg font-black text-white">📜 Lịch Sử</h2><button onclick="closeModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-bold">Đóng</button></div><div class="px-4 pb-5 overflow-y-auto max-h-[55vh] flex flex-col gap-2">${profile.history.map(h => `<div class="rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2 flex items-center justify-between"><div><div class="text-xs font-extrabold text-white">${escapeHtml(h.mode)} • ${escapeHtml(h.title)}</div><div class="text-[10px] text-slate-400">${escapeHtml(h.time)}</div></div><span class="text-xs font-black text-amber-300">${h.delta > 0 ? "+" : ""}${fmtDC(h.delta)}</span></div>`).join("") || `<div class="text-center text-xs text-slate-400 py-8">Chưa có lịch sử đấu.</div>`}</div>`;
-    }
-    function renderSettingsModal() {
-      const sheet = document.getElementById("modalSheet");
-      const vol = Math.max(0, Math.min(100, Math.round(Number(profile.bgmVolume ?? 35))));
-      sheet.innerHTML = `
-        <div class="p-4 pb-2 flex items-center justify-between"><h2 class="text-lg font-black text-white">⚙️ Cài Đặt</h2><button onclick="closeModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-bold">Đóng</button></div>
-        <div class="px-4 pb-6 flex flex-col gap-4">
-          <div><label class="text-xs font-bold text-slate-300 block mb-1.5">Tên nhân vật</label><div class="flex gap-2"><input id="setNameInp" type="text" value="${escapeHtml(profile.name)}" maxlength="20" class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm font-bold text-white" /><button onclick="saveDisplayName()" class="btn-blue px-4 rounded-xl text-xs font-black text-white">Lưu</button></div></div>
-          <div><label class="text-xs font-bold text-slate-300 block mb-1.5">Chất lượng đồ họa</label><div class="grid grid-cols-3 gap-2">${[["low","Thấp"],["medium","Trung bình"],["high","Cao"]].map(([k,lbl])=>`<button onclick="profile.quality='${k}';saveProfile();renderSettingsModal()" class="py-2 rounded-xl text-xs font-extrabold ${profile.quality===k?"bg-sky-500 text-white":"bg-slate-800 text-slate-300 border border-slate-700"}">${lbl}</button>`).join("")}</div></div>
-          <div class="flex items-center justify-between"><span class="text-xs font-bold text-slate-300">Âm thanh Web Audio</span><button onclick="profile.sound=!profile.sound;toggleBGM(profile.sound);saveProfile();renderSettingsModal()" class="px-4 py-1.5 rounded-xl text-xs font-black ${profile.sound?"bg-emerald-500 text-white":"bg-slate-700 text-slate-300"}">${profile.sound?"BẬT":"TẮT"}</button></div>
-          <div class="flex flex-col gap-1.5"><div class="flex items-center justify-between text-xs font-bold text-slate-300"><span>Âm lượng nhạc nền</span><span id="bgmVolVal" class="text-sky-300 font-black">${vol}%</span></div><input id="bgmVolSlider" type="range" min="0" max="100" step="1" value="${vol}" oninput="applyBgmVolume(this.value)" onchange="saveProfile()" class="w-full accent-sky-400 cursor-pointer" /></div>
-          <div class="pt-2 border-t border-slate-800 flex items-center justify-between"><span class="text-xs font-semibold text-slate-300">Đã đăng nhập: <b class="text-white">${escapeHtml(profile.name)}</b></span><button onclick="logoutAccount()" class="px-4 py-1.5 rounded-xl bg-rose-500/20 border border-rose-400/40 text-xs font-extrabold text-rose-300">Đăng xuất</button></div>
-        </div>`;
-    }
-    async function saveDisplayName() {
-      const inp = document.getElementById("setNameInp");
-      const v = (inp ? inp.value : "").trim();
-      if (!/^[a-zA-Z0-9_]{3,20}$/.test(v)) {
-        toast("Tên phải 3–20 ký tự (chữ, số, _)");
-        return;
-      }
-      const nextKey = normalizeUsername(v);
-      const curKey = normalizeUsername(currentAccKey || profile.name);
-      if (nextKey !== curKey) {
-        if (isUsernameTakenLocally(nextKey, curKey) || await checkUsernameExistsRemote(nextKey)) {
-          toast("Tên này đã được tài khoản khác sử dụng!");
-          return;
-        }
-      }
-      profile.name = v;
-      saveProfile();
-      toast("Đã lưu tên!");
-    }
-    function renderAccountModal() {
-      const sheet = document.getElementById("modalSheet");
-      sheet.innerHTML = `<div class="p-4 pb-2 flex items-center justify-between"><h2 class="text-lg font-black text-white">👤 Tài Khoản</h2><button onclick="closeModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-bold">Đóng</button></div><div class="px-4 pb-6 flex flex-col gap-3"><div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col gap-1.5 text-xs"><div class="flex justify-between"><span class="text-slate-400">Tài khoản:</span><b class="text-white">${escapeHtml(profile.name)}</b></div><div class="flex justify-between"><span class="text-slate-400">Số dư:</span><b class="text-amber-300">${fmtDC(profile.coins)}</b></div><div class="flex justify-between"><span class="text-slate-400">Tổng dame hạ Bot:</span><b class="text-emerald-300">${fmtNum(profile.botDamageTotal)}</b></div></div><button onclick="logoutAccount()" class="w-full py-3 rounded-2xl bg-rose-500/20 border border-rose-400/40 text-sm font-black text-rose-300">Đăng xuất</button></div>`;
-    }
+    async function renderLeaderboardModal() { const sheet = document.getElementById("modalSheet"); let entries = []; try { entries = Object.values(JSON.parse(localStorage.getItem(LEADERBOARD_KEY) || "{}")); } catch (e) {} if (FIREBASE_DB_URL) { try { const d = await (await fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/players.json`)).json(); if (d && typeof d === "object") entries = Object.values(d); } catch (e) {} } entries.sort((a, b) => lbTab === "coins" ? (b.coins || 0) - (a.coins || 0) : (b.botDamageTotal || 0) - (a.botDamageTotal || 0)); sheet.innerHTML = `<div class="p-4 pb-2 flex items-center justify-between"><h2 class="text-lg font-black text-white">🏆 Bảng Xếp Hạng</h2><button onclick="closeModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-bold">Đóng</button></div><div class="px-4 grid grid-cols-2 gap-2 pb-3"><button onclick="lbTab='coins';renderLeaderboardModal()" class="py-2 rounded-xl text-xs font-extrabold ${lbTab === "coins" ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300"}">Số tiền DC</button><button onclick="lbTab='dmg';renderLeaderboardModal()" class="py-2 rounded-xl text-xs font-extrabold ${lbTab === "dmg" ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300"}">Tổng dame hạ Bot</button></div><div class="px-4 pb-5 overflow-y-auto max-h-[50vh] flex flex-col gap-2">${entries.slice(0, 30).map((e, i) => `<div class="rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2.5 flex items-center justify-between"><span class="text-xs font-extrabold text-white">#${i + 1} ${escapeHtml(e.name)}</span><span class="text-xs font-black text-amber-300">${lbTab === "coins" ? fmtDC(e.coins || 0) : fmtNum(e.botDamageTotal || 0)}</span></div>`).join("")}</div>`; }
+    function renderHistoryModal() { const sheet = document.getElementById("modalSheet"); sheet.innerHTML = `<div class="p-4 pb-2 flex items-center justify-between"><h2 class="text-lg font-black text-white">📜 Lịch Sử</h2><button onclick="closeModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-bold">Đóng</button></div><div class="px-4 pb-5 overflow-y-auto max-h-[55vh] flex flex-col gap-2">${profile.history.map(h => `<div class="rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2 flex items-center justify-between"><div><div class="text-xs font-extrabold text-white">${escapeHtml(h.mode)} • ${escapeHtml(h.title)}</div><div class="text-[10px] text-slate-400">${escapeHtml(h.time)}</div></div><span class="text-xs font-black text-amber-300">${h.delta > 0 ? "+" : ""}${fmtDC(h.delta)}</span></div>`).join("") || `<div class="text-center text-xs text-slate-400 py-8">Chưa có lịch sử đấu.</div>`}</div>`; }
+    function renderSettingsModal() { const sheet = document.getElementById("modalSheet"), vol = Math.max(0, Math.min(100, Math.round(Number(profile.bgmVolume ?? 35)))); sheet.innerHTML = `<div class="p-4 pb-2 flex items-center justify-between"><h2 class="text-lg font-black text-white">⚙️ Cài Đặt</h2><button onclick="closeModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-bold">Đóng</button></div><div class="px-4 pb-6 flex flex-col gap-4"><div><label class="text-xs font-bold text-slate-300 block mb-1.5">Tên nhân vật</label><div class="flex gap-2"><input id="setNameInp" type="text" value="${escapeHtml(profile.name)}" maxlength="20" class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm font-bold text-white" /><button onclick="saveDisplayName()" class="btn-blue px-4 rounded-xl text-xs font-black text-white">Lưu</button></div></div><div><label class="text-xs font-bold text-slate-300 block mb-1.5">Chất lượng đồ họa</label><div class="grid grid-cols-3 gap-2">${[["low","Thấp"],["medium","Trung bình"],["high","Cao"]].map(([k,lbl])=>`<button onclick="profile.quality='${k}';saveProfile();renderSettingsModal()" class="py-2 rounded-xl text-xs font-extrabold ${profile.quality===k?"bg-sky-500 text-white":"bg-slate-800 text-slate-300 border border-slate-700"}">${lbl}</button>`).join("")}</div></div><div class="flex items-center justify-between"><span class="text-xs font-bold text-slate-300">Âm thanh Web Audio</span><button onclick="profile.sound=!profile.sound;toggleBGM(profile.sound);saveProfile();renderSettingsModal()" class="px-4 py-1.5 rounded-xl text-xs font-black ${profile.sound?"bg-emerald-500 text-white":"bg-slate-700 text-slate-300"}">${profile.sound?"BẬT":"TẮT"}</button></div><div class="flex flex-col gap-1.5"><div class="flex items-center justify-between text-xs font-bold text-slate-300"><span>Âm lượng nhạc nền</span><span id="bgmVolVal" class="text-sky-300 font-black">${vol}%</span></div><input id="bgmVolSlider" type="range" min="0" max="100" step="1" value="${vol}" oninput="applyBgmVolume(this.value)" onchange="saveProfile()" class="w-full accent-sky-400 cursor-pointer" /></div><div class="pt-2 border-t border-slate-800 flex items-center justify-between"><span class="text-xs font-semibold text-slate-300">Đã đăng nhập: <b class="text-white">${escapeHtml(profile.name)}</b></span><button onclick="logoutAccount()" class="px-4 py-1.5 rounded-xl bg-rose-500/20 border border-rose-400/40 text-xs font-extrabold text-rose-300">Đăng xuất</button></div></div>`; }
+    async function saveDisplayName() { const v = (document.getElementById("setNameInp")?.value || "").trim(); if (!/^[a-zA-Z0-9_]{3,20}$/.test(v)) { toast("Tên phải 3–20 ký tự (chữ, số, _)"); return; } const nextKey = normalizeUsername(v), curKey = normalizeUsername(currentAccKey || profile.name); if (nextKey !== curKey && (isUsernameTakenLocally(nextKey, curKey) || await checkUsernameExistsRemote(nextKey))) { toast("Tên này đã được sử dụng!"); return; } profile.name = v; saveProfile(); toast("Đã lưu tên!"); }
+    function renderAccountModal() { const sheet = document.getElementById("modalSheet"); sheet.innerHTML = `<div class="p-4 pb-2 flex items-center justify-between"><h2 class="text-lg font-black text-white">👤 Tài Khoản</h2><button onclick="closeModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-bold">Đóng</button></div><div class="px-4 pb-6 flex flex-col gap-3"><div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col gap-1.5 text-xs"><div class="flex justify-between"><span class="text-slate-400">Tài khoản:</span><b class="text-white">${escapeHtml(profile.name)}</b></div><div class="flex justify-between"><span class="text-slate-400">Số dư:</span><b class="text-amber-300">${fmtDC(profile.coins)}</b></div><div class="flex justify-between"><span class="text-slate-400">Tổng dame hạ Bot:</span><b class="text-emerald-300">${fmtNum(profile.botDamageTotal)}</b></div></div><button onclick="logoutAccount()" class="w-full py-3 rounded-2xl bg-rose-500/20 border border-rose-400/40 text-sm font-black text-rose-300">Đăng xuất</button></div>`; }
 
-    // =========================================================================
-    // BẠN BÈ & NHẮN TIN 1-1
-    // =========================================================================
-    let frTab = "list", frChatPeer = null, frChatPollTimer = null, frSearchQuery = "", frSearchResult = null, frSearchMsg = "";
+    // FRIENDS & CHAT
+    let frTab = "list", frChatPeer = null, frSearchQuery = "", frSearchResult = null, frSearchMsg = "";
     const getMyAccId = () => normalizeUsername(currentAccKey || profile.name) || "";
     const getRoomId = (u1, u2) => [normalizeUsername(u1), normalizeUsername(u2)].sort().join("__");
-    const readFriendsStore = () => {
-      const me = getMyAccId();
-      if (!me) return { friends: {}, requests: {}, outgoing: {} };
-      const bundle = readAccountLocalData(me) || {};
-      const f = bundle.friends || {};
-      return {
-        friends: { ...(f.friends || {}) },
-        requests: { ...(f.requests || {}) },
-        outgoing: { ...(f.outgoing || {}) }
-      };
-    };
-    const writeFriendsStore = (s) => {
-      const me = getMyAccId();
-      if (!me) return;
-      const bundle = readAccountLocalData(me) || { profile, chats: {}, notifications: defaultNotifications() };
-      bundle.friends = {
-        friends: { ...(s.friends || {}) },
-        requests: { ...(s.requests || {}) },
-        outgoing: { ...(s.outgoing || {}) }
-      };
-      bundle.updatedAt = Date.now();
-      writeAccountLocalData(me, bundle);
-      if (FIREBASE_DB_URL) {
-        const base = FIREBASE_DB_URL.replace(/\/$/, "");
-        fetch(`${base}/dongaming/friends/${encodeURIComponent(me)}.json`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(bundle.friends)
-        }).catch(() => {});
-      }
-    };
-    const readChatsStore = () => {
-      const me = getMyAccId();
-      if (!me) return {};
-      const bundle = readAccountLocalData(me) || {};
-      return { ...(bundle.chats || {}) };
-    };
-    const writeChatsStore = (s) => {
-      const me = getMyAccId();
-      if (!me) return;
-      const bundle = readAccountLocalData(me) || { profile, friends: { friends: {}, requests: {}, outgoing: {} }, notifications: defaultNotifications() };
-      bundle.chats = { ...s };
-      bundle.updatedAt = Date.now();
-      writeAccountLocalData(me, bundle);
-    };
-    function getMyFriendsData() {
-      const d = readFriendsStore();
-      return { friends: d.friends || {}, requests: d.requests || {}, outgoing: d.outgoing || {} };
-    }
-    function updateFriendsBadge() { const dot = document.getElementById("friendsBadgeDot"); if (dot) dot.classList.toggle("hidden", Object.keys(getMyFriendsData().requests || {}).length === 0); }
-    async function openFriendsModal() { if (modalType) closeModal(); frChatPeer = null; frTab = "list"; document.getElementById("friendsModal").classList.remove("hidden"); canvas.classList.add("canvas-blur"); renderFriendsModal(); }
-    function closeFriendsModal() { if (frChatPollTimer) { clearInterval(frChatPollTimer); frChatPollTimer = null; } frChatPeer = null; document.getElementById("friendsModal").classList.add("hidden"); if (!modalType && document.getElementById("authGate").classList.contains("hidden")) canvas.classList.remove("canvas-blur"); }
+    const readFriendsStore = () => { const me = getMyAccId(); if (!me) return { friends: {}, requests: {}, outgoing: {} }; const f = (readAccountLocalData(me) || {}).friends || {}; return { friends: { ...(f.friends || {}) }, requests: { ...(f.requests || {}) }, outgoing: { ...(f.outgoing || {}) } }; };
+    const writeFriendsStore = (s) => { const me = getMyAccId(); if (!me) return; const b = readAccountLocalData(me) || { profile, chats: {}, notifications: defaultNotifications() }; b.friends = { friends: { ...(s.friends || {}) }, requests: { ...(s.requests || {}) }, outgoing: { ...(s.outgoing || {}) } }; b.updatedAt = Date.now(); writeAccountLocalData(me, b); };
+    const readChatsStore = () => { const me = getMyAccId(); return me ? { ...((readAccountLocalData(me) || {}).chats || {}) } : {}; };
+    const writeChatsStore = (s) => { const me = getMyAccId(); if (!me) return; const b = readAccountLocalData(me) || { profile, friends: { friends: {}, requests: {}, outgoing: {} }, notifications: defaultNotifications() }; b.chats = { ...s }; b.updatedAt = Date.now(); writeAccountLocalData(me, b); };
+    function updateFriendsBadge() { const dot = document.getElementById("friendsBadgeDot"); if (dot) dot.classList.toggle("hidden", Object.keys(readFriendsStore().requests || {}).length === 0); }
+    function openFriendsModal() { if (modalType) closeModal(); frChatPeer = null; frTab = "list"; document.getElementById("friendsModal").classList.remove("hidden"); canvas.classList.add("canvas-blur"); renderFriendsModal(); }
+    function closeFriendsModal() { frChatPeer = null; document.getElementById("friendsModal").classList.add("hidden"); if (!modalType && document.getElementById("authGate").classList.contains("hidden")) canvas.classList.remove("canvas-blur"); }
     function openFriendChat(key, name, skin) { frChatPeer = { key: normalizeUsername(key), name, skin: skin || "farmer_1" }; renderFriendsModal(); }
-    function backFromFriendChat() { if (frChatPollTimer) { clearInterval(frChatPollTimer); frChatPollTimer = null; } frChatPeer = null; renderFriendsModal(); }
-    async function searchFriendUser() {
-      const raw = (document.getElementById("frSearchInp")?.value ?? frSearchQuery).trim(), key = normalizeUsername(raw);
-      frSearchQuery = raw; frSearchResult = null; frSearchMsg = "";
-      if (!key || key.length < 3) { frSearchMsg = "Nhập tên tài khoản (tối thiểu 3 ký tự)."; renderFriendsModal(); return; }
-      if (key === getMyAccId()) { frSearchMsg = "Không thể tự kết bạn."; renderFriendsModal(); return; }
-      const local = getLocalAccounts();
-      if (local[key]?.name) {
-        frSearchResult = { key, name: local[key].name, skin: local[key].profile?.equipped?.outfit || "farmer_1" };
-        renderFriendsModal();
-        return;
-      }
-      if (FIREBASE_DB_URL) {
-        try {
-          const base = FIREBASE_DB_URL.replace(/\/$/, "");
-          const res = await fetch(`${base}/dongaming/players/${encodeURIComponent(key)}.json`);
-          const remote = await res.json();
-          if (remote && remote.name) {
-            frSearchResult = { key, name: remote.name, skin: remote.skin || "farmer_1" };
-            renderFriendsModal();
-            return;
-          }
-        } catch (e) {}
-      }
-      frSearchMsg = `Không tìm thấy "${raw}".`;
-      renderFriendsModal();
-    }
-    function sendFriendRequest(targetKey, targetName) {
-      const me = getMyAccId(), target = normalizeUsername(targetKey);
-      if (!me || !target || me === target) return;
-      const myStore = readFriendsStore();
-      myStore.outgoing[target] = { key: target, name: targetName, time: Date.now() };
-      writeFriendsStore(myStore);
+    function backFromFriendChat() { frChatPeer = null; renderFriendsModal(); }
+    async function searchFriendUser() { const raw = (document.getElementById("frSearchInp")?.value ?? frSearchQuery).trim(), key = normalizeUsername(raw); frSearchQuery = raw; frSearchResult = null; frSearchMsg = ""; if (!key || key.length < 3 || key === getMyAccId()) { frSearchMsg = "Tên không hợp lệ."; renderFriendsModal(); return; } const local = getLocalAccounts(); if (local[key]?.name) { frSearchResult = { key, name: local[key].name, skin: local[key].profile?.equipped?.outfit || "farmer_1" }; renderFriendsModal(); return; } if (FIREBASE_DB_URL) { try { const r = await (await fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/players/${encodeURIComponent(key)}.json`)).json(); if (r && r.name) { frSearchResult = { key, name: r.name, skin: r.skin || "farmer_1" }; renderFriendsModal(); return; } } catch (e) {} } frSearchMsg = `Không tìm thấy "${raw}".`; renderFriendsModal(); }
+    function sendFriendRequest(targetKey, targetName) { const me = getMyAccId(), target = normalizeUsername(targetKey); if (!me || !target || me === target) return; const myStore = readFriendsStore(); myStore.outgoing[target] = { key: target, name: targetName, time: Date.now() }; writeFriendsStore(myStore); const tb = readAccountLocalData(target); if (tb) { tb.friends = tb.friends || { friends: {}, requests: {}, outgoing: {} }; tb.friends.requests = tb.friends.requests || {}; tb.friends.requests[me] = { key: me, name: profile.name, skin: profile.equipped.outfit, time: Date.now() }; writeAccountLocalData(target, tb); } toast(`Đã gửi lời mời tới ${targetName}`); renderFriendsModal(); }
+    function acceptFriendRequest(fromKey) { const me = getMyAccId(), sender = normalizeUsername(fromKey), myStore = readFriendsStore(), req = myStore.requests?.[sender]; if (!req) return; myStore.friends[sender] = { key: sender, name: req.name, skin: req.skin || "farmer_1" }; delete myStore.requests[sender]; delete myStore.outgoing[sender]; writeFriendsStore(myStore); updateFriendsBadge(); renderFriendsModal(); }
+    function declineFriendRequest(fromKey) { const myStore = readFriendsStore(); delete myStore.requests?.[normalizeUsername(fromKey)]; writeFriendsStore(myStore); updateFriendsBadge(); renderFriendsModal(); }
+    function removeFriend(friendKey) { const myStore = readFriendsStore(); delete myStore.friends?.[normalizeUsername(friendKey)]; writeFriendsStore(myStore); renderFriendsModal(); }
+    function sendChatMessage() { const inp = document.getElementById("frChatInp"), text = (inp?.value || "").trim(); if (!text || !frChatPeer) return; inp.value = ""; const roomId = getRoomId(getMyAccId(), frChatPeer.key), msgObj = { from: getMyAccId(), text, time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) }; const chats = readChatsStore(); chats[roomId] = chats[roomId] || []; chats[roomId].push(msgObj); writeChatsStore(chats); renderChatMessagesList(); }
+    function renderChatMessagesList() { const box = document.getElementById("frChatList"); if (!box || !frChatPeer) return; const me = getMyAccId(), list = readChatsStore()[getRoomId(me, frChatPeer.key)] || []; box.innerHTML = list.map(m => `<div class="flex flex-col ${m.from === me ? "items-end" : "items-start"}"><div class="max-w-[82%] px-3 py-2 rounded-2xl text-xs ${m.from === me ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-100"}">${escapeHtml(m.text)}</div></div>`).join("") || `<div class="text-center text-xs text-slate-400 py-10">Chưa có tin nhắn.</div>`; box.scrollTop = box.scrollHeight; }
+    function renderFriendsModal() { const sheet = document.getElementById("friendsSheet"), myData = readFriendsStore(), friendsArr = Object.values(myData.friends || {}), reqsArr = Object.values(myData.requests || {}); if (frChatPeer) { sheet.innerHTML = `<div class="p-3.5 border-b border-slate-800 flex items-center justify-between"><div class="flex items-center gap-2"><button onclick="backFromFriendChat()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-xs font-extrabold">←</button><span class="text-sm font-black text-white">${escapeHtml(frChatPeer.name)}</span></div><button onclick="closeFriendsModal()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 text-xs font-bold">Đóng</button></div><div id="frChatList" class="px-4 py-3 flex flex-col gap-2 overflow-y-auto h-[44vh]"></div><div class="p-3 border-t border-slate-800 flex gap-2"><input id="frChatInp" type="text" placeholder="Nhập tin nhắn..." class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-xs text-white" onkeydown="if(event.key==='Enter') sendChatMessage()" /><button onclick="sendChatMessage()" class="btn-blue px-4 py-2.5 rounded-xl text-xs font-black text-white">Gửi</button></div>`; renderChatMessagesList(); return; } sheet.innerHTML = `<div class="p-4 pb-2 flex items-center justify-between"><h2 class="text-lg font-black text-white">👥 Bạn Bè &amp; Tin Nhắn</h2><button onclick="closeFriendsModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 text-xs font-bold">Đóng</button></div><div class="px-4 grid grid-cols-3 gap-1.5 pb-3"><button onclick="frTab='list';renderFriendsModal()" class="py-2 rounded-xl text-[11px] font-extrabold ${frTab==="list"?"bg-sky-500 text-white":"bg-slate-800 text-slate-300"}">Bạn bè (${friendsArr.length})</button><button onclick="frTab='search';renderFriendsModal()" class="py-2 rounded-xl text-[11px] font-extrabold ${frTab==="search"?"bg-sky-500 text-white":"bg-slate-800 text-slate-300"}">Tìm &amp; Thêm</button><button onclick="frTab='requests';renderFriendsModal()" class="py-2 rounded-xl text-[11px] font-extrabold ${frTab==="requests"?"bg-sky-500 text-white":"bg-slate-800 text-slate-300"}">Lời mời (${reqsArr.length})</button></div><div class="px-4 pb-5 overflow-y-auto max-h-[50vh] flex flex-col gap-2">${frTab === "list" ? (friendsArr.map(f => `<div class="rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2.5 flex items-center justify-between"><span class="text-xs font-extrabold text-white">${escapeHtml(f.name)}</span><div class="flex gap-1.5"><button onclick="openFriendChat('${escapeHtml(f.key)}','${escapeHtml(f.name)}','${escapeHtml(f.skin)}')" class="px-3 py-1.5 rounded-lg bg-sky-500 text-[11px] font-extrabold text-white">Nhắn tin</button><button onclick="removeFriend('${escapeHtml(f.key)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 text-[11px] font-bold text-rose-300">Xóa</button></div></div>`).join("") || `<div class="text-center text-xs text-slate-400 py-8">Chưa có bạn bè.</div>`) : frTab === "search" ? `<div class="flex gap-2"><input id="frSearchInp" type="text" value="${escapeHtml(frSearchQuery)}" placeholder="Nhập tên tài khoản..." class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-xs text-white" /><button onclick="searchFriendUser()" class="btn-blue px-4 py-2.5 rounded-xl text-xs font-black text-white">Tìm</button></div>${frSearchMsg ? `<div class="text-xs text-amber-300">${escapeHtml(frSearchMsg)}</div>` : ""}${frSearchResult ? `<div class="rounded-xl bg-slate-900 border border-sky-400/40 px-3 py-3 flex items-center justify-between"><span class="text-sm font-black text-white">${escapeHtml(frSearchResult.name)}</span><button onclick="sendFriendRequest('${escapeHtml(frSearchResult.key)}','${escapeHtml(frSearchResult.name)}')" class="btn-orange px-3.5 py-1.5 rounded-xl text-xs font-black text-white">Kết bạn</button></div>` : ""}` : (reqsArr.map(r => `<div class="rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2.5 flex items-center justify-between"><span class="text-xs font-extrabold text-white">${escapeHtml(r.name)}</span><div class="flex gap-1.5"><button onclick="acceptFriendRequest('${escapeHtml(r.key)}')" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-[11px] font-extrabold text-white">Chấp nhận</button><button onclick="declineFriendRequest('${escapeHtml(r.key)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-[11px] font-bold text-slate-300">Từ chối</button></div></div>`).join("") || `<div class="text-center text-xs text-slate-400 py-8">Không có lời mời.</div>`)}</div>`; }
 
-      const targetBundle = readAccountLocalData(target);
-      if (targetBundle) {
-        targetBundle.friends = targetBundle.friends || { friends: {}, requests: {}, outgoing: {} };
-        targetBundle.friends.requests = targetBundle.friends.requests || {};
-        targetBundle.friends.requests[me] = { key: me, name: profile.name, skin: profile.equipped.outfit, time: Date.now() };
-        targetBundle.notifications = Array.isArray(targetBundle.notifications) ? targetBundle.notifications : defaultNotifications();
-        targetBundle.notifications.unshift({
-          id: `fr_req_${me}_${Date.now()}`,
-          title: "Lời mời kết bạn mới",
-          body: `${profile.name} đã gửi lời mời kết bạn cho bạn.`,
-          time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
-          read: false
-        });
-        writeAccountLocalData(target, targetBundle);
-      }
-      if (FIREBASE_DB_URL) {
-        const base = FIREBASE_DB_URL.replace(/\/$/, "");
-        fetch(`${base}/dongaming/friends/${encodeURIComponent(target)}/requests/${encodeURIComponent(me)}.json`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ key: me, name: profile.name, skin: profile.equipped.outfit, time: Date.now() })
-        }).catch(() => {});
-      }
-      toast(`Đã gửi lời mời tới ${targetName}`);
-      renderFriendsModal();
-    }
-    function acceptFriendRequest(fromKey) {
-      const me = getMyAccId(), sender = normalizeUsername(fromKey);
-      if (!me || !sender) return;
-      const myStore = readFriendsStore();
-      const req = myStore.requests?.[sender];
-      if (!req) return;
-      myStore.friends[sender] = { key: sender, name: req.name, skin: req.skin || "farmer_1" };
-      delete myStore.requests[sender];
-      delete myStore.outgoing[sender];
-      writeFriendsStore(myStore);
-
-      const senderBundle = readAccountLocalData(sender);
-      if (senderBundle) {
-        senderBundle.friends = senderBundle.friends || { friends: {}, requests: {}, outgoing: {} };
-        senderBundle.friends.friends = senderBundle.friends.friends || {};
-        senderBundle.friends.friends[me] = { key: me, name: profile.name, skin: profile.equipped.outfit };
-        delete (senderBundle.friends.outgoing || {})[me];
-        writeAccountLocalData(sender, senderBundle);
-      }
-      if (FIREBASE_DB_URL) {
-        const base = FIREBASE_DB_URL.replace(/\/$/, "");
-        fetch(`${base}/dongaming/friends/${encodeURIComponent(sender)}/friends/${encodeURIComponent(me)}.json`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ key: me, name: profile.name, skin: profile.equipped.outfit })
-        }).catch(() => {});
-      }
-      updateFriendsBadge();
-      renderFriendsModal();
-    }
-    function declineFriendRequest(fromKey) {
-      const sender = normalizeUsername(fromKey);
-      const myStore = readFriendsStore();
-      delete myStore.requests?.[sender];
-      writeFriendsStore(myStore);
-      updateFriendsBadge();
-      renderFriendsModal();
-    }
-    function removeFriend(friendKey) {
-      const target = normalizeUsername(friendKey);
-      const myStore = readFriendsStore();
-      delete myStore.friends?.[target];
-      writeFriendsStore(myStore);
-      renderFriendsModal();
-    }
-    async function pollRemoteChatMessages(roomId) {
-      if (!FIREBASE_DB_URL || !roomId || !frChatPeer) return;
-      try {
-        const base = FIREBASE_DB_URL.replace(/\/$/, "");
-        const res = await fetch(`${base}/dongaming/chats/${encodeURIComponent(roomId)}.json`);
-        const raw = await res.json();
-        if (!raw || typeof raw !== "object") return;
-        const remoteList = Object.values(raw).filter(m => m && typeof m.text === "string");
-        if (!remoteList.length) return;
-        const chats = readChatsStore();
-        const cur = chats[roomId] || [];
-        const seen = new Set(cur.map(m => `${m.from}|${m.time}|${m.text}`));
-        let changed = false;
-        for (const m of remoteList) {
-          const sig = `${m.from}|${m.time}|${m.text}`;
-          if (!seen.has(sig)) { cur.push(m); seen.add(sig); changed = true; }
-        }
-        if (changed) {
-          chats[roomId] = cur;
-          writeChatsStore(chats);
-          renderChatMessagesList();
-        }
-      } catch (e) {}
-    }
-    function sendChatMessage() {
-      if (!frChatPeer) return;
-      const inp = document.getElementById("frChatInp"), text = (inp?.value || "").trim();
-      if (!text) return;
-      inp.value = "";
-      const me = getMyAccId(), peer = normalizeUsername(frChatPeer.key);
-      if (!me || !peer) return;
-      const roomId = getRoomId(me, peer);
-      const msgObj = { from: me, text, time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) };
-
-      const myChats = readChatsStore();
-      if (!myChats[roomId]) myChats[roomId] = [];
-      myChats[roomId].push(msgObj);
-      writeChatsStore(myChats);
-
-      const peerBundle = readAccountLocalData(peer);
-      if (peerBundle) {
-        peerBundle.chats = peerBundle.chats || {};
-        peerBundle.chats[roomId] = peerBundle.chats[roomId] || [];
-        peerBundle.chats[roomId].push(msgObj);
-        writeAccountLocalData(peer, peerBundle);
-      }
-      if (FIREBASE_DB_URL) {
-        const base = FIREBASE_DB_URL.replace(/\/$/, "");
-        fetch(`${base}/dongaming/chats/${encodeURIComponent(roomId)}.json`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(msgObj)
-        }).catch(() => {});
-      }
-      renderChatMessagesList();
-    }
-    function renderChatMessagesList() {
-      const box = document.getElementById("frChatList"); if (!box || !frChatPeer) return;
-      const me = getMyAccId(), list = readChatsStore()[getRoomId(me, frChatPeer.key)] || [];
-      box.innerHTML = list.map(m => `<div class="flex flex-col ${m.from === me ? "items-end" : "items-start"}"><div class="max-w-[82%] px-3 py-2 rounded-2xl text-xs ${m.from === me ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-100"}">${escapeHtml(m.text)}</div><span class="text-[9px] text-slate-400 mt-0.5">${escapeHtml(m.time || "")}</span></div>`).join("") || `<div class="text-center text-xs text-slate-400 py-10">Chưa có tin nhắn.</div>`;
-      box.scrollTop = box.scrollHeight;
-    }
-    function renderFriendsModal() {
-      const sheet = document.getElementById("friendsSheet"), myData = getMyFriendsData(), friendsArr = Object.values(myData.friends || {}), reqsArr = Object.values(myData.requests || {});
-      if (frChatPollTimer) { clearInterval(frChatPollTimer); frChatPollTimer = null; }
-      if (frChatPeer) {
-        sheet.innerHTML = `<div class="p-3.5 border-b border-slate-800 flex items-center justify-between"><div class="flex items-center gap-2"><button onclick="backFromFriendChat()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-xs font-extrabold">←</button><span class="text-sm font-black text-white">${escapeHtml(frChatPeer.name)}</span></div><button onclick="closeFriendsModal()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 text-xs font-bold">Đóng</button></div><div id="frChatList" class="px-4 py-3 flex flex-col gap-2 overflow-y-auto h-[44vh]"></div><div class="p-3 border-t border-slate-800 flex gap-2"><input id="frChatInp" type="text" placeholder="Nhập tin nhắn..." class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-xs text-white" onkeydown="if(event.key==='Enter') sendChatMessage()" /><button onclick="sendChatMessage()" class="btn-blue px-4 py-2.5 rounded-xl text-xs font-black text-white">Gửi</button></div>`;
-        renderChatMessagesList();
-        const roomId = getRoomId(getMyAccId(), frChatPeer.key);
-        pollRemoteChatMessages(roomId);
-        frChatPollTimer = setInterval(() => pollRemoteChatMessages(roomId), 3000);
-        return;
-      }
-      sheet.innerHTML = `
-        <div class="p-4 pb-2 flex items-center justify-between"><h2 class="text-lg font-black text-white">👥 Bạn Bè &amp; Tin Nhắn</h2><button onclick="closeFriendsModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 text-xs font-bold">Đóng</button></div>
-        <div class="px-4 grid grid-cols-3 gap-1.5 pb-3"><button onclick="frTab='list';renderFriendsModal()" class="py-2 rounded-xl text-[11px] font-extrabold ${frTab==="list"?"bg-sky-500 text-white":"bg-slate-800 text-slate-300"}">Bạn bè (${friendsArr.length})</button><button onclick="frTab='search';renderFriendsModal()" class="py-2 rounded-xl text-[11px] font-extrabold ${frTab==="search"?"bg-sky-500 text-white":"bg-slate-800 text-slate-300"}">Tìm &amp; Thêm</button><button onclick="frTab='requests';renderFriendsModal()" class="py-2 rounded-xl text-[11px] font-extrabold ${frTab==="requests"?"bg-sky-500 text-white":"bg-slate-800 text-slate-300"}">Lời mời (${reqsArr.length})</button></div>
-        <div class="px-4 pb-5 overflow-y-auto max-h-[50vh] flex flex-col gap-2">
-          ${frTab === "list" ? (friendsArr.map(f => `<div class="rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2.5 flex items-center justify-between"><span class="text-xs font-extrabold text-white">${escapeHtml(f.name)}</span><div class="flex gap-1.5"><button onclick="openFriendChat('${escapeHtml(f.key)}','${escapeHtml(f.name)}','${escapeHtml(f.skin)}')" class="px-3 py-1.5 rounded-lg bg-sky-500 text-[11px] font-extrabold text-white">Nhắn tin</button><button onclick="removeFriend('${escapeHtml(f.key)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 text-[11px] font-bold text-rose-300">Xóa</button></div></div>`).join("") || `<div class="text-center text-xs text-slate-400 py-8">Chưa có bạn bè.</div>`) :
-          frTab === "search" ? `<div class="flex gap-2"><input id="frSearchInp" type="text" value="${escapeHtml(frSearchQuery)}" placeholder="Nhập tên tài khoản..." class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-xs text-white" /><button onclick="searchFriendUser()" class="btn-blue px-4 py-2.5 rounded-xl text-xs font-black text-white">Tìm</button></div>${frSearchMsg ? `<div class="text-xs text-amber-300">${escapeHtml(frSearchMsg)}</div>` : ""}${frSearchResult ? `<div class="rounded-xl bg-slate-900 border border-sky-400/40 px-3 py-3 flex items-center justify-between"><span class="text-sm font-black text-white">${escapeHtml(frSearchResult.name)}</span><button onclick="sendFriendRequest('${escapeHtml(frSearchResult.key)}','${escapeHtml(frSearchResult.name)}')" class="btn-orange px-3.5 py-1.5 rounded-xl text-xs font-black text-white">Kết bạn</button></div>` : ""}` :
-          (reqsArr.map(r => `<div class="rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2.5 flex items-center justify-between"><span class="text-xs font-extrabold text-white">${escapeHtml(r.name)}</span><div class="flex gap-1.5"><button onclick="acceptFriendRequest('${escapeHtml(r.key)}')" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-[11px] font-extrabold text-white">Chấp nhận</button><button onclick="declineFriendRequest('${escapeHtml(r.key)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-[11px] font-bold text-slate-300">Từ chối</button></div></div>`).join("") || `<div class="text-center text-xs text-slate-400 py-8">Không có lời mời.</div>`)}
-        </div>`;
-    }
-
-    // =========================================================================
-    // KEYBOARD & MAIN LOOP
-    // =========================================================================
-    window.addEventListener("keydown", (e) => {
-      if (mode === "race") {
-        if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") raceSteer(-1);
-        if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") raceSteer(1);
-        if (e.key === " ") activateNitro();
-      } else if (mode === "rocket") {
-        if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") joyState.dx = -1;
-        if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") joyState.dx = 1;
-        if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") joyState.dy = -1;
-        if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") joyState.dy = 1;
-        if (e.key === " " || e.key === "j" || e.key === "J") useSkill("slash");
-        if (e.key === "k" || e.key === "K" || e.key === "f" || e.key === "F") useSkill("fire");
-        if (e.key === "l" || e.key === "L" || e.key === "e" || e.key === "E") useSkill("earth");
-        if (e.key === "q" || e.key === "Q") useSkill("shield");
-        if (e.key === "Shift") useSkill("dash");
-      }
-    });
-    window.addEventListener("keyup", (e) => {
-      if (mode === "rocket" && ["ArrowLeft","ArrowRight","a","A","d","D"].includes(e.key)) joyState.dx = 0;
-      if (mode === "rocket" && ["ArrowUp","ArrowDown","w","W","s","S"].includes(e.key)) joyState.dy = 0;
-    });
+    // KEYBOARD & LOOP
+    window.addEventListener("keydown", (e) => { if (mode === "race") { if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") raceSteer(-1); if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") raceSteer(1); if (e.key === " ") activateNitro(); } else if (mode === "rocket") { if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") joyState.dx = -1; if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") joyState.dx = 1; if (e.key === "ArrowUp" || e.key.toLowerCase() === "w") joyState.dy = -1; if (e.key === "ArrowDown" || e.key.toLowerCase() === "s") joyState.dy = 1; if ([" ", "j"].includes(e.key.toLowerCase())) useSkill("slash"); if (["k", "f"].includes(e.key.toLowerCase())) useSkill("fire"); if (["l", "e"].includes(e.key.toLowerCase())) useSkill("earth"); if (e.key.toLowerCase() === "q") useSkill("shield"); if (e.key === "Shift") useSkill("dash"); } });
+    window.addEventListener("keyup", (e) => { if (mode === "rocket" && ["arrowleft","arrowright","a","d"].includes(e.key.toLowerCase())) joyState.dx = 0; if (mode === "rocket" && ["arrowup","arrowdown","w","s"].includes(e.key.toLowerCase())) joyState.dy = 0; });
 
     let lastTs = 0;
-    function loop(ts) {
-      try {
-        const dt = Math.min(0.033, Math.max(0.001, (ts - lastTs) / 1000 || 0.016));
-        lastTs = ts; const t = ts * 0.001;
-        if (mode === "lobby") renderLobby(t);
-        else if (mode === "race" && race) updateAndRenderRace(dt, t);
-        else if (mode === "rocket" && rocket) updateAndRenderRocket(dt, t);
-        if (modalType === "shop") drawShopPreviewCanvas();
-      } catch (e) { console.error(e); }
-      requestAnimationFrame(loop);
-    }
-
-    window.addEventListener("DOMContentLoaded", () => {
-      loadProfile(); resizeCanvas(); setupJoystick();
-      if (!currentAccKey) showAuthGate("login");
-      const unlockBGM = () => {
-        if (profile.sound) startBGM();
-        window.removeEventListener("click", unlockBGM);
-        window.removeEventListener("touchstart", unlockBGM);
-        window.removeEventListener("keydown", unlockBGM);
-      };
-      window.addEventListener("click", unlockBGM, { passive: true });
-      window.addEventListener("touchstart", unlockBGM, { passive: true });
-      window.addEventListener("keydown", unlockBGM, { passive: true });
-      requestAnimationFrame(loop);
-    });
+    function loop(ts) { try { const dt = Math.min(0.033, Math.max(0.001, (ts - lastTs) / 1000 || 0.016)); lastTs = ts; const t = ts * 0.001; if (mode === "lobby") renderLobby(t); else if (mode === "race" && race) updateAndRenderRace(dt, t); else if (mode === "rocket" && rocket) updateAndRenderRocket(dt, t); if (modalType === "shop") drawShopPreviewCanvas(); } catch (e) { console.error(e); } requestAnimationFrame(loop); }
+    window.addEventListener("DOMContentLoaded", () => { loadProfile(); resizeCanvas(); setupJoystick(); if (!currentAccKey) showAuthGate("login"); const unlockBGM = () => { if (profile.sound) startBGM(); window.removeEventListener("click", unlockBGM); window.removeEventListener("touchstart", unlockBGM); window.removeEventListener("keydown", unlockBGM); }; window.addEventListener("click", unlockBGM, { passive: true }); window.addEventListener("touchstart", unlockBGM, { passive: true }); window.addEventListener("keydown", unlockBGM, { passive: true }); requestAnimationFrame(loop); });
   </script>
 </body>
 </html>
