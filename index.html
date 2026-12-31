@@ -245,6 +245,11 @@
     <div id="friendsSheet" class="sheet-bg animate-sheet w-full max-w-md max-h-[84vh] rounded-t-3xl flex flex-col overflow-hidden text-slate-100"></div>
   </div>
 
+  <!-- 6. ADMIN MODAL (MÃ 206) -->
+  <div id="adminModal" class="hidden fixed inset-0 z-50 bg-black/65 flex items-end justify-center" onclick="if(event.target===this) closeAdminModal()">
+    <div id="adminSheet" class="sheet-bg animate-sheet w-full max-w-md max-h-[88vh] rounded-t-3xl flex flex-col overflow-hidden text-slate-100 border border-amber-400/40"></div>
+  </div>
+
   <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 pill-dark px-4 py-2 rounded-full text-xs font-extrabold text-amber-300 pointer-events-none"></div>
 
   <script>
@@ -254,6 +259,38 @@
     const SESSION_KEY = "dongaming_session_v15";
     const BGM_VOL_KEY = "dongaming_bgm_vol_v15";
     const ACCOUNT_DATA_PREFIX = "dongaming_v15_acc_data_";
+
+    const ADMIN_CODE = "206";
+    const ADMIN_CFG_KEY = "dongaming_v15_admin_config";
+    const ADMIN_SES_KEY = "dongaming_v15_admin_ses_206";
+    const BOT_PRESETS = {
+      easy:      { label: "Dễ",      hp: 0.75, dmg: 0.7,  spd: 0.82, cd: 1.3 },
+      normal:    { label: "Thường",  hp: 1.0,  dmg: 1.0,  spd: 1.0,  cd: 1.0 },
+      hard:      { label: "Khó",     hp: 1.35, dmg: 1.3,  spd: 1.18, cd: 0.82 },
+      nightmare: { label: "Ác mộng", hp: 1.8,  dmg: 1.65, spd: 1.35, cd: 0.65 }
+    };
+    const defaultAdminCfg = () => ({
+      maintenance: false,
+      maintenanceMsg: "Hệ thống đang bảo trì, quay lại sau ít phút.",
+      rewardMult: 1.0,
+      botDifficulty: "normal",
+      bjPayoutRate: 0.9,
+      bjDealerEdge: 0.5,
+      bjMinBet: 100,
+      bjMaxBet: 1000,
+      updatedAt: Date.now()
+    });
+    let adminCfg = (() => {
+      try { return { ...defaultAdminCfg(), ...JSON.parse(localStorage.getItem(ADMIN_CFG_KEY) || "{}") }; }
+      catch (e) { return defaultAdminCfg(); }
+    })();
+    const getBotPreset = () => BOT_PRESETS[adminCfg.botDifficulty] || BOT_PRESETS.normal;
+    const getBjConfig = () => ({
+      payoutRate: Math.max(0.1, Number(adminCfg.bjPayoutRate ?? 0.9)),
+      dealerEdge: Math.max(0, Math.min(1, Number(adminCfg.bjDealerEdge ?? 0.5))),
+      minBet: Math.max(10, Number(adminCfg.bjMinBet ?? 100)),
+      maxBet: Math.max(100, Number(adminCfg.bjMaxBet ?? 1000))
+    });
 
     const FARMER_NAMES = [
       "Don Draco", "Nông Dân Xanh", "Áo Bà Ba Nâu", "Chú Bé Rơm", "Gánh Lúa Vàng",
@@ -316,7 +353,7 @@
     }
     function defaultProfile() {
       return {
-        name: "Don_Draco", coins: 500,
+        name: "Don_Draco", coins: 500, banned: false,
         ownedOutfits: ["farmer_1"], ownedSwords: ["sw_1"], ownedGears: ["gr_none"],
         equipped: { outfit: "farmer_1", sword: "sw_1", gear: "gr_none" },
         bestRaceStage: 1, bestRocketStage: 1, botDamageTotal: 0, bjProfit: 0,
@@ -404,7 +441,7 @@
         const prev = readAccountLocalData(key) || { friends: { friends: {}, requests: {}, outgoing: {} }, chats: {}, notifications: defaultNotifications() };
         writeAccountLocalData(key, { accountKey: key, name: profile.name, profile: ex.profile, friends: prev.friends, chats: prev.chats, notifications: prev.notifications, updatedAt: Date.now() });
         const list = JSON.parse(localStorage.getItem(LEADERBOARD_KEY) || "{}");
-        list[key] = { accountKey: key, name: profile.name, coins: profile.coins, botDamageTotal: profile.botDamageTotal, skin: profile.equipped.outfit, updatedAt: Date.now() };
+        list[key] = { accountKey: key, name: profile.name, coins: profile.coins, botDamageTotal: profile.botDamageTotal, skin: profile.equipped.outfit, banned: !!profile.banned, updatedAt: Date.now() };
         localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(list));
       } catch (e) {}
       updateHUDCoins(); syncFirebase();
@@ -413,7 +450,7 @@
       if (!FIREBASE_DB_URL || !currentAccKey) return;
       try {
         const base = FIREBASE_DB_URL.replace(/\/$/, ""), key = normalizeUsername(currentAccKey), passHash = getLocalAccounts()[key]?.passHash || "", b = readAccountLocalData(key) || {};
-        await fetch(`${base}/dongaming/players/${encodeURIComponent(key)}.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accountKey: key, name: profile.name, coins: profile.coins, skin: profile.equipped.outfit, sword: profile.equipped.sword, gear: profile.equipped.gear, ownedOutfits: profile.ownedOutfits, ownedSwords: profile.ownedSwords, ownedGears: profile.ownedGears, botDamageTotal: profile.botDamageTotal, bestRaceStage: profile.bestRaceStage, bestRocketStage: profile.bestRocketStage, bjProfit: profile.bjProfit, history: profile.history.slice(0, 30), friends: b.friends || { friends: {}, requests: {}, outgoing: {} }, ...(passHash ? { passHash } : {}), updatedAt: Date.now() }) });
+        await fetch(`${base}/dongaming/players/${encodeURIComponent(key)}.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ accountKey: key, name: profile.name, coins: profile.coins, banned: !!profile.banned, skin: profile.equipped.outfit, sword: profile.equipped.sword, gear: profile.equipped.gear, ownedOutfits: profile.ownedOutfits, ownedSwords: profile.ownedSwords, ownedGears: profile.ownedGears, botDamageTotal: profile.botDamageTotal, bestRaceStage: profile.bestRaceStage, bestRocketStage: profile.bestRocketStage, bjProfit: profile.bjProfit, history: profile.history.slice(0, 30), friends: b.friends || { friends: {}, requests: {}, outgoing: {} }, ...(passHash ? { passHash } : {}), updatedAt: Date.now() }) });
       } catch (e) {}
     }
     function addHistory(modeName, title, delta) { profile.history.unshift({ mode: modeName, title, delta, time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) }); if (profile.history.length > 50) profile.history.pop(); }
@@ -429,11 +466,16 @@
     function playBgmStep() { if (!profile.sound || !audioCtx || !bgmMasterGain) return; try { const now = audioCtx.currentTime; for (const freq of BGM_CHORDS[bgmStep % BGM_CHORDS.length]) { const osc = audioCtx.createOscillator(), g = audioCtx.createGain(); osc.type = "sine"; osc.frequency.value = freq; g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.28, now + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, now + 2.15); osc.connect(g); g.connect(bgmMasterGain); osc.start(now); osc.stop(now + 2.2); } const melOsc = audioCtx.createOscillator(), melGain = audioCtx.createGain(); melOsc.type = "triangle"; melOsc.frequency.value = BGM_MELODY[bgmStep % BGM_MELODY.length]; melGain.gain.setValueAtTime(0.0001, now + 0.25); melGain.gain.exponentialRampToValueAtTime(0.22, now + 0.45); melGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.55); melOsc.connect(melGain); melGain.connect(bgmMasterGain); melOsc.start(now + 0.25); melOsc.stop(now + 1.6); bgmStep++; } catch (e) {} }
     function startBGM() { if (!profile.sound || bgmTimer) return; try { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === "suspended") audioCtx.resume(); const targetGain = Math.max(0.0001, bgmVolToGain(profile.bgmVolume)); if (!bgmMasterGain) { const filter = audioCtx.createBiquadFilter(); filter.type = "lowpass"; filter.frequency.value = 950; bgmMasterGain = audioCtx.createGain(); bgmMasterGain.gain.value = targetGain; bgmMasterGain.connect(filter); filter.connect(audioCtx.destination); } else bgmMasterGain.gain.setTargetAtTime(targetGain, audioCtx.currentTime, 0.12); playBgmStep(); bgmTimer = setInterval(playBgmStep, 2200); } catch (e) {} }
     function toggleBGM(enabled) { if (enabled) startBGM(); else stopBGM(); }
-    function stageReward(modeName, stage) { const t = Math.max(0, Math.min(1, (stage - 1) / 29)); const base = Math.round((10 + t * 190) / 5) * 5; return modeName === "rocket" ? Math.min(200, base + 5) : base; }
+    function stageReward(modeName, stage) {
+      const t = Math.max(0, Math.min(1, (stage - 1) / 29));
+      const base = Math.round((10 + t * 190) / 5) * 5;
+      const raw = modeName === "rocket" ? Math.min(200, base + 5) : base;
+      return Math.round(raw * (Number(adminCfg.rewardMult) || 1));
+    }
 
     // AUTH GATE
     function showAuthGate(tab = "login") { gateTab = tab; document.getElementById("authGate").classList.remove("hidden"); canvas.classList.add("canvas-blur"); setGateTab(tab); const note = document.getElementById("gateSyncNote"); if (note) note.textContent = FIREBASE_DB_URL ? "Đang đồng bộ online qua Firebase" : "Lưu cục bộ trên trình duyệt hiện tại"; }
-    function hideAuthGate() { document.getElementById("authGate").classList.add("hidden"); if (!modalType && document.getElementById("friendsModal").classList.contains("hidden")) canvas.classList.remove("canvas-blur"); }
+    function hideAuthGate() { document.getElementById("authGate").classList.add("hidden"); if (!modalType && document.getElementById("friendsModal").classList.contains("hidden") && document.getElementById("adminModal").classList.contains("hidden")) canvas.classList.remove("canvas-blur"); }
     function setGateTab(tab) { gateTab = tab; const isLogin = tab === "login"; document.getElementById("gateTabLogin").className = `py-2 rounded-xl text-xs font-extrabold ${isLogin ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300 border border-slate-700"}`; document.getElementById("gateTabRegister").className = `py-2 rounded-xl text-xs font-extrabold ${!isLogin ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300 border border-slate-700"}`; document.getElementById("gateSubmitBtn").textContent = isLogin ? "Đăng nhập ngay" : "Tạo tài khoản (+500 DC)"; document.getElementById("gateMsg").classList.add("hidden"); }
     function showGateMsg(text, ok = false) { const msg = document.getElementById("gateMsg"); msg.textContent = text; msg.className = `rounded-xl px-3 py-2 text-xs font-bold ${ok ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/40" : "bg-rose-500/20 text-rose-300 border border-rose-400/40"}`; }
     async function submitGateAuth() {
@@ -453,7 +495,7 @@
             const remote = await (await fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/players/${encodeURIComponent(accKey)}.json`)).json();
             if (remote && remote.name) {
               if (remote.passHash && remote.passHash !== pHash) { showGateMsg("Sai mật khẩu!"); return; }
-              profile = { ...defaultProfile(), name: remote.name, coins: Number(remote.coins || 500), ownedOutfits: remote.ownedOutfits || ["farmer_1"], ownedSwords: remote.ownedSwords || ["sw_1"], ownedGears: remote.ownedGears || ["gr_none"], equipped: { outfit: remote.skin || "farmer_1", sword: remote.sword || "sw_1", gear: remote.gear || "gr_none" }, bestRaceStage: remote.bestRaceStage || 1, bestRocketStage: remote.bestRocketStage || 1, botDamageTotal: remote.botDamageTotal || 0, bjProfit: remote.bjProfit || 0, history: Array.isArray(remote.history) ? remote.history : [] };
+              profile = { ...defaultProfile(), name: remote.name, coins: Number(remote.coins || 500), banned: !!remote.banned, ownedOutfits: remote.ownedOutfits || ["farmer_1"], ownedSwords: remote.ownedSwords || ["sw_1"], ownedGears: remote.ownedGears || ["gr_none"], equipped: { outfit: remote.skin || "farmer_1", sword: remote.sword || "sw_1", gear: remote.gear || "gr_none" }, bestRaceStage: remote.bestRaceStage || 1, bestRocketStage: remote.bestRocketStage || 1, botDamageTotal: remote.botDamageTotal || 0, bjProfit: remote.bjProfit || 0, history: Array.isArray(remote.history) ? remote.history : [] };
               currentAccKey = accKey; accs[accKey] = { name: remote.name, passHash: remote.passHash || pHash, profile: { ...profile, equipped: { ...profile.equipped } }, updatedAt: Date.now() }; saveLocalAccounts(accs);
               const existingBundle = readAccountLocalData(accKey) || { chats: {}, notifications: defaultNotifications() };
               writeAccountLocalData(accKey, { accountKey: accKey, name: remote.name, profile: accs[accKey].profile, friends: remote.friends || existingBundle.friends || { friends: {}, requests: {}, outgoing: {} }, chats: existingBundle.chats || {}, notifications: existingBundle.notifications || defaultNotifications(), updatedAt: Date.now() });
@@ -468,17 +510,14 @@
         localStorage.setItem(SESSION_KEY, accKey); updateHUDCoins(); hideAuthGate(); beep(680, 0.1, "triangle"); toast(`Đăng nhập: ${profile.name}`);
       }
     }
-    function logoutAccount() { localStorage.removeItem(SESSION_KEY); currentAccKey = null; frChatPeer = null; profile = defaultProfile(); updateHUDCoins(); closeModal(); closeFriendsModal(); goLobby(); showAuthGate("login"); toast("Đã đăng xuất!"); }
+    function logoutAccount() { localStorage.removeItem(SESSION_KEY); currentAccKey = null; frChatPeer = null; profile = defaultProfile(); updateHUDCoins(); closeModal(); closeFriendsModal(); closeAdminModal(); goLobby(); showAuthGate("login"); toast("Đã đăng xuất!"); }
 
     // CANVAS & SHARED FX
     const canvas = document.getElementById("gameCanvas"), ctx = canvas.getContext("2d");
     let W = 0, H = 0;
     const STARS = Array.from({ length: 70 }, (_, i) => ({
-      x: (i * 97) % 1000 / 1000,
-      y: (i * 193) % 1000 / 1000,
-      r: 0.8 + (i % 3) * 0.8,
-      layer: (i % 3) + 1,
-      phase: i * 0.7
+      x: (i * 97) % 1000 / 1000, y: (i * 193) % 1000 / 1000,
+      r: 0.8 + (i % 3) * 0.8, layer: (i % 3) + 1, phase: i * 0.7
     }));
     function resizeCanvas() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -490,18 +529,11 @@
 
     function drawSpaceBackdrop(t, modeTint = "rocket", rage = false) {
       const grad = ctx.createRadialGradient(W * 0.5, H * 0.34, 24, W * 0.5, H * 0.5, Math.max(W, H) * 0.78);
-      if (rage) {
-        grad.addColorStop(0, "#7f1d1d"); grad.addColorStop(0.5, "#1f0912"); grad.addColorStop(1, "#05070f");
-      } else if (modeTint === "part3") {
-        grad.addColorStop(0, "#4c1d95"); grad.addColorStop(0.52, "#17112e"); grad.addColorStop(1, "#060813");
-      } else if (modeTint === "part2") {
-        grad.addColorStop(0, "#0e7490"); grad.addColorStop(0.52, "#0b1e36"); grad.addColorStop(1, "#050b14");
-      } else {
-        grad.addColorStop(0, "#1d4ed8"); grad.addColorStop(0.55, "#0f172a"); grad.addColorStop(1, "#060b14");
-      }
+      if (rage) { grad.addColorStop(0, "#7f1d1d"); grad.addColorStop(0.5, "#1f0912"); grad.addColorStop(1, "#05070f"); }
+      else if (modeTint === "part3") { grad.addColorStop(0, "#4c1d95"); grad.addColorStop(0.52, "#17112e"); grad.addColorStop(1, "#060813"); }
+      else if (modeTint === "part2") { grad.addColorStop(0, "#0e7490"); grad.addColorStop(0.52, "#0b1e36"); grad.addColorStop(1, "#050b14"); }
+      else { grad.addColorStop(0, "#1d4ed8"); grad.addColorStop(0.55, "#0f172a"); grad.addColorStop(1, "#060b14"); }
       ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
-
-      // Hành tinh có vành đai ở góc trên
       const px = W * 0.82, py = H * 0.16;
       ctx.save(); ctx.translate(px, py); ctx.rotate(-0.32);
       const pg = ctx.createRadialGradient(-8, -8, 4, 0, 0, 26);
@@ -510,13 +542,9 @@
       ctx.strokeStyle = rage ? "rgba(254,205,211,0.45)" : "rgba(186,230,253,0.4)";
       ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(0, 0, 40, 9, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
-
-      // Sao đa tầng
       const starCount = profile.quality === "low" ? 28 : profile.quality === "medium" ? 48 : STARS.length;
       for (let i = 0; i < starCount; i++) {
-        const s = STARS[i];
-        const y = ((s.y * H) + t * s.layer * (rage ? 38 : 18)) % H;
-        const x = s.x * W;
+        const s = STARS[i], y = ((s.y * H) + t * s.layer * (rage ? 38 : 18)) % H, x = s.x * W;
         const alpha = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 3 + s.phase));
         ctx.fillStyle = `rgba(224,242,254,${alpha.toFixed(2)})`;
         ctx.beginPath(); ctx.arc(x, y, s.r, 0, Math.PI * 2); ctx.fill();
@@ -591,20 +619,34 @@
 
     function goLobby() { mode = "lobby"; race = null; rocket = null; document.getElementById("lobbyUI").classList.remove("hidden"); document.getElementById("raceHUD").classList.add("hidden"); document.getElementById("rocketHUD").classList.add("hidden"); updateHUDCoins(); }
     let selectMode = "race", selectPart = 1;
-    function openStageSelect(m) { selectMode = m; const unlocked = m === "race" ? profile.bestRaceStage : profile.bestRocketStage; selectPart = Math.min(3, Math.max(1, Math.ceil(unlocked / 10))); modalType = "stages"; document.getElementById("modalBackdrop").classList.remove("hidden"); canvas.classList.add("canvas-blur"); renderStageModal(); }
+    function openStageSelect(m) {
+      if (profile.banned) { toast("Tài khoản đã bị khóa bởi Admin!"); return; }
+      if (adminCfg.maintenance) { toast(`🛠️ ${adminCfg.maintenanceMsg || "Hệ thống đang bảo trì."}`); return; }
+      selectMode = m; const unlocked = m === "race" ? profile.bestRaceStage : profile.bestRocketStage; selectPart = Math.min(3, Math.max(1, Math.ceil(unlocked / 10))); modalType = "stages"; document.getElementById("modalBackdrop").classList.remove("hidden"); canvas.classList.add("canvas-blur"); renderStageModal();
+    }
     function renderStageModal() {
       const sheet = document.getElementById("modalSheet"), unlocked = selectMode === "race" ? profile.bestRaceStage : profile.bestRocketStage, start = (selectPart - 1) * 10 + 1;
       const btns = Array.from({ length: 10 }, (_, i) => { const st = start + i, ok = st <= unlocked, rew = stageReward(selectMode, st); return `<button ${ok ? `onclick="launchStage('${selectMode}',${st})"` : "disabled"} class="rounded-2xl py-2.5 px-1 flex flex-col items-center justify-center border text-xs font-black transition ${ok ? "bg-slate-800 border-sky-400/50 text-white active:scale-95" : "bg-slate-900/60 border-slate-800 text-slate-500 opacity-60"}"><span>${selectPart}-${i + 1}</span><span class="text-[9px] font-bold text-amber-300 mt-0.5">${ok ? `+${rew} DC` : "🔒"}</span></button>`; }).join("");
       sheet.innerHTML = `<div class="p-4 pb-2 flex items-center justify-between"><h2 class="text-base font-black text-white">${selectMode === "race" ? "🏎️ Đua Xe Chibi (30 Màn)" : "⚔️ Rocket Kiếm Chém (30 Màn)"}</h2><button onclick="closeModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-bold">Đóng</button></div><div class="px-4 grid grid-cols-3 gap-2 pb-3">${[1, 2, 3].map(p => `<button onclick="selectPart=${p};renderStageModal()" class="py-2 rounded-xl text-xs font-extrabold ${selectPart === p ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300 border border-slate-700"}">Phần ${p}</button>`).join("")}</div><div class="px-4 pb-6 grid grid-cols-5 gap-2">${btns}</div>`;
     }
-    function launchStage(m, st) { closeModal(); resizeCanvas(); document.getElementById("lobbyUI").classList.add("hidden"); if (m === "race") startRace(st); else startRocket(st); }
+    function launchStage(m, st) {
+      if (profile.banned) { toast("Tài khoản đã bị khóa bởi Admin!"); return; }
+      if (adminCfg.maintenance) { toast(`🛠️ ${adminCfg.maintenanceMsg || "Hệ thống đang bảo trì."}`); return; }
+      closeModal(); resizeCanvas(); document.getElementById("lobbyUI").classList.add("hidden"); if (m === "race") startRace(st); else startRocket(st);
+    }
 
     // RACE ULTRA
     let race = null;
-    function startRace(stage) { mode = "race"; const part = Math.ceil(stage / 10), targetDist = 1100 + stage * 130; race = { stage, part, targetDist, dist: 0, lane: 1, laneX: 1, speed: 390 + stage * 16, nitro: 0, nitroCd: 0, spawnTimer: 0.7, obstacles: [], ended: false, hp: 3 }; document.getElementById("raceHUD").classList.remove("hidden"); setDomText(document.getElementById("raceStagePill"), `Đua ${part}-${((stage - 1) % 10) + 1}`); setDomText(document.getElementById("raceBannerText"), `Đua ${part}-${((stage - 1) % 10) + 1} — Đích ${targetDist}m`); updateHUDCoins(); }
+    function startRace(stage) {
+      const pr = getBotPreset();
+      mode = "race"; const part = Math.ceil(stage / 10), targetDist = 1100 + stage * 130;
+      race = { stage, part, targetDist, dist: 0, lane: 1, laneX: 1, speed: (390 + stage * 16) * pr.spd, nitro: 0, nitroCd: 0, spawnTimer: 0.7, obstacles: [], ended: false, hp: 3 };
+      document.getElementById("raceHUD").classList.remove("hidden"); setDomText(document.getElementById("raceStagePill"), `Đua ${part}-${((stage - 1) % 10) + 1}`); setDomText(document.getElementById("raceBannerText"), `Đua ${part}-${((stage - 1) % 10) + 1} — Đích ${targetDist}m`); updateHUDCoins();
+    }
     function raceSteer(dir) { if (race && !race.ended) race.lane = Math.max(0, Math.min(2, race.lane + dir)); }
     function activateNitro() { if (race && !race.ended && race.nitroCd <= 0) { race.nitro = 2.0; race.nitroCd = 6.5; beep(880, 0.14, "sawtooth", 0.05); } }
     function updateAndRenderRace(dt, t) {
+      const pr = getBotPreset();
       const roadW = Math.min(W * 0.86, 360), roadX = (W - roadW) * 0.5, laneW = roadW / 3;
       drawSpaceBackdrop(t, `part${race.part}`, race.nitro > 0);
       ctx.fillStyle = "rgba(15, 23, 42, 0.88)"; ctx.fillRect(roadX, 0, roadW, H);
@@ -617,7 +659,7 @@
       if (!race.ended) {
         if (race.nitro > 0) race.nitro -= dt; if (race.nitroCd > 0) race.nitroCd -= dt;
         const curSpeed = race.speed * (race.nitro > 0 ? 1.55 : 1); race.dist += curSpeed * dt * 0.42; race.laneX += (race.lane - race.laneX) * Math.min(1, dt * 14); race.spawnTimer -= dt;
-        if (race.spawnTimer <= 0) { race.spawnTimer = Math.max(0.42, 1.05 - race.stage * 0.018); const used = [], count = (race.part >= 2 && Math.random() < (race.part === 3 ? 0.62 : 0.42)) ? 2 : 1; while (used.length < count) { const ln = Math.floor(Math.random() * 3); if (!used.includes(ln)) { used.push(ln); race.obstacles.push({ lane: ln, y: -40, type: Math.random() < 0.35 ? "fire" : Math.random() < 0.5 ? "ice" : "cone" }); } } }
+        if (race.spawnTimer <= 0) { race.spawnTimer = Math.max(0.32, (1.05 - race.stage * 0.018) * pr.cd); const used = [], count = (race.part >= 2 && Math.random() < (race.part === 3 ? 0.62 : 0.42)) ? 2 : 1; while (used.length < count) { const ln = Math.floor(Math.random() * 3); if (!used.includes(ln)) { used.push(ln); race.obstacles.push({ lane: ln, y: -40, type: Math.random() < 0.35 ? "fire" : Math.random() < 0.5 ? "ice" : "cone" }); } } }
         const playerY = H - 180;
         for (let i = race.obstacles.length - 1; i >= 0; i--) { const ob = race.obstacles[i]; ob.y += curSpeed * dt; if (Math.abs(ob.y - playerY) < 34 && Math.abs(ob.lane - race.laneX) < 0.42) { race.obstacles.splice(i, 1); if (race.nitro <= 0) { race.hp--; beep(180, 0.14, "sawtooth", 0.08); toast(`Va chạm! Còn ${race.hp} mạng`); if (race.hp <= 0) { race.ended = true; addHistory("Đua Xe", `Thua màn ${race.stage}`, 0); saveProfile(); setTimeout(() => { toast("Thua rồi!"); goLobby(); }, 900); } } continue; } if (ob.y > H + 60) race.obstacles.splice(i, 1); }
         if (race.dist >= race.targetDist) { race.ended = true; const rew = stageReward("race", race.stage); profile.coins += rew; if (race.stage >= profile.bestRaceStage && race.stage < 30) profile.bestRaceStage = race.stage + 1; addHistory("Đua Xe", `Thắng màn ${race.stage}`, rew); saveProfile(); setTimeout(() => { toast(`Về đích! +${rew} DC`); goLobby(); }, 950); }
@@ -690,7 +732,8 @@
     function damagePlayer(amt) {
       if (!rocket || rocket.ended) return;
       if (rocket.shield > 0) { addDmgText(rocket.px, rocket.py - 34, "CHẶN!", "#22d3ee"); addWave(rocket.px, rocket.py, 68, "#22d3ee", 3.5); return; }
-      rocket.hp = Math.max(0, rocket.hp - amt); rocket.shake = Math.max(rocket.shake, 8); addDmgText(rocket.px, rocket.py - 30, `-${amt}`, "#fb7185");
+      const dmg = Math.max(1, Math.round(amt * getBotPreset().dmg));
+      rocket.hp = Math.max(0, rocket.hp - dmg); rocket.shake = Math.max(rocket.shake, 8); addDmgText(rocket.px, rocket.py - 30, `-${dmg}`, "#fb7185");
       if (rocket.hp <= 0) { rocket.ended = true; addHistory("Rocket", `Thua màn ${rocket.stage}`, 0); saveProfile(); setTimeout(() => { toast("Đã gục!"); goLobby(); }, 800); }
     }
     function applyAoEDamage(cx, cy, radius, dmg, color) {
@@ -759,6 +802,7 @@
     }
 
     function updateAndRenderRocket(dt, t) {
+      const pr = getBotPreset();
       const isEnraged = !!(rocket.boss && rocket.boss.hp / rocket.boss.maxHp <= 0.3);
       drawSpaceBackdrop(t, `part${rocket.part}`, isEnraged);
 
@@ -773,49 +817,49 @@
 
         if (!rocket.boss && rocket.mobKills < rocket.mobTarget) {
           rocket.spawnTimer -= dt;
-          if (rocket.spawnTimer <= 0 && rocket.mobs.length < 14) { rocket.spawnTimer = Math.max(0.45, 1.05 - rocket.stage * 0.015); rocket.mobs.push({ x: Math.random() * W, y: 80 + Math.random() * 70, r: 18, hp: 36 + rocket.stage * 8, shootCd: 1.5, hitFlash: 0 }); }
+          if (rocket.spawnTimer <= 0 && rocket.mobs.length < 14) { rocket.spawnTimer = Math.max(0.32, (1.05 - rocket.stage * 0.015) * pr.cd); rocket.mobs.push({ x: Math.random() * W, y: 80 + Math.random() * 70, r: 18, hp: Math.round((36 + rocket.stage * 8) * pr.hp), shootCd: 1.5 * pr.cd, hitFlash: 0 }); }
           setDomText(document.getElementById("rocketBanner"), `⚔️ Hạ quái nhỏ: ${rocket.mobKills}/${rocket.mobTarget}`);
         } else if (!rocket.boss && rocket.mobKills >= rocket.mobTarget && rocket.mobs.length === 0) {
-          const maxHp = 450 + rocket.stage * 110;
-          const sats = Array.from({ length: 6 }, (_, i) => ({ angle: (Math.PI * 2 * i) / 6, x: W * 0.5, y: H * 0.25, hp: 90 + rocket.stage * 15, flash: 0, shootCd: 1.6 + i * 0.25 }));
-          rocket.boss = { x: W * 0.5, y: H * 0.25, r: 48, hp: maxHp, maxHp, ultiTimer: 2.6, beamTimer: 5.2, beamActive: 0, beamAngle: Math.PI * 0.5, hitFlash: 0, satellites: sats, enragedToast: false };
+          const maxHp = Math.round((450 + rocket.stage * 110) * pr.hp);
+          const sats = Array.from({ length: 6 }, (_, i) => ({ angle: (Math.PI * 2 * i) / 6, x: W * 0.5, y: H * 0.25, hp: Math.round((90 + rocket.stage * 15) * pr.hp), flash: 0, shootCd: (1.6 + i * 0.25) * pr.cd }));
+          rocket.boss = { x: W * 0.5, y: H * 0.25, r: 48, hp: maxHp, maxHp, ultiTimer: 2.6 * pr.cd, beamTimer: 5.2 * pr.cd, beamActive: 0, beamAngle: Math.PI * 0.5, hitFlash: 0, satellites: sats, enragedToast: false };
           document.getElementById("bossBarWrap").classList.remove("hidden"); setDomText(document.getElementById("bossNameText"), `BOSS ${rocket.stage}`);
           setDomText(document.getElementById("rocketBanner"), `🔥 BOSS ${rocket.stage} XUẤT HIỆN — Phá vệ tinh & né tia quét!`);
           addWave(W * 0.5, H * 0.25, 200, "#e879f9", 6); addShards(W * 0.5, H * 0.25, "#c084fc", 16);
         }
 
         for (let i = rocket.mobs.length - 1; i >= 0; i--) {
-          const m = rocket.mobs[i], ang = Math.atan2(rocket.py - m.y, rocket.px - m.x); m.x += Math.cos(ang) * 65 * dt; m.y += Math.sin(ang) * 65 * dt;
+          const m = rocket.mobs[i], ang = Math.atan2(rocket.py - m.y, rocket.px - m.x); m.x += Math.cos(ang) * 65 * pr.spd * dt; m.y += Math.sin(ang) * 65 * pr.spd * dt;
           if (m.hitFlash > 0) m.hitFlash = Math.max(0, m.hitFlash - dt); if (Math.hypot(rocket.px - m.x, rocket.py - m.y) < m.r + 18) damagePlayer(8);
-          m.shootCd -= dt; if (m.shootCd <= 0 && rocket.shots.length < 35) { m.shootCd = 2.1; rocket.shots.push({ x: m.x, y: m.y, vx: Math.cos(ang) * 180, vy: Math.sin(ang) * 180, life: 3.5, color: "#fde047" }); }
+          m.shootCd -= dt; if (m.shootCd <= 0 && rocket.shots.length < 35) { m.shootCd = 2.1 * pr.cd; rocket.shots.push({ x: m.x, y: m.y, vx: Math.cos(ang) * 180 * pr.spd, vy: Math.sin(ang) * 180 * pr.spd, life: 3.5, color: "#fde047" }); }
         }
 
         if (rocket.boss) {
           const b = rocket.boss, ratio = Math.max(0, b.hp / b.maxHp), rage = ratio <= 0.3;
           if (rage && !b.enragedToast) { b.enragedToast = true; addWave(b.x, b.y, 220, "#ef4444", 6); toast("🔥 BOSS CUỒNG NỘ!"); }
-          b.x = Math.max(84, Math.min(W - 84, b.x + Math.sin(t * (rage ? 2.3 : 1.4)) * (rage ? 135 : 90) * dt));
+          b.x = Math.max(84, Math.min(W - 84, b.x + Math.sin(t * (rage ? 2.3 : 1.4)) * (rage ? 135 : 90) * pr.spd * dt));
           b.y = H * 0.25 + Math.cos(t * 1.1) * 14;
           if (b.hitFlash > 0) b.hitFlash = Math.max(0, b.hitFlash - dt);
 
           for (const sat of b.satellites) {
-            sat.angle += (rage ? 2.1 : 1.25) * dt;
+            sat.angle += (rage ? 2.1 : 1.25) * pr.spd * dt;
             sat.x = b.x + Math.cos(sat.angle) * (b.r + 36);
             sat.y = b.y + Math.sin(sat.angle) * (b.r + 36);
             if (sat.flash > 0) sat.flash = Math.max(0, sat.flash - dt);
             sat.shootCd -= dt;
             if (sat.shootCd <= 0 && rocket.shots.length < 45) {
-              sat.shootCd = rage ? 1.5 : 2.5;
+              sat.shootCd = (rage ? 1.5 : 2.5) * pr.cd;
               const a = Math.atan2(rocket.py - sat.y, rocket.px - sat.x);
-              rocket.shots.push({ x: sat.x, y: sat.y, vx: Math.cos(a) * 195, vy: Math.sin(a) * 195, life: 3.2, color: "#38bdf8" });
+              rocket.shots.push({ x: sat.x, y: sat.y, vx: Math.cos(a) * 195 * pr.spd, vy: Math.sin(a) * 195 * pr.spd, life: 3.2, color: "#38bdf8" });
             }
           }
 
           b.ultiTimer -= dt;
           if (b.ultiTimer <= 0) {
-            b.ultiTimer = rage ? 1.75 : 2.6;
+            b.ultiTimer = (rage ? 1.75 : 2.6) * pr.cd;
             addWave(b.x, b.y, 120, rage ? "#ef4444" : "#fb7185", 4);
             const count = rage ? 12 : 8;
-            for (let k = 0; k < count; k++) { const a = t + k * ((Math.PI * 2) / count); rocket.shots.push({ x: b.x, y: b.y, vx: Math.cos(a) * (rage ? 255 : 215), vy: Math.sin(a) * (rage ? 255 : 215), life: 3, color: rage ? "#ef4444" : "#fb7185" }); }
+            for (let k = 0; k < count; k++) { const a = t + k * ((Math.PI * 2) / count); rocket.shots.push({ x: b.x, y: b.y, vx: Math.cos(a) * (rage ? 255 : 215) * pr.spd, vy: Math.sin(a) * (rage ? 255 : 215) * pr.spd, life: 3, color: rage ? "#ef4444" : "#fb7185" }); }
           }
           if (rocket.stage >= 5) {
             b.beamTimer -= dt;
@@ -827,7 +871,7 @@
               ctx.beginPath(); ctx.arc(rocket.px, rocket.py, 26 + Math.sin(t * 24) * 5, 0, Math.PI * 2); ctx.stroke();
               ctx.restore();
             } else if (b.beamTimer <= 0) {
-              b.beamTimer = rage ? 3.8 : 5.2; b.beamActive = 0.5; beep(190, 0.25, "sawtooth", 0.06);
+              b.beamTimer = (rage ? 3.8 : 5.2) * pr.cd; b.beamActive = 0.5; beep(190, 0.25, "sawtooth", 0.06);
             }
             if (b.beamActive > 0) {
               b.beamActive -= dt;
@@ -861,20 +905,16 @@
       if (rocket.boss) {
         const b = rocket.boss, ratio = Math.max(0, b.hp / b.maxHp), rage = ratio <= 0.3;
         const coreColor = rage ? "#ef4444" : ratio > 0.66 ? "#38bdf8" : "#fb923c";
-
         for (const sat of b.satellites) {
           ctx.save(); ctx.translate(sat.x, sat.y); ctx.rotate(sat.angle);
           ctx.fillStyle = sat.flash > 0 ? "#ffffff" : "#38bdf8"; ctx.strokeStyle = "#e0f2fe"; ctx.lineWidth = 2;
           ctx.beginPath(); ctx.moveTo(0, -13); ctx.lineTo(13, 0); ctx.lineTo(0, 13); ctx.lineTo(-13, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
           ctx.restore();
         }
-
         ctx.save(); ctx.translate(b.x, b.y);
         const aura = ctx.createRadialGradient(0, 0, b.r * 0.35, 0, 0, b.r * (rage ? 2.2 : 1.85));
         aura.addColorStop(0, coreColor + "88"); aura.addColorStop(1, "rgba(0,0,0,0)");
         ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(0, 0, b.r * (rage ? 2.2 : 1.85), 0, Math.PI * 2); ctx.fill();
-
-        // Cánh giáp cơ giáp mở/khép
         const wingOpen = Math.sin(t * (rage ? 8 : 3.5)) * 0.16;
         for (const side of [-1, 1]) {
           ctx.save(); ctx.scale(side, 1); ctx.translate(b.r - 6, 0); ctx.rotate(0.2 + wingOpen);
@@ -882,32 +922,21 @@
           ctx.beginPath(); ctx.moveTo(0, -24); ctx.lineTo(36, -12); ctx.lineTo(26, 18); ctx.lineTo(0, 22); ctx.closePath();
           ctx.fill(); ctx.stroke(); ctx.restore();
         }
-
-        // Sừng / vương miện
         ctx.save(); ctx.rotate(-t * (rage ? 1.8 : 0.7)); ctx.fillStyle = coreColor;
         for (let k = 0; k < 4; k++) { ctx.rotate(Math.PI * 0.5); ctx.beginPath(); ctx.moveTo(-9, -b.r + 2); ctx.lineTo(0, -b.r - 22); ctx.lineTo(9, -b.r + 2); ctx.closePath(); ctx.fill(); }
         ctx.restore();
-
-        // Vòng năng lượng xoay
         ctx.save(); ctx.rotate(t * (rage ? 2.5 : 1.1)); ctx.strokeStyle = coreColor; ctx.lineWidth = rage ? 4.5 : 3; ctx.setLineDash([14, 8]); ctx.beginPath(); ctx.arc(0, 0, b.r + 14, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
-
         const bg = ctx.createRadialGradient(-10, -12, 6, 0, 0, b.r);
         bg.addColorStop(0, b.hitFlash > 0 ? "#ffffff" : rage ? "#dc2626" : "#a855f7");
         bg.addColorStop(1, b.hitFlash > 0 ? "#fef08a" : rage ? "#450a0a" : "#3b0764");
         ctx.fillStyle = bg; ctx.strokeStyle = rage ? "#fca5a5" : "#f5d0fe"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, b.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
         if (ratio < 0.7) {
           ctx.strokeStyle = "#fef08a"; ctx.lineWidth = 2.4;
-          for (let c = 0; c < (ratio < 0.35 ? 5 : 3); c++) {
-            const ang = c * 1.25 + 0.4;
-            ctx.beginPath(); ctx.moveTo(Math.cos(ang) * 14, Math.sin(ang) * 14); ctx.lineTo(Math.cos(ang + 0.2) * (b.r - 4), Math.sin(ang + 0.2) * (b.r - 4)); ctx.stroke();
-          }
+          for (let c = 0; c < (ratio < 0.35 ? 5 : 3); c++) { const ang = c * 1.25 + 0.4; ctx.beginPath(); ctx.moveTo(Math.cos(ang) * 14, Math.sin(ang) * 14); ctx.lineTo(Math.cos(ang + 0.2) * (b.r - 4), Math.sin(ang + 0.2) * (b.r - 4)); ctx.stroke(); }
         }
-
         const eyeAng = Math.atan2(rocket.py - b.y, rocket.px - b.x), ex = Math.cos(eyeAng) * 5, ey = Math.sin(eyeAng) * 4;
         ctx.fillStyle = "#fef08a"; ctx.beginPath(); ctx.ellipse(-14 + ex, -4 + ey, 7.5, 5.5, 0, 0, Math.PI * 2); ctx.ellipse(14 + ex, -4 + ey, 7.5, 5.5, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = "#e11d48"; ctx.beginPath(); ctx.arc(-14 + ex, -4 + ey, 3.2, 0, Math.PI * 2); ctx.arc(14 + ex, -4 + ey, 3.2, 0, Math.PI * 2); ctx.fill();
-
         ctx.fillStyle = coreColor; ctx.beginPath(); ctx.arc(0, 14, 12 + Math.sin(t * 12) * 3, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
@@ -939,9 +968,9 @@
     }
 
     // MODALS
-    let shopTab = "outfits", shopPreview = { outfit: null, sword: null, gear: null }, bj = { active: false, bet: 100, deck: [], player: [], dealer: [], msg: "Nhập cược từ 100 đến 1000 DC" }, lbTab = "coins";
+    let shopTab = "outfits", shopPreview = { outfit: null, sword: null, gear: null }, bj = { active: false, bet: 100, deck: [], player: [], dealer: [], msg: "Nhập cược hợp lệ" }, lbTab = "coins";
     function openModal(type) { if (!document.getElementById("friendsModal").classList.contains("hidden")) closeFriendsModal(); modalType = type; document.getElementById("modalBackdrop").classList.remove("hidden"); canvas.classList.add("canvas-blur"); if (type === "shop") { shopPreview = { outfit: null, sword: null, gear: null }; renderShopModal(); } else if (type === "blackjack") renderBlackjackModal(); else if (type === "notifications") renderNotificationsModal(); else if (type === "leaderboard") renderLeaderboardModal(); else if (type === "history") renderHistoryModal(); else if (type === "settings") renderSettingsModal(); else if (type === "account") renderAccountModal(); }
-    function closeModal() { modalType = null; document.getElementById("modalBackdrop").classList.add("hidden"); if (document.getElementById("authGate").classList.contains("hidden") && document.getElementById("friendsModal").classList.contains("hidden")) canvas.classList.remove("canvas-blur"); }
+    function closeModal() { modalType = null; document.getElementById("modalBackdrop").classList.add("hidden"); if (document.getElementById("authGate").classList.contains("hidden") && document.getElementById("friendsModal").classList.contains("hidden") && document.getElementById("adminModal").classList.contains("hidden")) canvas.classList.remove("canvas-blur"); }
     function previewShopItem(tab, id) { if (tab === "outfits") shopPreview.outfit = id; else if (tab === "swords") shopPreview.sword = id; else shopPreview.gear = id; beep(540, 0.04, "sine", 0.04); renderShopModal(); }
     function resetShopPreview() { shopPreview = { outfit: null, sword: null, gear: null }; renderShopModal(); }
     function renderShopModal() {
@@ -956,16 +985,51 @@
     function bjValue(hand) { let sum = 0, aces = 0; for (const c of hand) { if (c.r === "A") { sum += 11; aces++; } else if (["J", "Q", "K"].includes(c.r)) sum += 10; else sum += Number(c.r); } while (sum > 21 && aces > 0) { sum -= 10; aces--; } return sum; }
     function newDeck() { const d = []; for (const s of ["♠", "♥", "♦", "♣"]) for (const r of ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"]) d.push({ s, r }); for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; } return d; }
     function renderCards(hand, hideSecond = false) { return hand.map((c, idx) => hideSecond && idx === 1 ? `<div class="card-back w-12 h-16 rounded-xl"></div>` : `<div class="card-face w-12 h-16 rounded-xl flex flex-col items-center justify-center font-black ${c.s === "♥" || c.s === "♦" ? "text-rose-600" : "text-slate-900"}"><span class="text-sm leading-none">${c.r}</span><span class="text-base leading-none">${c.s}</span></div>`).join(""); }
-    function renderBlackjackModal() { const sheet = document.getElementById("modalSheet"), pv = bj.player.length ? bjValue(bj.player) : 0, dv = bj.dealer.length ? (bj.active ? "?" : bjValue(bj.dealer)) : 0; sheet.innerHTML = `<div class="p-4 pb-2 flex items-center justify-between"><h2 class="text-lg font-black text-white">🃏 Xì Dách DC</h2><button onclick="closeModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-bold">Đóng</button></div><div class="px-4 pb-5 flex flex-col gap-3"><div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-3 text-center"><div class="text-xs font-bold text-slate-300 mb-2">Nhà Cái • ${dv}</div><div class="flex justify-center gap-2 min-h-[64px]">${renderCards(bj.dealer, bj.active)}</div></div><div class="text-center text-xs font-extrabold text-amber-300">${bj.msg}</div><div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-3 text-center"><div class="text-xs font-bold text-sky-300 mb-2">${escapeHtml(profile.name)} • ${pv}</div><div class="flex justify-center gap-2 min-h-[64px]">${renderCards(bj.player, false)}</div></div>${bj.active ? `<div class="grid grid-cols-2 gap-2.5"><button onclick="bjHit()" class="btn-blue py-3 rounded-2xl text-sm font-black text-white">RÚT</button><button onclick="bjStand()" class="btn-orange py-3 rounded-2xl text-sm font-black text-white">DỪNG</button></div>` : `<div class="flex flex-col gap-2"><div class="flex items-center gap-2"><input id="bjBetInp" type="number" min="100" max="1000" step="10" value="${bj.bet}" class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm font-black text-white" /><button onclick="bjStart()" class="btn-orange px-5 py-2.5 rounded-xl text-sm font-black text-white">CHIA BÀI</button></div><div class="grid grid-cols-4 gap-1.5">${[100, 250, 500, 1000].map(v => `<button onclick="bj.bet=${v};const el=document.getElementById('bjBetInp');if(el)el.value=${v}" class="py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-extrabold text-amber-300">${v} DC</button>`).join("")}</div></div>`}</div>`; }
-    function bjStart() { const bet = Math.round(Number(document.getElementById("bjBetInp")?.value ?? bj.bet)); if (!Number.isFinite(bet) || bet < 100 || bet > 1000 || profile.coins < bet) { bj.msg = "Cược không hợp lệ hoặc thiếu DC!"; renderBlackjackModal(); return; } bj.bet = bet; bj.deck = newDeck(); profile.coins -= bet; bj.player = [bj.deck.pop(), bj.deck.pop()]; bj.dealer = [bj.deck.pop(), bj.deck.pop()]; bj.active = true; bj.msg = `Cược ${bet} DC • Chọn RÚT / DỪNG`; updateHUDCoins(); renderBlackjackModal(); }
+    function renderBlackjackModal() {
+      const bjCfg = getBjConfig();
+      const sheet = document.getElementById("modalSheet"), pv = bj.player.length ? bjValue(bj.player) : 0, dv = bj.dealer.length ? (bj.active ? "?" : bjValue(bj.dealer)) : 0;
+      const presets = [bjCfg.minBet, Math.round((bjCfg.minBet + bjCfg.maxBet) * 0.25), Math.round(bjCfg.maxBet * 0.5), bjCfg.maxBet].filter((v, i, a) => a.indexOf(v) === i);
+      sheet.innerHTML = `<div class="p-4 pb-2 flex items-center justify-between"><div><h2 class="text-lg font-black text-white">🃏 Xì Dách DC</h2><p class="text-[10px] text-amber-300 font-bold">Ăn x${bjCfg.payoutRate} • Cược ${bjCfg.minBet}–${bjCfg.maxBet} DC</p></div><button onclick="closeModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-bold">Đóng</button></div><div class="px-4 pb-5 flex flex-col gap-3"><div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-3 text-center"><div class="text-xs font-bold text-slate-300 mb-2">Nhà Cái • ${dv}</div><div class="flex justify-center gap-2 min-h-[64px]">${renderCards(bj.dealer, bj.active)}</div></div><div class="text-center text-xs font-extrabold text-amber-300">${bj.msg}</div><div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-3 text-center"><div class="text-xs font-bold text-sky-300 mb-2">${escapeHtml(profile.name)} • ${pv}</div><div class="flex justify-center gap-2 min-h-[64px]">${renderCards(bj.player, false)}</div></div>${bj.active ? `<div class="grid grid-cols-2 gap-2.5"><button onclick="bjHit()" class="btn-blue py-3 rounded-2xl text-sm font-black text-white">RÚT</button><button onclick="bjStand()" class="btn-orange py-3 rounded-2xl text-sm font-black text-white">DỪNG</button></div>` : `<div class="flex flex-col gap-2"><div class="flex items-center gap-2"><input id="bjBetInp" type="number" min="${bjCfg.minBet}" max="${bjCfg.maxBet}" step="10" value="${bj.bet}" class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm font-black text-white" /><button onclick="bjStart()" class="btn-orange px-5 py-2.5 rounded-xl text-sm font-black text-white">CHIA BÀI</button></div><div class="grid grid-cols-4 gap-1.5">${presets.map(v => `<button onclick="bj.bet=${v};const el=document.getElementById('bjBetInp');if(el)el.value=${v}" class="py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-[11px] font-extrabold text-amber-300">${v} DC</button>`).join("")}</div></div>`}</div>`;
+    }
+    function bjStart() {
+      const bjCfg = getBjConfig();
+      const bet = Math.round(Number(document.getElementById("bjBetInp")?.value ?? bj.bet));
+      if (!Number.isFinite(bet) || bet < bjCfg.minBet || bet > bjCfg.maxBet || profile.coins < bet) { bj.msg = `Cược ${bjCfg.minBet}–${bjCfg.maxBet} DC hoặc thiếu số dư!`; renderBlackjackModal(); return; }
+      bj.bet = bet; bj.deck = newDeck(); profile.coins -= bet; bj.player = [bj.deck.pop(), bj.deck.pop()]; bj.dealer = [bj.deck.pop(), bj.deck.pop()]; bj.active = true; bj.msg = `Cược ${bet} DC • Chọn RÚT / DỪNG`; updateHUDCoins(); renderBlackjackModal();
+    }
     function bjHit() { if (!bj.active) return; bj.player.push(bj.deck.pop()); if (bjValue(bj.player) > 21) { bj.active = false; profile.bjProfit -= bj.bet; addHistory("Xì Dách", "Quắc", -bj.bet); saveProfile(); bj.msg = `Quắc! -${bj.bet} DC`; } renderBlackjackModal(); }
-    function bjStand() { if (!bj.active) return; bj.active = false; while (bjValue(bj.dealer) < 17) bj.dealer.push(bj.deck.pop()); const pv = bjValue(bj.player), dv = bjValue(bj.dealer); if (dv > 21 || pv > dv) { const profit = Math.floor(bj.bet * 0.9), payout = bj.bet + profit; profile.coins += payout; profile.bjProfit += profit; addHistory("Xì Dách", `Thắng ${pv} vs ${dv}`, profit); bj.msg = `Thắng! Nhận ${payout} DC`; } else if (pv < dv) { profile.bjProfit -= bj.bet; addHistory("Xì Dách", `Thua ${pv} vs ${dv}`, -bj.bet); bj.msg = `Thua! -${bj.bet} DC`; } else { profile.coins += bj.bet; addHistory("Xì Dách", `Hòa ${pv} vs ${dv}`, 0); bj.msg = `Hòa! Hoàn ${bj.bet} DC`; } saveProfile(); renderBlackjackModal(); }
+    function bjStand() {
+      if (!bj.active) return; bj.active = false;
+      const bjCfg = getBjConfig();
+      while (bjValue(bj.dealer) < 17) bj.dealer.push(bj.deck.pop());
+      let pv = bjValue(bj.player), dv = bjValue(bj.dealer);
+      if (dv <= 21 && pv === dv && Math.random() < (bjCfg.dealerEdge - 0.5) * 0.4) dv = Math.min(21, dv + 1);
+      if (dv > 21 || pv > dv) { const profit = Math.floor(bj.bet * bjCfg.payoutRate), payout = bj.bet + profit; profile.coins += payout; profile.bjProfit += profit; addHistory("Xì Dách", `Thắng ${pv} vs ${dv}`, profit); bj.msg = `Thắng! Nhận ${payout} DC`; }
+      else if (pv < dv) { profile.bjProfit -= bj.bet; addHistory("Xì Dách", `Thua ${pv} vs ${dv}`, -bj.bet); bj.msg = `Thua! -${bj.bet} DC`; }
+      else { profile.coins += bj.bet; addHistory("Xì Dách", `Hòa ${pv} vs ${dv}`, 0); bj.msg = `Hòa! Hoàn ${bj.bet} DC`; }
+      saveProfile(); renderBlackjackModal();
+    }
 
     async function renderLeaderboardModal() { const sheet = document.getElementById("modalSheet"); let entries = []; try { entries = Object.values(JSON.parse(localStorage.getItem(LEADERBOARD_KEY) || "{}")); } catch (e) {} if (FIREBASE_DB_URL) { try { const d = await (await fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/players.json`)).json(); if (d && typeof d === "object") entries = Object.values(d); } catch (e) {} } entries.sort((a, b) => lbTab === "coins" ? (b.coins || 0) - (a.coins || 0) : (b.botDamageTotal || 0) - (a.botDamageTotal || 0)); sheet.innerHTML = `<div class="p-4 pb-2 flex items-center justify-between"><h2 class="text-lg font-black text-white">🏆 Bảng Xếp Hạng</h2><button onclick="closeModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-bold">Đóng</button></div><div class="px-4 grid grid-cols-2 gap-2 pb-3"><button onclick="lbTab='coins';renderLeaderboardModal()" class="py-2 rounded-xl text-xs font-extrabold ${lbTab === "coins" ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300"}">Số tiền DC</button><button onclick="lbTab='dmg';renderLeaderboardModal()" class="py-2 rounded-xl text-xs font-extrabold ${lbTab === "dmg" ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300"}">Tổng dame hạ Bot</button></div><div class="px-4 pb-5 overflow-y-auto max-h-[50vh] flex flex-col gap-2">${entries.slice(0, 30).map((e, i) => `<div class="rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2.5 flex items-center justify-between"><span class="text-xs font-extrabold text-white">#${i + 1} ${escapeHtml(e.name)}</span><span class="text-xs font-black text-amber-300">${lbTab === "coins" ? fmtDC(e.coins || 0) : fmtNum(e.botDamageTotal || 0)}</span></div>`).join("")}</div>`; }
     function renderHistoryModal() { const sheet = document.getElementById("modalSheet"); sheet.innerHTML = `<div class="p-4 pb-2 flex items-center justify-between"><h2 class="text-lg font-black text-white">📜 Lịch Sử</h2><button onclick="closeModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-bold">Đóng</button></div><div class="px-4 pb-5 overflow-y-auto max-h-[55vh] flex flex-col gap-2">${profile.history.map(h => `<div class="rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2 flex items-center justify-between"><div><div class="text-xs font-extrabold text-white">${escapeHtml(h.mode)} • ${escapeHtml(h.title)}</div><div class="text-[10px] text-slate-400">${escapeHtml(h.time)}</div></div><span class="text-xs font-black text-amber-300">${h.delta > 0 ? "+" : ""}${fmtDC(h.delta)}</span></div>`).join("") || `<div class="text-center text-xs text-slate-400 py-8">Chưa có lịch sử đấu.</div>`}</div>`; }
-    function renderSettingsModal() { const sheet = document.getElementById("modalSheet"), vol = Math.max(0, Math.min(100, Math.round(Number(profile.bgmVolume ?? 35)))); sheet.innerHTML = `<div class="p-4 pb-2 flex items-center justify-between"><h2 class="text-lg font-black text-white">⚙️ Cài Đặt</h2><button onclick="closeModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-bold">Đóng</button></div><div class="px-4 pb-6 flex flex-col gap-4"><div><label class="text-xs font-bold text-slate-300 block mb-1.5">Tên nhân vật</label><div class="flex gap-2"><input id="setNameInp" type="text" value="${escapeHtml(profile.name)}" maxlength="20" class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm font-bold text-white" /><button onclick="saveDisplayName()" class="btn-blue px-4 rounded-xl text-xs font-black text-white">Lưu</button></div></div><div><label class="text-xs font-bold text-slate-300 block mb-1.5">Chất lượng đồ họa</label><div class="grid grid-cols-3 gap-2">${[["low","Thấp"],["medium","Trung bình"],["high","Cao"]].map(([k,lbl])=>`<button onclick="profile.quality='${k}';saveProfile();renderSettingsModal()" class="py-2 rounded-xl text-xs font-extrabold ${profile.quality===k?"bg-sky-500 text-white":"bg-slate-800 text-slate-300 border border-slate-700"}">${lbl}</button>`).join("")}</div></div><div class="flex items-center justify-between"><span class="text-xs font-bold text-slate-300">Âm thanh Web Audio</span><button onclick="profile.sound=!profile.sound;toggleBGM(profile.sound);saveProfile();renderSettingsModal()" class="px-4 py-1.5 rounded-xl text-xs font-black ${profile.sound?"bg-emerald-500 text-white":"bg-slate-700 text-slate-300"}">${profile.sound?"BẬT":"TẮT"}</button></div><div class="flex flex-col gap-1.5"><div class="flex items-center justify-between text-xs font-bold text-slate-300"><span>Âm lượng nhạc nền</span><span id="bgmVolVal" class="text-sky-300 font-black">${vol}%</span></div><input id="bgmVolSlider" type="range" min="0" max="100" step="1" value="${vol}" oninput="applyBgmVolume(this.value)" onchange="saveProfile()" class="w-full accent-sky-400 cursor-pointer" /></div><div class="pt-2 border-t border-slate-800 flex items-center justify-between"><span class="text-xs font-semibold text-slate-300">Đã đăng nhập: <b class="text-white">${escapeHtml(profile.name)}</b></span><button onclick="logoutAccount()" class="px-4 py-1.5 rounded-xl bg-rose-500/20 border border-rose-400/40 text-xs font-extrabold text-rose-300">Đăng xuất</button></div></div>`; }
+    function renderSettingsModal() {
+      const sheet = document.getElementById("modalSheet"), vol = Math.max(0, Math.min(100, Math.round(Number(profile.bgmVolume ?? 35))));
+      sheet.innerHTML = `
+        <div class="p-4 pb-2 flex items-center justify-between"><h2 class="text-lg font-black text-white">⚙️ Cài Đặt</h2><button onclick="closeModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-bold">Đóng</button></div>
+        <div class="px-4 pb-6 flex flex-col gap-4 overflow-y-auto max-h-[70vh]">
+          <div><label class="text-xs font-bold text-slate-300 block mb-1.5">Tên nhân vật</label><div class="flex gap-2"><input id="setNameInp" type="text" value="${escapeHtml(profile.name)}" maxlength="20" class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-sm font-bold text-white" /><button onclick="saveDisplayName()" class="btn-blue px-4 rounded-xl text-xs font-black text-white">Lưu</button></div></div>
+          <div><label class="text-xs font-bold text-slate-300 block mb-1.5">Chất lượng đồ họa</label><div class="grid grid-cols-3 gap-2">${[["low","Thấp"],["medium","Trung bình"],["high","Cao"]].map(([k,lbl])=>`<button onclick="profile.quality='${k}';saveProfile();renderSettingsModal()" class="py-2 rounded-xl text-xs font-extrabold ${profile.quality===k?"bg-sky-500 text-white":"bg-slate-800 text-slate-300 border border-slate-700"}">${lbl}</button>`).join("")}</div></div>
+          <div class="flex items-center justify-between"><span class="text-xs font-bold text-slate-300">Âm thanh Web Audio</span><button onclick="profile.sound=!profile.sound;toggleBGM(profile.sound);saveProfile();renderSettingsModal()" class="px-4 py-1.5 rounded-xl text-xs font-black ${profile.sound?"bg-emerald-500 text-white":"bg-slate-700 text-slate-300"}">${profile.sound?"BẬT":"TẮT"}</button></div>
+          <div class="flex flex-col gap-1.5"><div class="flex items-center justify-between text-xs font-bold text-slate-300"><span>Âm lượng nhạc nền</span><span id="bgmVolVal" class="text-sky-300 font-black">${vol}%</span></div><input id="bgmVolSlider" type="range" min="0" max="100" step="1" value="${vol}" oninput="applyBgmVolume(this.value)" onchange="saveProfile()" class="w-full accent-sky-400 cursor-pointer" /></div>
+          <div id="settingsAdminBox" class="rounded-2xl bg-slate-900/90 border border-amber-400/35 p-3.5 flex items-center justify-between gap-3">
+            <div><div class="text-xs font-black text-amber-300">🛡️ Bảng điều khiển Admin</div><div class="text-[11px] text-slate-400">Chỉ mở bằng mã bảo mật Admin</div></div>
+            <button onclick="openSettingsAdminGate()" class="px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-black">Mở Admin</button>
+          </div>
+          <div class="pt-2 border-t border-slate-800 flex items-center justify-between"><span class="text-xs font-semibold text-slate-300">Đã đăng nhập: <b class="text-white">${escapeHtml(profile.name)}</b></span><button onclick="logoutAccount()" class="px-4 py-1.5 rounded-xl bg-rose-500/20 border border-rose-400/40 text-xs font-extrabold text-rose-300">Đăng xuất</button></div>
+        </div>`;
+    }
     async function saveDisplayName() { const v = (document.getElementById("setNameInp")?.value || "").trim(); if (!/^[a-zA-Z0-9_]{3,20}$/.test(v)) { toast("Tên phải 3–20 ký tự (chữ, số, _)"); return; } const nextKey = normalizeUsername(v), curKey = normalizeUsername(currentAccKey || profile.name); if (nextKey !== curKey && (isUsernameTakenLocally(nextKey, curKey) || await checkUsernameExistsRemote(nextKey))) { toast("Tên này đã được sử dụng!"); return; } profile.name = v; saveProfile(); toast("Đã lưu tên!"); }
-    function renderAccountModal() { const sheet = document.getElementById("modalSheet"); sheet.innerHTML = `<div class="p-4 pb-2 flex items-center justify-between"><h2 class="text-lg font-black text-white">👤 Tài Khoản</h2><button onclick="closeModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-bold">Đóng</button></div><div class="px-4 pb-6 flex flex-col gap-3"><div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col gap-1.5 text-xs"><div class="flex justify-between"><span class="text-slate-400">Tài khoản:</span><b class="text-white">${escapeHtml(profile.name)}</b></div><div class="flex justify-between"><span class="text-slate-400">Số dư:</span><b class="text-amber-300">${fmtDC(profile.coins)}</b></div><div class="flex justify-between"><span class="text-slate-400">Tổng dame hạ Bot:</span><b class="text-emerald-300">${fmtNum(profile.botDamageTotal)}</b></div></div><button onclick="logoutAccount()" class="w-full py-3 rounded-2xl bg-rose-500/20 border border-rose-400/40 text-sm font-black text-rose-300">Đăng xuất</button></div>`; }
+    function renderAccountModal() { const sheet = document.getElementById("modalSheet"); sheet.innerHTML = `<div class="p-4 pb-2 flex items-center justify-between"><h2 class="text-lg font-black text-white">👤 Tài Khoản</h2><button onclick="closeModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 border border-slate-600/60 text-xs font-bold">Đóng</button></div><div class="px-4 pb-6 flex flex-col gap-3"><div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col gap-1.5 text-xs"><div class="flex justify-between"><span class="text-slate-400">Tài khoản:</span><b class="text-white">${escapeHtml(profile.name)}</b></div><div class="flex justify-between"><span class="text-slate-400">Trạng thái:</span><b class="${profile.banned ? "text-rose-400" : "text-emerald-300"}">${profile.banned ? "Bị khóa" : "Hoạt động"}</b></div><div class="flex justify-between"><span class="text-slate-400">Số dư:</span><b class="text-amber-300">${fmtDC(profile.coins)}</b></div><div class="flex justify-between"><span class="text-slate-400">Tổng dame hạ Bot:</span><b class="text-emerald-300">${fmtNum(profile.botDamageTotal)}</b></div></div><button onclick="logoutAccount()" class="w-full py-3 rounded-2xl bg-rose-500/20 border border-rose-400/40 text-sm font-black text-rose-300">Đăng xuất</button></div>`; }
 
     // FRIENDS & CHAT
     let frTab = "list", frChatPeer = null, frSearchQuery = "", frSearchResult = null, frSearchMsg = "";
@@ -977,7 +1041,7 @@
     const writeChatsStore = (s) => { const me = getMyAccId(); if (!me) return; const b = readAccountLocalData(me) || { profile, friends: { friends: {}, requests: {}, outgoing: {} }, notifications: defaultNotifications() }; b.chats = { ...s }; b.updatedAt = Date.now(); writeAccountLocalData(me, b); };
     function updateFriendsBadge() { const dot = document.getElementById("friendsBadgeDot"); if (dot) dot.classList.toggle("hidden", Object.keys(readFriendsStore().requests || {}).length === 0); }
     function openFriendsModal() { if (modalType) closeModal(); frChatPeer = null; frTab = "list"; document.getElementById("friendsModal").classList.remove("hidden"); canvas.classList.add("canvas-blur"); renderFriendsModal(); }
-    function closeFriendsModal() { frChatPeer = null; document.getElementById("friendsModal").classList.add("hidden"); if (!modalType && document.getElementById("authGate").classList.contains("hidden")) canvas.classList.remove("canvas-blur"); }
+    function closeFriendsModal() { frChatPeer = null; document.getElementById("friendsModal").classList.add("hidden"); if (!modalType && document.getElementById("authGate").classList.contains("hidden") && document.getElementById("adminModal").classList.contains("hidden")) canvas.classList.remove("canvas-blur"); }
     function openFriendChat(key, name, skin) { frChatPeer = { key: normalizeUsername(key), name, skin: skin || "farmer_1" }; renderFriendsModal(); }
     function backFromFriendChat() { frChatPeer = null; renderFriendsModal(); }
     async function searchFriendUser() { const raw = (document.getElementById("frSearchInp")?.value ?? frSearchQuery).trim(), key = normalizeUsername(raw); frSearchQuery = raw; frSearchResult = null; frSearchMsg = ""; if (!key || key.length < 3 || key === getMyAccId()) { frSearchMsg = "Tên không hợp lệ."; renderFriendsModal(); return; } const local = getLocalAccounts(); if (local[key]?.name) { frSearchResult = { key, name: local[key].name, skin: local[key].profile?.equipped?.outfit || "farmer_1" }; renderFriendsModal(); return; } if (FIREBASE_DB_URL) { try { const r = await (await fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/players/${encodeURIComponent(key)}.json`)).json(); if (r && r.name) { frSearchResult = { key, name: r.name, skin: r.skin || "farmer_1" }; renderFriendsModal(); return; } } catch (e) {} } frSearchMsg = `Không tìm thấy "${raw}".`; renderFriendsModal(); }
@@ -989,13 +1053,215 @@
     function renderChatMessagesList() { const box = document.getElementById("frChatList"); if (!box || !frChatPeer) return; const me = getMyAccId(), list = readChatsStore()[getRoomId(me, frChatPeer.key)] || []; box.innerHTML = list.map(m => `<div class="flex flex-col ${m.from === me ? "items-end" : "items-start"}"><div class="max-w-[82%] px-3 py-2 rounded-2xl text-xs ${m.from === me ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-100"}">${escapeHtml(m.text)}</div></div>`).join("") || `<div class="text-center text-xs text-slate-400 py-10">Chưa có tin nhắn.</div>`; box.scrollTop = box.scrollHeight; }
     function renderFriendsModal() { const sheet = document.getElementById("friendsSheet"), myData = readFriendsStore(), friendsArr = Object.values(myData.friends || {}), reqsArr = Object.values(myData.requests || {}); if (frChatPeer) { sheet.innerHTML = `<div class="p-3.5 border-b border-slate-800 flex items-center justify-between"><div class="flex items-center gap-2"><button onclick="backFromFriendChat()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-xs font-extrabold">←</button><span class="text-sm font-black text-white">${escapeHtml(frChatPeer.name)}</span></div><button onclick="closeFriendsModal()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 text-xs font-bold">Đóng</button></div><div id="frChatList" class="px-4 py-3 flex flex-col gap-2 overflow-y-auto h-[44vh]"></div><div class="p-3 border-t border-slate-800 flex gap-2"><input id="frChatInp" type="text" placeholder="Nhập tin nhắn..." class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-xs text-white" onkeydown="if(event.key==='Enter') sendChatMessage()" /><button onclick="sendChatMessage()" class="btn-blue px-4 py-2.5 rounded-xl text-xs font-black text-white">Gửi</button></div>`; renderChatMessagesList(); return; } sheet.innerHTML = `<div class="p-4 pb-2 flex items-center justify-between"><h2 class="text-lg font-black text-white">👥 Bạn Bè &amp; Tin Nhắn</h2><button onclick="closeFriendsModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 text-xs font-bold">Đóng</button></div><div class="px-4 grid grid-cols-3 gap-1.5 pb-3"><button onclick="frTab='list';renderFriendsModal()" class="py-2 rounded-xl text-[11px] font-extrabold ${frTab==="list"?"bg-sky-500 text-white":"bg-slate-800 text-slate-300"}">Bạn bè (${friendsArr.length})</button><button onclick="frTab='search';renderFriendsModal()" class="py-2 rounded-xl text-[11px] font-extrabold ${frTab==="search"?"bg-sky-500 text-white":"bg-slate-800 text-slate-300"}">Tìm &amp; Thêm</button><button onclick="frTab='requests';renderFriendsModal()" class="py-2 rounded-xl text-[11px] font-extrabold ${frTab==="requests"?"bg-sky-500 text-white":"bg-slate-800 text-slate-300"}">Lời mời (${reqsArr.length})</button></div><div class="px-4 pb-5 overflow-y-auto max-h-[50vh] flex flex-col gap-2">${frTab === "list" ? (friendsArr.map(f => `<div class="rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2.5 flex items-center justify-between"><span class="text-xs font-extrabold text-white">${escapeHtml(f.name)}</span><div class="flex gap-1.5"><button onclick="openFriendChat('${escapeHtml(f.key)}','${escapeHtml(f.name)}','${escapeHtml(f.skin)}')" class="px-3 py-1.5 rounded-lg bg-sky-500 text-[11px] font-extrabold text-white">Nhắn tin</button><button onclick="removeFriend('${escapeHtml(f.key)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/20 text-[11px] font-bold text-rose-300">Xóa</button></div></div>`).join("") || `<div class="text-center text-xs text-slate-400 py-8">Chưa có bạn bè.</div>`) : frTab === "search" ? `<div class="flex gap-2"><input id="frSearchInp" type="text" value="${escapeHtml(frSearchQuery)}" placeholder="Nhập tên tài khoản..." class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-xs text-white" /><button onclick="searchFriendUser()" class="btn-blue px-4 py-2.5 rounded-xl text-xs font-black text-white">Tìm</button></div>${frSearchMsg ? `<div class="text-xs text-amber-300">${escapeHtml(frSearchMsg)}</div>` : ""}${frSearchResult ? `<div class="rounded-xl bg-slate-900 border border-sky-400/40 px-3 py-3 flex items-center justify-between"><span class="text-sm font-black text-white">${escapeHtml(frSearchResult.name)}</span><button onclick="sendFriendRequest('${escapeHtml(frSearchResult.key)}','${escapeHtml(frSearchResult.name)}')" class="btn-orange px-3.5 py-1.5 rounded-xl text-xs font-black text-white">Kết bạn</button></div>` : ""}` : (reqsArr.map(r => `<div class="rounded-xl bg-slate-900/90 border border-slate-800 px-3 py-2.5 flex items-center justify-between"><span class="text-xs font-extrabold text-white">${escapeHtml(r.name)}</span><div class="flex gap-1.5"><button onclick="acceptFriendRequest('${escapeHtml(r.key)}')" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-[11px] font-extrabold text-white">Chấp nhận</button><button onclick="declineFriendRequest('${escapeHtml(r.key)}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-[11px] font-bold text-slate-300">Từ chối</button></div></div>`).join("") || `<div class="text-center text-xs text-slate-400 py-8">Không có lời mời.</div>`)}</div>`; }
 
+    // ADMIN CONTROL CENTER (MÃ 206)
+    let admTab = "ops", admPlayers = [], admSelKey = "", admLastBroadcastId = "";
+    const isAdminUnlocked = () => sessionStorage.getItem(ADMIN_SES_KEY) === "1";
+
+    function closeAdminModal() {
+      document.getElementById("adminModal").classList.add("hidden");
+      if (document.getElementById("authGate").classList.contains("hidden") && !modalType && document.getElementById("friendsModal").classList.contains("hidden")) {
+        canvas.classList.remove("canvas-blur");
+      }
+    }
+    function openSettingsAdminGate() {
+      document.getElementById("adminModal").classList.remove("hidden");
+      canvas.classList.add("canvas-blur");
+      if (isAdminUnlocked()) return renderAdminSheet();
+      document.getElementById("adminSheet").innerHTML = `
+        <div class="p-4 pb-2 flex items-center justify-between border-b border-slate-800">
+          <h2 class="text-base font-black text-amber-300">🛡️ Mã Admin</h2>
+          <button onclick="closeAdminModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs font-bold">Đóng</button>
+        </div>
+        <div class="p-4 flex flex-col gap-3">
+          <input id="adminCodeInp" type="password" inputmode="numeric" maxlength="12" placeholder="Nhập mã Admin..."
+            class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm font-black text-white outline-none focus:border-amber-400"
+            onkeydown="if(event.key==='Enter') admVerify()" />
+          <button onclick="admVerify()" class="btn-orange w-full py-3 rounded-2xl text-sm font-black text-white">Xác nhận</button>
+        </div>`;
+      setTimeout(() => document.getElementById("adminCodeInp")?.focus(), 40);
+    }
+    function admVerify() {
+      if ((document.getElementById("adminCodeInp")?.value || "").trim() !== ADMIN_CODE) { toast("Sai mã Admin!"); return; }
+      sessionStorage.setItem(ADMIN_SES_KEY, "1");
+      toast("Đã mở khóa Admin");
+      renderAdminSheet();
+    }
+    function admLock() { sessionStorage.removeItem(ADMIN_SES_KEY); toast("Đã khóa Admin"); openSettingsAdminGate(); }
+    function saveAdminCfg(pushRemote = true) {
+      adminCfg.updatedAt = Date.now();
+      try { localStorage.setItem(ADMIN_CFG_KEY, JSON.stringify(adminCfg)); } catch (e) {}
+      if (pushRemote && FIREBASE_DB_URL) {
+        fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/config.json`, {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(adminCfg)
+        }).catch(() => {});
+      }
+    }
+    async function pullAdminRemote() {
+      if (!FIREBASE_DB_URL) return;
+      try {
+        const base = FIREBASE_DB_URL.replace(/\/$/, "");
+        const rCfg = await (await fetch(`${base}/dongaming/config.json`)).json();
+        if (rCfg && typeof rCfg === "object") {
+          adminCfg = { ...defaultAdminCfg(), ...rCfg };
+          try { localStorage.setItem(ADMIN_CFG_KEY, JSON.stringify(adminCfg)); } catch (e) {}
+        }
+        const me = getMyAccId();
+        if (me) {
+          const rMe = await (await fetch(`${base}/dongaming/players/${encodeURIComponent(me)}.json`)).json();
+          if (rMe && typeof rMe === "object") {
+            let changed = false;
+            if (typeof rMe.banned === "boolean" && rMe.banned !== !!profile.banned) { profile.banned = rMe.banned; changed = true; }
+            if (typeof rMe.coins === "number" && rMe.coins !== profile.coins) { profile.coins = rMe.coins; changed = true; }
+            if (changed) { updateHUDCoins(); }
+          }
+        }
+        const b = await (await fetch(`${base}/dongaming/broadcast.json`)).json();
+        if (b && b.id && b.id !== admLastBroadcastId && me) {
+          admLastBroadcastId = b.id;
+          const list = readNotificationsStore();
+          if (!list.some(x => x.id === b.id)) {
+            list.unshift({ id: b.id, title: b.title || "Thông báo Admin", body: b.body || "", time: b.time || "Vừa xong", read: false });
+            writeNotificationsStore(list);
+            updateNotificationsBadge();
+            toast(`📣 ${b.title || "Thông báo mới"}`);
+          }
+        }
+      } catch (e) {}
+    }
+    async function loadAdmPlayers() {
+      const map = {};
+      try {
+        const accs = getLocalAccounts();
+        for (const [k, v] of Object.entries(accs)) {
+          const p = readAccountLocalData(k)?.profile || v.profile || {};
+          map[k] = { key: k, name: v.name || k, coins: Number(p.coins || 0), banned: !!p.banned };
+        }
+      } catch (e) {}
+      if (FIREBASE_DB_URL) {
+        try {
+          const d = await (await fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/players.json`)).json();
+          if (d && typeof d === "object") {
+            for (const [k, v] of Object.entries(d)) map[k] = { key: k, name: v.name || k, coins: Number(v.coins || 0), banned: !!v.banned };
+          }
+        } catch (e) {}
+      }
+      admPlayers = Object.values(map).sort((a, b) => b.coins - a.coins);
+      if (!admSelKey && admPlayers[0]) admSelKey = admPlayers[0].key;
+    }
+    function mutateAdmAcc(key, fn) {
+      const k = normalizeUsername(key), isSelf = k === getMyAccId(), accs = getLocalAccounts();
+      const bundle = readAccountLocalData(k) || { profile: { ...defaultProfile(), ...(accs[k]?.profile || {}) }, friends: { friends: {}, requests: {}, outgoing: {} }, chats: {}, notifications: defaultNotifications() };
+      const prof = isSelf ? profile : { ...defaultProfile(), ...(bundle.profile || {}) };
+      fn(prof);
+      bundle.profile = prof; bundle.updatedAt = Date.now();
+      writeAccountLocalData(k, bundle);
+      if (accs[k]) { accs[k].profile = { ...prof }; saveLocalAccounts(accs); }
+      if (isSelf) saveProfile();
+      else if (FIREBASE_DB_URL) {
+        fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/players/${encodeURIComponent(k)}.json`, {
+          method: "PATCH", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ coins: prof.coins, ownedOutfits: prof.ownedOutfits, ownedSwords: prof.ownedSwords, ownedGears: prof.ownedGears, banned: !!prof.banned, updatedAt: Date.now() })
+        }).catch(() => {});
+      }
+    }
+    function admToggleMaint() { adminCfg.maintenance = !adminCfg.maintenance; saveAdminCfg(); renderAdminSheet(); }
+    function admSetMaintMsg(v) { adminCfg.maintenanceMsg = String(v || "").trim(); saveAdminCfg(); }
+    function admSetBot(k) { adminCfg.botDifficulty = k; saveAdminCfg(); renderAdminSheet(); }
+    function admSaveBj() {
+      adminCfg.bjPayoutRate = Math.max(0.1, Number(document.getElementById("admBjRate")?.value || 0.9));
+      adminCfg.bjDealerEdge = Math.max(0, Math.min(1, Number(document.getElementById("admBjEdge")?.value || 0.5)));
+      adminCfg.bjMinBet = Math.max(10, Number(document.getElementById("admBjMin")?.value || 100));
+      adminCfg.bjMaxBet = Math.max(adminCfg.bjMinBet, Number(document.getElementById("admBjMax")?.value || 1000));
+      saveAdminCfg(); toast("Đã lưu Xì Dách");
+    }
+    function admPump(key, s) {
+      const amt = Math.abs(Number(document.getElementById("admPumpAmt")?.value || 0)) * s;
+      if (!amt) { toast("Nhập số DC hợp lệ!"); return; }
+      mutateAdmAcc(key, p => { p.coins = Math.max(0, Number(p.coins || 0) + amt); });
+      toast(`${s > 0 ? "Đã bơm" : "Đã trừ"} ${fmtDC(Math.abs(amt))}`); renderAdminSheet();
+    }
+    function admUnlock(key) {
+      mutateAdmAcc(key, p => { p.ownedOutfits = OUTFITS.map(x => x.id); p.ownedSwords = SWORDS.map(x => x.id); p.ownedGears = GEARS.map(x => x.id); });
+      toast("Đã mở full đồ!"); renderAdminSheet();
+    }
+    function admBan(key) {
+      let next = false;
+      mutateAdmAcc(key, p => { p.banned = !p.banned; next = p.banned; });
+      toast(next ? "Đã khóa TK!" : "Đã mở khóa TK!"); renderAdminSheet();
+    }
+    function admSendNoti() {
+      const title = (document.getElementById("admNotiTitle")?.value || "Thông báo Admin").trim();
+      const body = (document.getElementById("admNotiBody")?.value || "").trim();
+      if (!body) { toast("Nhập nội dung!"); return; }
+      const payload = { id: "adm_" + Date.now(), title, body, time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) };
+      admLastBroadcastId = payload.id;
+      const list = readNotificationsStore(); list.unshift({ ...payload, read: false }); writeNotificationsStore(list); updateNotificationsBadge();
+      if (FIREBASE_DB_URL) {
+        fetch(`${FIREBASE_DB_URL.replace(/\/$/, "")}/dongaming/broadcast.json`, {
+          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+        }).catch(() => {});
+      }
+      toast("Đã gửi thông báo!");
+    }
+    async function renderAdminSheet() {
+      if (!isAdminUnlocked()) return openSettingsAdminGate();
+      if (admTab === "players") await loadAdmPlayers();
+      const pr = getBotPreset();
+      const sel = admPlayers.find(p => p.key === admSelKey) || admPlayers[0];
+      const bodyHtml = admTab === "ops" ? `
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3 flex flex-col gap-2">
+          <div class="flex items-center justify-between"><span class="text-xs font-black">Bảo trì</span><button onclick="admToggleMaint()" class="px-3 py-1 rounded-lg text-xs font-black ${adminCfg.maintenance ? "bg-rose-500 text-white" : "bg-emerald-400 text-slate-950"}">${adminCfg.maintenance ? "BẢO TRÌ" : "HOẠT ĐỘNG"}</button></div>
+          <input type="text" value="${escapeHtml(adminCfg.maintenanceMsg)}" onchange="admSetMaintMsg(this.value)" class="rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white" />
+        </div>
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3 flex flex-col gap-2">
+          <span class="text-xs font-black text-sky-300">Độ khó Bot / Boss</span>
+          <div class="grid grid-cols-4 gap-1.5">${Object.entries(BOT_PRESETS).map(([k, v]) => `<button onclick="admSetBot('${k}')" class="py-2 rounded-xl text-[11px] font-black ${adminCfg.botDifficulty === k ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300"}">${v.label}</button>`).join("")}</div>
+          <label class="text-[11px] font-bold text-slate-300 mt-1">Thưởng DC: <b class="text-amber-300" id="admMultLbl">${adminCfg.rewardMult}x</b></label>
+          <input type="range" min="0.5" max="5" step="0.25" value="${adminCfg.rewardMult}" oninput="adminCfg.rewardMult=Number(this.value);document.getElementById('admMultLbl').textContent=this.value+'x'" onchange="saveAdminCfg()" class="accent-amber-400" />
+        </div>
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3 flex flex-col gap-2 text-xs">
+          <span class="font-black text-emerald-300">Tỉ lệ Xì Dách</span>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="admBjRate" type="number" step="0.05" value="${adminCfg.bjPayoutRate}" class="rounded-xl bg-slate-950 border border-slate-800 px-2.5 py-2 font-bold" />
+            <input id="admBjEdge" type="number" step="0.05" value="${adminCfg.bjDealerEdge}" class="rounded-xl bg-slate-950 border border-slate-800 px-2.5 py-2 font-bold" />
+            <input id="admBjMin" type="number" step="50" value="${adminCfg.bjMinBet}" class="rounded-xl bg-slate-950 border border-slate-800 px-2.5 py-2 font-bold" />
+            <input id="admBjMax" type="number" step="100" value="${adminCfg.bjMaxBet}" class="rounded-xl bg-slate-950 border border-slate-800 px-2.5 py-2 font-bold" />
+          </div>
+          <button onclick="admSaveBj()" class="btn-blue py-2.5 rounded-xl font-black text-white mt-1">Lưu Xì Dách</button>
+        </div>` : admTab === "players" ? `
+        <div class="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">${admPlayers.map(p => `<button onclick="admSelKey='${p.key}';renderAdminSheet()" class="px-3 py-1.5 rounded-xl text-[11px] font-black whitespace-nowrap ${sel && sel.key === p.key ? "bg-sky-500 text-white" : "bg-slate-800 text-slate-300"}">${escapeHtml(p.name)} (${fmtNum(p.coins)})</button>`).join("") || `<span class="text-xs text-slate-400">Chưa có tài khoản.</span>`}</div>
+        ${sel ? `<div class="rounded-2xl bg-slate-900/90 border border-sky-400/40 p-3 flex flex-col gap-2 text-xs">
+          <div class="flex justify-between"><span>Tài khoản:</span><b>${escapeHtml(sel.name)}</b></div>
+          <div class="flex justify-between"><span>Số dư:</span><b class="text-amber-300">${fmtDC(sel.coins)}</b></div>
+          <div class="flex gap-2"><input id="admPumpAmt" type="number" step="1000" value="50000" class="flex-1 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 font-black" /><button onclick="admPump('${sel.key}',1)" class="btn-orange px-3 rounded-xl font-black">+ Bơm</button><button onclick="admPump('${sel.key}',-1)" class="px-3 rounded-xl bg-rose-500/20 text-rose-200 font-black">- Trừ</button></div>
+          <div class="grid grid-cols-2 gap-2"><button onclick="admUnlock('${sel.key}')" class="py-2 rounded-xl bg-emerald-500/20 text-emerald-200 font-black">Mở full đồ</button><button onclick="admBan('${sel.key}')" class="py-2 rounded-xl bg-rose-500/20 text-rose-200 font-black">${sel.banned ? "Mở khóa TK" : "Khóa TK"}</button></div>
+        </div>` : ""}` : `
+        <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3 flex flex-col gap-2">
+          <input id="admNotiTitle" type="text" placeholder="Tiêu đề..." class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs" />
+          <textarea id="admNotiBody" rows="3" placeholder="Nội dung..." class="rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs"></textarea>
+          <button onclick="admSendNoti()" class="btn-orange py-3 rounded-2xl text-xs font-black">📣 Gửi thông báo</button>
+        </div>`;
+
+      document.getElementById("adminSheet").innerHTML = `
+        <div class="p-4 pb-2 flex items-center justify-between border-b border-slate-800">
+          <div><h2 class="text-base font-black text-amber-300">🛡️ Admin</h2><p class="text-[10px] text-slate-400">Bot: ${pr.label} • Thưởng x${adminCfg.rewardMult} • Xì Dách x${adminCfg.bjPayoutRate}</p></div>
+          <div class="flex gap-1.5"><button onclick="admLock()" class="px-2.5 py-1.5 rounded-xl bg-rose-500/20 text-rose-200 text-xs font-bold">Khóa</button><button onclick="closeAdminModal()" class="px-3 py-1.5 rounded-xl bg-slate-800 text-xs font-bold">Đóng</button></div>
+        </div>
+        <div class="px-4 pt-2.5 grid grid-cols-3 gap-1.5">
+          <button onclick="admTab='ops';renderAdminSheet()" class="py-2 rounded-xl text-[11px] font-extrabold ${admTab === "ops" ? "bg-amber-400 text-slate-950" : "bg-slate-800 text-slate-300"}">Điều hành</button>
+          <button onclick="admTab='players';renderAdminSheet()" class="py-2 rounded-xl text-[11px] font-extrabold ${admTab === "players" ? "bg-amber-400 text-slate-950" : "bg-slate-800 text-slate-300"}">Tài khoản</button>
+          <button onclick="admTab='notify';renderAdminSheet()" class="py-2 rounded-xl text-[11px] font-extrabold ${admTab === "notify" ? "bg-amber-400 text-slate-950" : "bg-slate-800 text-slate-300"}">Thông báo</button>
+        </div>
+        <div class="p-4 overflow-y-auto max-h-[65vh] flex flex-col gap-3">${bodyHtml}</div>`;
+    }
+
     // KEYBOARD & LOOP
     window.addEventListener("keydown", (e) => { if (mode === "race") { if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") raceSteer(-1); if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") raceSteer(1); if (e.key === " ") activateNitro(); } else if (mode === "rocket") { if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") joyState.dx = -1; if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") joyState.dx = 1; if (e.key === "ArrowUp" || e.key.toLowerCase() === "w") joyState.dy = -1; if (e.key === "ArrowDown" || e.key.toLowerCase() === "s") joyState.dy = 1; if ([" ", "j"].includes(e.key.toLowerCase())) useSkill("slash"); if (["k", "f"].includes(e.key.toLowerCase())) useSkill("fire"); if (["l", "e"].includes(e.key.toLowerCase())) useSkill("earth"); if (e.key.toLowerCase() === "q") useSkill("shield"); if (e.key === "Shift") useSkill("dash"); } });
     window.addEventListener("keyup", (e) => { if (mode === "rocket" && ["arrowleft","arrowright","a","d"].includes(e.key.toLowerCase())) joyState.dx = 0; if (mode === "rocket" && ["arrowup","arrowdown","w","s"].includes(e.key.toLowerCase())) joyState.dy = 0; });
 
     let lastTs = 0;
     function loop(ts) { try { const dt = Math.min(0.033, Math.max(0.001, (ts - lastTs) / 1000 || 0.016)); lastTs = ts; const t = ts * 0.001; if (mode === "lobby") renderLobby(t); else if (mode === "race" && race) updateAndRenderRace(dt, t); else if (mode === "rocket" && rocket) updateAndRenderRocket(dt, t); if (modalType === "shop") drawShopPreviewCanvas(); } catch (e) { console.error(e); } requestAnimationFrame(loop); }
-    window.addEventListener("DOMContentLoaded", () => { loadProfile(); resizeCanvas(); setupJoystick(); if (!currentAccKey) showAuthGate("login"); const unlockBGM = () => { if (profile.sound) startBGM(); window.removeEventListener("click", unlockBGM); window.removeEventListener("touchstart", unlockBGM); window.removeEventListener("keydown", unlockBGM); }; window.addEventListener("click", unlockBGM, { passive: true }); window.addEventListener("touchstart", unlockBGM, { passive: true }); window.addEventListener("keydown", unlockBGM, { passive: true }); requestAnimationFrame(loop); });
+    window.addEventListener("DOMContentLoaded", () => { loadProfile(); resizeCanvas(); setupJoystick(); if (!currentAccKey) showAuthGate("login"); const unlockBGM = () => { if (profile.sound) startBGM(); window.removeEventListener("click", unlockBGM); window.removeEventListener("touchstart", unlockBGM); window.removeEventListener("keydown", unlockBGM); }; window.addEventListener("click", unlockBGM, { passive: true }); window.addEventListener("touchstart", unlockBGM, { passive: true }); window.addEventListener("keydown", unlockBGM, { passive: true }); pullAdminRemote(); setInterval(pullAdminRemote, 15000); requestAnimationFrame(loop); });
   </script>
 </body>
 </html>
