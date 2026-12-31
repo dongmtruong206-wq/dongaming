@@ -1,580 +1,1448 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-  <title>DonGaming v1.4 — Chibi Racing & Rocket Slash</title>
-  <style>
-    :root {
-      --bg1:#0c66c2; --bg2:#0a2a6b; --panel:#101b33; --panel2:#182747;
-      --line:rgba(255,255,255,.14); --text:#f3f7ff; --muted:#a6b9dc;
-      --orange:#f97316; --blue:#3b82f6; --green:#10b981; --purple:#8b5cf6; --red:#ef4444;
-    }
-    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-    html,body { margin:0; padding:0; width:100%; height:100%; background:#071226; color:var(--text); font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; overflow:hidden; }
-    .hidden { display:none !important; }
-    .shell { position:relative; width:100%; max-width:460px; height:100dvh; margin:0 auto; overflow:hidden; background:radial-gradient(circle at 50% 12%,#1f8ef1 0%,#0d4ea6 45%,#091b42 100%); display:flex; flex-direction:column; }
-    .stars { position:absolute; inset:0; pointer-events:none; background-image:radial-gradient(2px 2px at 14% 18%,rgba(255,255,255,.8),transparent),radial-gradient(2px 2px at 82% 24%,rgba(255,255,255,.7),transparent),radial-gradient(3px 3px at 28% 58%,rgba(255,255,255,.55),transparent),radial-gradient(2px 2px at 76% 68%,rgba(255,255,255,.7),transparent),radial-gradient(2px 2px at 48% 82%,rgba(255,255,255,.5),transparent); }
-    .topbar { position:relative; z-index:2; display:flex; justify-content:space-between; align-items:center; padding:12px 14px 4px; gap:8px; }
-    .chip { display:inline-flex; align-items:center; gap:7px; padding:7px 13px; border-radius:999px; background:rgba(9,19,42,.72); border:1px solid rgba(255,255,255,.18); font-weight:800; font-size:13px; backdrop-filter:blur(8px); }
-    .hero-title { position:relative; z-index:2; text-align:center; padding:4px 14px 0; }
-    .hero-title h1 { margin:0; font-size:32px; font-weight:900; letter-spacing:.3px; text-shadow:0 4px 18px rgba(0,0,0,.35); }
-    .hero-title p { margin:3px 0 0; font-size:13px; color:rgba(235,245,255,.88); font-weight:600; }
-    .chibi-stage { position:relative; z-index:2; flex:1; display:flex; align-items:center; justify-content:center; min-height:180px; }
-    .chibi-stage canvas { width:220px; height:220px; }
-    .home-bottom { position:relative; z-index:2; padding:0 14px 14px; display:grid; gap:10px; }
-    .mode-row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-    .mode-btn { border:0; border-radius:18px; padding:14px 10px; color:#fff; font-weight:900; cursor:pointer; box-shadow:0 8px 22px rgba(0,0,0,.28); display:flex; flex-direction:column; align-items:center; gap:3px; }
-    .mode-btn.race { background:linear-gradient(180deg,#fb923c,#ea580c); }
-    .mode-btn.rocket { background:linear-gradient(180deg,#60a5fa,#2563eb); }
-    .mode-btn .t { font-size:15px; line-height:1.15; }
-    .mode-btn .s { font-size:11px; opacity:.92; font-weight:700; }
-    .dock { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
-    .dock-btn { background:rgba(13,22,43,.86); border:1px solid rgba(255,255,255,.14); border-radius:16px; padding:10px 4px; color:#fff; font-weight:800; font-size:11px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:4px; }
-    .dock-btn span:first-child { font-size:18px; }
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>DonGaming v1.5 — Chibi Racing & Rocket Slash</title>
+<style>
+  :root{
+    --bg1:#061329;--bg2:#0c2348;--card:rgba(12,28,58,.86);--line:rgba(125,196,255,.22);
+    --text:#eef6ff;--muted:#9cb6d9;--accent:#2596ff;--accent2:#00d4ff;--gold:#ffb703;
+    --ok:#16a34a;--danger:#e11d48;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;min-height:100%;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--text);background:radial-gradient(circle at 50% 0%,#163b73 0%,var(--bg2) 45%,var(--bg1) 100%);overflow-x:hidden}
+  .wrap{max-width:560px;margin:0 auto;padding:12px 14px 28px}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(9,22,47,.82);border:1px solid var(--line);font-weight:700;font-size:13px;backdrop-filter:blur(10px)}
+  .pill.gold{color:#ffe082;border-color:rgba(255,183,3,.4)}
+  .hero{position:relative;border-radius:20px;padding:16px;background:linear-gradient(145deg,rgba(24,68,136,.78),rgba(8,21,45,.92));border:1px solid var(--line);box-shadow:0 16px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.15);overflow:hidden}
+  .hero h1{margin:0;font-size:24px;letter-spacing:.3px}
+  .hero p{margin:3px 0 10px;color:var(--muted);font-size:13px}
+  .stage-box{position:relative;width:100%;height:230px;border-radius:16px;overflow:hidden;border:1px solid rgba(130,205,255,.25);background:#07152c}
+  canvas.full{width:100%;height:100%;display:block}
+  .nav-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .mode-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+  button{font:inherit;color:var(--text);border:0;cursor:pointer;border-radius:13px;font-weight:700;transition:transform .12s ease,opacity .15s ease}
+  button:active{transform:scale(.97)}
+  .btn-nav{position:relative;padding:11px 8px;background:rgba(15,36,74,.9);border:1px solid var(--line);font-size:13px}
+  .btn-blue{padding:13px 12px;background:linear-gradient(135deg,#1d7eff,#00b4ff);box-shadow:0 8px 20px rgba(0,140,255,.3);font-size:14px}
+  .btn-orange{padding:13px 12px;background:linear-gradient(135deg,#ff8a00,#ffb703);color:#191203;box-shadow:0 8px 20px rgba(255,153,0,.28);font-size:14px}
+  .btn-ghost{padding:8px 12px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-size:12px}
+  .btn-danger{padding:9px 12px;background:rgba(225,29,72,.22);border:1px solid rgba(251,113,133,.45);color:#fecdd3;font-size:12px}
+  .btn-ok{padding:9px 12px;background:rgba(22,163,74,.25);border:1px solid rgba(74,222,128,.45);color:#bbf7d0;font-size:12px}
+  .badge-dot{position:absolute;top:6px;right:8px;width:9px;height:9px;border-radius:50%;background:#ff3b5c;box-shadow:0 0 8px #ff3b5c}
+  .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;z-index:999;background:rgba(7,19,40,.95);border:1px solid rgba(110,196,255,.45);padding:10px 16px;border-radius:999px;font-size:13px;font-weight:700;transition:all .22s ease;max-width:92vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-    /* Modal Sheet */
-    .modal-backdrop { position:fixed; inset:0; z-index:30; background:rgba(4,9,20,.68); backdrop-filter:blur(7px); display:flex; align-items:flex-end; justify-content:center; }
-    .sheet { width:100%; max-width:460px; max-height:86dvh; background:#0d1629; border-top-left-radius:24px; border-top-right-radius:24px; border:1px solid var(--line); padding:16px; display:flex; flex-direction:column; gap:12px; overflow:hidden; }
-    .sheet-head { display:flex; justify-content:space-between; align-items:center; gap:8px; }
-    .sheet-head h2 { margin:0; font-size:18px; display:flex; align-items:center; gap:8px; }
-    .btn { border:0; border-radius:12px; padding:9px 14px; font-weight:800; font-size:13px; color:#fff; background:var(--blue); cursor:pointer; }
-    .btn.ghost { background:#1d2b49; border:1px solid var(--line); }
-    .btn.ok { background:var(--green); color:#042617; }
-    .btn.orange { background:var(--orange); }
-    .sheet-body { overflow:auto; display:grid; gap:10px; padding-bottom:10px; }
-    .tabs { display:flex; gap:8px; overflow-x:auto; padding-bottom:2px; }
-    .tab { border:1px solid var(--line); background:#14223e; color:var(--text); border-radius:14px; padding:8px 13px; font-weight:800; font-size:12px; white-space:nowrap; cursor:pointer; }
-    .tab.active { background:var(--blue); border-color:transparent; }
-    .shop-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-    .skin-card { background:#121f3a; border:2px solid rgba(255,255,255,.12); border-radius:18px; padding:12px; display:flex; flex-direction:column; gap:8px; }
-    .skin-card.equipped { border-color:var(--green); }
-    .skin-preview { height:94px; border-radius:12px; background:#091120; display:flex; align-items:center; justify-content:center; }
-    .badge { display:inline-block; width:fit-content; padding:2px 8px; border-radius:6px; font-size:10px; font-weight:900; letter-spacing:.4px; }
-    .b-std { background:#334155; } .b-rare { background:#0284c7; } .b-epic { background:#7c3aed; }
-    .notice-card { background:#13203b; border:1px solid var(--line); border-radius:16px; padding:14px; display:grid; gap:8px; }
-    .notice-card.pinned { border-color:#d97706; background:linear-gradient(180deg,rgba(180,83,9,.22),rgba(19,32,59,.95)); }
-    .stages-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
-    .stage-btn { background:#152340; border:1px solid var(--line); border-radius:12px; padding:10px 4px; color:#fff; font-weight:900; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:2px; }
-    .stage-btn small { font-size:10px; color:#fbbf24; }
-    .setting-box { background:#121f3a; border:1px solid var(--line); border-radius:16px; padding:12px; display:grid; gap:10px; }
-    .row { display:flex; gap:8px; align-items:center; }
-    input, select { width:100%; background:#0b1324; color:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:14px; }
+  /* Auth Gate */
+  .auth-gate{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(circle at 50% 20%,rgba(29,126,255,.28),rgba(4,11,24,.96) 70%);backdrop-filter:blur(12px)}
+  .auth-card{width:100%;max-width:410px;border-radius:22px;padding:22px;background:rgba(10,24,52,.94);border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.6)}
+  .auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+  .auth-tab{padding:10px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:13px}
+  .auth-tab.active{background:linear-gradient(135deg,#1d7eff,#00b4ff);border-color:transparent}
+  .field{width:100%;padding:11px 13px;border-radius:12px;border:1px solid var(--line);background:rgba(4,12,27,.85);color:var(--text);font:inherit;font-size:14px;outline:none}
+  .field:focus{border-color:var(--accent2)}
+  .stack{display:flex;flex-direction:column;gap:10px}
+  .err{color:#fda4af;font-size:12px;min-height:16px;font-weight:600}
 
-    /* Game Screens */
-    .game-wrap { position:fixed; inset:0; z-index:20; max-width:460px; margin:0 auto; display:flex; flex-direction:column; background:#0b1324; }
-    .game-hud { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:10px; background:rgba(9,16,32,.88); border-bottom:1px solid var(--line); }
-    .icon-btn { width:40px; height:40px; border-radius:12px; border:1px solid var(--line); background:#182747; color:#fff; font-size:17px; cursor:pointer; flex:0 0 auto; }
-    .hud-pill { background:#162442; border:1px solid var(--line); border-radius:12px; padding:6px 10px; font-size:12px; font-weight:800; }
-    .hp-bar { flex:1; height:12px; border-radius:999px; background:#25334d; overflow:hidden; }
-    .hp-fill { height:100%; width:100%; background:linear-gradient(90deg,#f87171,#ef4444); transition:width .15s; }
-    .banner-toast { position:absolute; top:66px; left:50%; transform:translateX(-50%); background:rgba(15,23,42,.92); border:1px solid var(--line); padding:8px 14px; border-radius:999px; font-size:12px; font-weight:800; white-space:nowrap; z-index:25; }
-    .game-canvas { flex:1; width:100%; display:block; touch-action:none; }
-    .rocket-pad { position:absolute; left:0; right:0; bottom:14px; padding:0 16px; display:flex; justify-content:space-between; align-items:flex-end; pointer-events:none; }
-    .joy { width:132px; height:132px; border-radius:999px; background:rgba(15,23,42,.55); border:2px solid rgba(255,255,255,.22); position:relative; pointer-events:auto; touch-action:none; }
-    .joy-knob { width:54px; height:54px; border-radius:999px; background:radial-gradient(circle at 35% 30%,#93c5fd,#2563eb); position:absolute; left:39px; top:39px; box-shadow:0 4px 14px rgba(0,0,0,.4); }
-    .skill-cluster { display:grid; grid-template-columns:1fr 1fr; gap:10px; pointer-events:auto; }
-    .skill-btn { width:76px; height:76px; border-radius:999px; border:2px solid rgba(255,255,255,.28); color:#fff; font-weight:900; font-size:11px; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:0 6px 18px rgba(0,0,0,.35); }
-    .race-pad { display:grid; grid-template-columns:84px 1fr 84px; gap:10px; padding:10px 12px 16px; background:#0d1629; border-top:1px solid var(--line); }
-    .race-ctrl { border:1px solid var(--line); border-radius:16px; background:#172544; color:#fff; font-size:22px; font-weight:900; cursor:pointer; }
-    .nitro-btn { border:0; border-radius:16px; background:linear-gradient(180deg,#fb923c,#ea580c); color:#fff; font-weight:900; font-size:14px; cursor:pointer; }
-  </style>
+  /* Modals / Sheets */
+  .sheet-bg{position:fixed;inset:0;z-index:120;display:none;align-items:flex-end;justify-content:center;background:rgba(3,9,20,.72);backdrop-filter:blur(6px)}
+  .sheet-bg.open{display:flex}
+  .sheet{width:100%;max-width:560px;max-height:90vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:18px 16px 26px;background:linear-gradient(180deg,#0f264f,#08152d);border:1px solid var(--line);border-bottom:0}
+  .sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+  .sheet-head h2{margin:0;font-size:18px}
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .tab{padding:9px 8px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:13px}
+  .tab.active{background:linear-gradient(135deg,#1d7eff,#00b4ff);border-color:transparent}
+  .preview-box{border-radius:16px;padding:10px;background:radial-gradient(circle at 50% 45%,rgba(37,150,255,.22),rgba(4,12,26,.92));border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:6px;margin-bottom:12px}
+  .shop-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .item-card{border-radius:16px;padding:10px;background:rgba(9,23,49,.88);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;cursor:pointer}
+  .item-card.selected{border-color:#38bdf8;box-shadow:0 0 0 2px rgba(56,189,248,.35)}
+  .rarity{font-size:10px;font-weight:800;letter-spacing:.5px;padding:2px 8px;border-radius:999px}
+  .r-COMMON{background:rgba(148,163,184,.2);color:#cbd5e1}
+  .r-RARE{background:rgba(56,189,248,.22);color:#7dd3fc}
+  .r-LEGENDARY{background:rgba(255,183,3,.22);color:#fde047;border:1px solid rgba(255,183,3,.45)}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .seg button{padding:9px 6px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:12px}
+  .seg button.active{background:linear-gradient(135deg,#1d7eff,#00b4ff);border-color:transparent}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .card-panel{border-radius:14px;padding:12px;background:rgba(7,18,39,.82);border:1px solid var(--line);margin-bottom:10px}
+  .cards-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+  .playing-card{width:54px;height:76px;border-radius:10px;background:#fff;color:#0f172a;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:16px;box-shadow:0 6px 14px rgba(0,0,0,.35)}
+  .playing-card.red{color:#dc2626}
+  .chat-box{height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:14px;background:rgba(4,12,26,.85);border:1px solid var(--line);margin-bottom:10px}
+  .msg{max-width:78%;padding:8px 11px;border-radius:13px;font-size:13px;line-height:1.35}
+  .msg.me{align-self:flex-end;background:linear-gradient(135deg,#1d7eff,#0099ff)}
+  .msg.them{align-self:flex-start;background:rgba(255,255,255,.1);border:1px solid var(--line)}
+  .msg small{display:block;opacity:.7;font-size:10px;margin-top:3px}
+
+  /* Game overlay */
+  .game-overlay{position:fixed;inset:0;z-index:160;display:none;flex-direction:column;background:#050e1f}
+  .game-overlay.open{display:flex}
+  .game-hud{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;background:rgba(8,20,44,.92);border-bottom:1px solid var(--line);font-size:13px;font-weight:700}
+  .game-canvas-wrap{position:relative;flex:1;min-height:0}
+  .touch-bar{display:flex;gap:8px;padding:10px 12px;background:rgba(8,20,44,.95);border-top:1px solid var(--line)}
+  .touch-bar button{flex:1;padding:13px 8px;background:rgba(29,126,255,.22);border:1px solid rgba(110,196,255,.35);font-size:13px}
+  input[type="range"]{width:100%;accent-color:#2596ff}
+</style>
 </head>
 <body>
-  <div id="homeShell" class="shell">
-    <div class="stars"></div>
-    <header class="topbar">
-      <div class="chip">🐉 <span id="topName">Don_Draco</span></div>
-      <div class="chip">🪙 <span id="topCoins">1000</span> DC</div>
-    </header>
-    <div class="hero-title">
-      <h1>DonGaming v1.4</h1>
-      <p>Chibi Racing &amp; Rocket Slash</p>
-    </div>
-    <div class="chibi-stage">
-      <canvas id="heroCanvas" width="220" height="220"></canvas>
-    </div>
-    <div class="home-bottom">
-      <div class="mode-row">
-        <button id="openRaceStages" class="mode-btn race" type="button">
-          <span class="t">🏎️ ĐUA XE CHIBI</span>
-          <span class="s">3 Phần · 30 Màn</span>
-        </button>
-        <button id="openRocketStages" class="mode-btn rocket" type="button">
-          <span class="t">⚔️ ROCKET KIẾM CHÉM</span>
-          <span class="s">3 Phần · 30 Màn</span>
-        </button>
-      </div>
-      <nav class="dock">
-        <button class="dock-btn" data-modal="shop" type="button"><span>🛍️</span><span>SHOP</span></button>
-        <button class="dock-btn" data-modal="notices" type="button"><span>📣</span><span>TIN</span></button>
-        <button class="dock-btn" data-modal="history" type="button"><span>📜</span><span>LỊCH SỬ</span></button>
-        <button class="dock-btn" data-modal="settings" type="button"><span>⚙️</span><span>CÀI ĐẶT</span></button>
-      </nav>
-    </div>
+<div class="wrap">
+  <div class="topbar">
+    <div class="pill" id="hudUser">🐉 ---</div>
+    <div class="pill gold" id="hudCoins">● 0 DC</div>
   </div>
 
-  <!-- Stage Selector Modal -->
-  <div id="stageModal" class="modal-backdrop hidden">
-    <div class="sheet">
-      <div class="sheet-head">
-        <h2 id="stageTitle">Chọn màn</h2>
-        <button class="btn ghost" id="closeStageModal" type="button">Đóng</button>
-      </div>
-      <div class="tabs">
-        <button class="tab active" data-part="1" type="button">Phần 1</button>
-        <button class="tab" data-part="2" type="button">Phần 2</button>
-        <button class="tab" data-part="3" type="button">Phần 3</button>
-      </div>
-      <div id="stageDesc" class="chip" style="border-radius:12px;font-size:12px;font-weight:600;"></div>
-      <div id="stageGrid" class="sheet-body stages-grid"></div>
+  <div class="hero">
+    <h1>DonGaming v1.5</h1>
+    <p>Chibi Racing &amp; Rocket Slash</p>
+    <div class="stage-box">
+      <canvas id="lobbyCanvas" class="full"></canvas>
+    </div>
+
+    <div class="mode-grid">
+      <button class="btn-orange" onclick="openRace()">🏎️ Đua Xe Chibi (30 màn)</button>
+      <button class="btn-blue" onclick="openRocket()">🚀 Rocket Kiếm Chém</button>
+    </div>
+
+    <div class="nav-grid">
+      <button class="btn-nav" onclick="openShop()">🛍️ Shop</button>
+      <button class="btn-nav" onclick="openBJ()">🃏 Xì Dách DC</button>
+      <button class="btn-nav" onclick="openFriends()">👥 Bạn Bè<span class="badge-dot" id="friendDot" style="display:none"></span></button>
+      <button class="btn-nav" onclick="openLeaderboard()">🏆 BXH</button>
+      <button class="btn-nav" onclick="openAccount()">👤 Tài Khoản</button>
+      <button class="btn-nav" onclick="openSettings()">⚙️ Cài Đặt</button>
     </div>
   </div>
+</div>
 
-  <!-- General Modal -->
-  <div id="infoModal" class="modal-backdrop hidden">
-    <div class="sheet">
-      <div class="sheet-head">
-        <h2 id="infoTitle">Mục</h2>
-        <button class="btn ghost" id="closeInfoModal" type="button">Đóng</button>
+<!-- Mandatory Auth Gate -->
+<div class="auth-gate" id="authGate">
+  <div class="auth-card">
+    <h2 style="margin:0 0 4px">DonGaming v1.5</h2>
+    <div style="color:var(--muted);font-size:13px">Đăng ký hoặc đăng nhập để lưu dữ liệu theo tài khoản</div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">Đăng nhập</button>
+      <button class="auth-tab" id="tabRegister" onclick="switchAuthTab('register')">Đăng ký</button>
+    </div>
+    <form class="stack" onsubmit="submitAuth(event)">
+      <input class="field" id="authUser" placeholder="Tên tài khoản (3-20 ký tự, a-z, 0-9, _)" maxlength="20" required />
+      <input class="field" id="authPass" type="password" placeholder="Mật khẩu (tối thiểu 4 ký tự)" minlength="4" required />
+      <div class="err" id="authErr"></div>
+      <button class="btn-blue" type="submit" id="authSubmit">Đăng nhập</button>
+    </form>
+  </div>
+</div>
+
+<!-- Shop Sheet -->
+<div class="sheet-bg" id="shopSheet" onclick="if(event.target===this)closeSheet('shopSheet')">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div>
+        <h2>🛍️ Shop Chibi</h2>
+        <div style="color:var(--muted);font-size:12px" id="shopSub">0 DC • Chạm thẻ để xem thử</div>
       </div>
-      <div id="infoTabs" class="tabs hidden"></div>
-      <div id="infoBody" class="sheet-body"></div>
+      <button class="btn-ghost" onclick="closeSheet('shopSheet')">Đóng</button>
+    </div>
+
+    <div class="preview-box">
+      <canvas id="shopPreview" width="240" height="128" style="width:240px;height:128px;border-radius:12px"></canvas>
+      <div style="font-size:12px;font-weight:700" id="previewLabel">Đang xem thử</div>
+      <button class="btn-ghost" onclick="resetShopPreview()">Về đồ đang mặc</button>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" id="stab-outfit" onclick="setShopTab('outfit')">Trang phục (35)</button>
+      <button class="tab" id="stab-sword" onclick="setShopTab('sword')">Kiếm (8)</button>
+      <button class="tab" id="stab-gear" onclick="setShopTab('gear')">Phụ kiện (5)</button>
+    </div>
+    <div class="shop-grid" id="shopGrid"></div>
+  </div>
+</div>
+
+<!-- Blackjack Sheet -->
+<div class="sheet-bg" id="bjSheet" onclick="if(event.target===this)closeSheet('bjSheet')">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>🃏 Xì Dách DC</h2>
+      <button class="btn-ghost" onclick="closeSheet('bjSheet')">Đóng</button>
+    </div>
+    <div class="card-panel">
+      <div class="row"><strong id="bjDealerTitle">Nhà Cái</strong><span id="bjDealerScore">-</span></div>
+      <div class="cards-row" id="bjDealerCards"></div>
+      <div style="text-align:center;font-weight:800;color:#fde047;min-height:20px" id="bjStatus">Chọn mức cược 100–1000 DC</div>
+      <div class="row" style="margin-top:8px"><strong id="bjPlayerTitle">Bạn</strong><span id="bjPlayerScore">-</span></div>
+      <div class="cards-row" id="bjPlayerCards"></div>
+    </div>
+    <div class="row" style="margin-bottom:8px">
+      <input class="field" id="bjBetInput" type="number" min="100" max="1000" step="50" value="100" style="flex:1" />
+      <button class="btn-orange" id="bjDealBtn" onclick="bjStart()">CHIA BÀI</button>
+    </div>
+    <div class="seg" style="grid-template-columns:repeat(4,1fr);margin-bottom:6px">
+      <button onclick="setBet(100)">100 DC</button>
+      <button onclick="setBet(250)">250 DC</button>
+      <button onclick="setBet(500)">500 DC</button>
+      <button onclick="setBet(1000)">1000 DC</button>
+    </div>
+    <div style="color:var(--muted);font-size:12px;text-align:center;margin-bottom:10px">Thắng nhận 190% cược</div>
+    <div class="row" id="bjActions" style="display:none">
+      <button class="btn-blue" style="flex:1" onclick="bjHit()">RÚT THÊM</button>
+      <button class="btn-ok" style="flex:1" onclick="bjStand()">DỪNG</button>
     </div>
   </div>
+</div>
 
-  <!-- Game Screen -->
-  <div id="gameScreen" class="game-wrap hidden">
-    <div class="game-hud">
-      <button id="exitGameBtn" class="icon-btn" type="button">🏠</button>
-      <div id="hudStage" class="hud-pill">Màn 1-10</div>
-      <div class="hp-bar"><div id="hpFill" class="hp-fill"></div></div>
-      <div class="hud-pill">🪙 <span id="hudCoins">1000</span></div>
-      <button id="gameShopBtn" class="icon-btn" type="button">🛍️</button>
+<!-- Friends & Chat Sheet -->
+<div class="sheet-bg" id="friendsSheet" onclick="if(event.target===this)closeSheet('friendsSheet')">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>👥 Bạn Bè &amp; Nhắn Tin</h2>
+      <button class="btn-ghost" onclick="closeSheet('friendsSheet')">Đóng</button>
     </div>
-    <div id="gameToast" class="banner-toast">Sẵn sàng!</div>
-    <canvas id="gameCanvas" class="game-canvas" width="420" height="620"></canvas>
+    <div class="tabs">
+      <button class="tab active" id="ftab-list" onclick="setFriendTab('list')">Bạn bè</button>
+      <button class="tab" id="ftab-add" onclick="setFriendTab('add')">Tìm &amp; Thêm</button>
+      <button class="tab" id="ftab-req" onclick="setFriendTab('req')">Lời mời</button>
+    </div>
+    <div id="friendsBody"></div>
+  </div>
+</div>
 
-    <div id="rocketControls" class="rocket-pad hidden">
-      <div id="joyPad" class="joy"><div id="joyKnob" class="joy-knob"></div></div>
-      <div class="skill-cluster">
-        <button id="skFire" class="skill-btn" style="background:radial-gradient(circle,#fb923c,#c2410c)" type="button">🔥<br>LỬA</button>
-        <button id="skEarth" class="skill-btn" style="background:radial-gradient(circle,#eab308,#a16207)" type="button">🌋<br>Đ.ĐẤT</button>
-        <button id="skDash" class="skill-btn" style="background:radial-gradient(circle,#34d399,#047857)" type="button">💨<br>LƯỚT</button>
-        <button id="skSlash" class="skill-btn" style="background:radial-gradient(circle,#60a5fa,#1d4ed8)" type="button">⚔️<br>CHÉM</button>
+<!-- Leaderboard Sheet -->
+<div class="sheet-bg" id="lbSheet" onclick="if(event.target===this)closeSheet('lbSheet')">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>🏆 Bảng Xếp Hạng</h2>
+      <button class="btn-ghost" onclick="closeSheet('lbSheet')">Đóng</button>
+    </div>
+    <div id="lbBody"></div>
+  </div>
+</div>
+
+<!-- Account Sheet -->
+<div class="sheet-bg" id="accSheet" onclick="if(event.target===this)closeSheet('accSheet')">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>👤 Tài Khoản</h2>
+      <button class="btn-ghost" onclick="closeSheet('accSheet')">Đóng</button>
+    </div>
+    <div id="accBody"></div>
+  </div>
+</div>
+
+<!-- Settings Sheet (No Firebase DB URL input) -->
+<div class="sheet-bg" id="setSheet" onclick="if(event.target===this)closeSheet('setSheet')">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>⚙️ Cài Đặt</h2>
+      <button class="btn-ghost" onclick="closeSheet('setSheet')">Đóng</button>
+    </div>
+    <div class="stack">
+      <div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:5px">Tên nhân vật</div>
+        <div class="row">
+          <input class="field" id="setNameInput" maxlength="20" style="flex:1" />
+          <button class="btn-blue" onclick="saveDisplayName()">Lưu</button>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:5px">Chất lượng đồ họa</div>
+        <div class="seg">
+          <button id="q-low" onclick="setQuality('low')">Thấp</button>
+          <button id="q-med" onclick="setQuality('med')">Trung bình</button>
+          <button id="q-high" onclick="setQuality('high')">Cao</button>
+        </div>
+      </div>
+      <div class="card-panel" style="margin:0">
+        <div class="row" style="margin-bottom:8px">
+          <strong>Âm thanh Web Audio</strong>
+          <button class="btn-ok" id="audioToggleBtn" onclick="toggleAudio()">BẬT</button>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:4px">Âm lượng nhạc nền: <span id="bgmVolLabel">35%</span></div>
+        <input type="range" id="bgmVolSlider" min="0" max="100" value="35" oninput="setBgmVolume(this.value)" />
+      </div>
+      <div class="row card-panel" style="margin:0">
+        <span style="font-size:13px" id="setLoggedUser">Đã đăng nhập</span>
+        <button class="btn-danger" onclick="logoutAccount()">Đăng xuất</button>
       </div>
     </div>
-
-    <div id="raceControls" class="race-pad hidden">
-      <button id="raceLeft" class="race-ctrl" type="button">◀</button>
-      <button id="raceNitro" class="nitro-btn" type="button">⚡ NITRO SẴN</button>
-      <button id="raceRight" class="race-ctrl" type="button">▶</button>
-    </div>
   </div>
+</div>
 
-  <script>
-    // Dán URL Firebase Realtime Database để đồng bộ TIN, tài khoản & điểm xuyên máy:
-    const FIREBASE_DB_URL = '';
-    const CHANNEL_NAME = 'dongaming_v13_sync';
-    const NOTICES_KEY = 'dongaming_v14_notices';
-    const STORE_KEY = 'dongaming_v14_profiles_v1';
+<!-- Mini-game Overlay -->
+<div class="game-overlay" id="gameOverlay">
+  <div class="game-hud">
+    <span id="hudGameTitle">Game</span>
+    <span id="hudGameStats">Màn 1/30</span>
+    <button class="btn-ghost" onclick="exitGame()">Thoát</button>
+  </div>
+  <div class="game-canvas-wrap">
+    <canvas id="gameCanvas" class="full"></canvas>
+  </div>
+  <div class="touch-bar" id="touchBar"></div>
+</div>
 
-    const SKINS = [
-      { id:'don_draco', name:'Don Draco', tier:'STANDARD', badge:'b-std', price:0, hat:'#111827', shirt:'#0ea5e9', cheek:'#fb7185', desc:'Trang phục chibi xanh đặc trưng.' },
-      { id:'tieu_hoa', name:'Tiểu Hỏa', tier:'RARE', badge:'b-rare', price:250, hat:'#991b1b', shirt:'#f97316', cheek:'#fde047', desc:'Áo choàng lửa rực cháy.' },
-      { id:'bang_bac_ha', name:'Băng Bạc Hà', tier:'RARE', badge:'b-rare', price:350, hat:'#0f766e', shirt:'#2dd4bf', cheek:'#bae6fd', desc:'Phong cách băng mát lạnh.' },
-      { id:'set_tim', name:'Sét Tím', tier:'EPIC', badge:'b-epic', price:500, hat:'#4c1d95', shirt:'#a855f7', cheek:'#f0abfc', desc:'Năng lượng sấm sét tím.' }
-    ];
+<div class="toast" id="toast"></div>
 
-    const DEFAULT_NOTICES = [
-      { id:'n1', pinned:true, date:'2026-12-31', title:'Chào mừng đến với DonGaming v1.4!', body:'Đã mở 30 màn Đua xe Chibi (có chiêu ULTI Boss: Vệt Lửa, Sóng Băng, Sét Đánh, Bom Năng Lượng) & 30 màn Rocket Kiếm Chém (Động Đất + Thét Ra Lửa). Hỗ trợ đa tài khoản & sao lưu JSON.' },
-      { id:'n2', pinned:false, date:'2026-12-30', title:'Mẹo chiến đấu Rocket', body:'Dùng CHÉM cận chiến để phá tan đạn Boss ở cự ly gần, kết hợp Đ.ĐẤT để làm choáng & ngắt ULTI Boss, sau đó dùng LỬA thiêu đốt liên tục.' }
-    ];
+<script>
+// Gắn link Firebase Realtime Database tại đây khi triển khai online
+const FIREBASE_DB_URL = "";
 
-    function defaultProfile() {
-      return { coins:1000, skin:'don_draco', owned:['don_draco'], sound:true, volume:0.7, quality:'medium', history:[] };
-    }
+const SESSION_KEY = "dongaming_session_v15";
+const REGISTRY_KEY = "dongaming_v15_registry";
+const ACC_PREFIX = "dongaming_v15_acc_data_";
+const FRIENDS_PREFIX = "dongaming_v15_friends_";
+const CHAT_PREFIX = "dongaming_v15_chats_";
+const PREF_QUALITY_KEY = "dongaming_v15_quality";
+const PREF_AUDIO_KEY = "dongaming_v15_audio";
+const PREF_BGM_KEY = "dongaming_bgm_vol_v15";
 
-    let store = (() => {
-      try {
-        const d = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
-        return Object.assign({ active:'default', profiles:{ default: defaultProfile() } }, d);
-      } catch { return { active:'default', profiles:{ default: defaultProfile() } }; }
-    })();
+function normalizeUsername(u){
+  return String(u || "").trim().toLowerCase();
+}
+function isValidUsername(u){
+  return /^[a-zA-Z0-9_]{3,20}$/.test(String(u || "").trim());
+}
+async function hashPass(pass){
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(pass)));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,"0")).join("");
+}
 
-    function curProfile() {
-      if (!store.profiles[store.active]) store.profiles[store.active] = defaultProfile();
-      return store.profiles[store.active];
-    }
+// Catalog
+const OUTFITS = Array.from({length:35}, (_,i) => {
+  const idx = i + 1;
+  const legendary = idx >= 31;
+  const rare = !legendary && idx >= 18;
+  const palette = [
+    ["#2596ff","#0f172a","#fde047"],["#ef4444","#1e1b4b","#fca5a5"],["#10b981","#064e3b","#6ee7b7"],
+    ["#a855f7","#2e1065","#e9d5ff"],["#f97316","#431407","#fed7aa"],["#06b6d4","#083344","#a5f3fc"],
+    ["#ec4899","#500724","#fbcfe8"],["#eab308","#422006","#fef08a"]
+  ][i % 8];
+  const names = [
+    "Don Draco","Cyber Pilot","Neon Ronin","Shadow Blade","Frost Mage","Solar Knight","Storm Lancer","Aqua Striker",
+    "Crimson Ace","Jade Monk","Volt Hunter","Lunar Archer","Magma Guard","Star Warden","Venom Rogue","Cobalt Paladin",
+    "Amber Nomad","Prism Ranger","Titan Core","Mirage Thief","Nova Rider","Obsidian Duke","Zephyr Scout","Blitz Striker",
+    "Glacier Sage","Cinder Duelist","Aura Mystic","Phantom Ops","Rift Walker","Valkyrie X",
+    "Thiên Long","Hỏa Phượng","Vực Thẳm","Lôi Thần","Ngân Hà"
+  ];
+  return {
+    id: "out_" + idx,
+    name: names[i] || ("Chibi #" + idx),
+    rarity: legendary ? "LEGENDARY" : rare ? "RARE" : "COMMON",
+    price: legendary ? 45000 : rare ? 8000 + i * 600 : 1200 + i * 250,
+    main: palette[0], sub: palette[1], trim: palette[2]
+  };
+});
 
-    function saveStore() {
-      localStorage.setItem(STORE_KEY, JSON.stringify(store));
-      const p = curProfile();
-      document.getElementById('topName').textContent = store.active === 'default' ? 'Don_Draco' : store.active;
-      document.getElementById('topCoins').textContent = p.coins;
-      document.getElementById('hudCoins').textContent = p.coins;
-      if (FIREBASE_DB_URL) {
-        fetch(`${FIREBASE_DB_URL.replace(/\/$/,'')}/dongaming/players/${encodeURIComponent(store.active)}.json`, {
-          method:'PUT', headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({ acc:store.active, coins:p.coins, skin:p.skin, historyCount:p.history.length, updatedAt:Date.now() })
-        }).catch(()=>{});
-      }
-    }
+const SWORDS = [
+  {id:"sw_none",name:"Tay Không",rarity:"COMMON",price:0,color:"#94a3b8",glow:"#cbd5e1",style:"none"},
+  {id:"sw_1",name:"Thiết Kiếm",rarity:"COMMON",price:2500,color:"#cbd5e1",glow:"#e2e8f0",style:"blade"},
+  {id:"sw_2",name:"Lam Quang Kiếm",rarity:"RARE",price:9500,color:"#38bdf8",glow:"#00e5ff",style:"frost"},
+  {id:"sw_3",name:"Đao Lôi Tím",rarity:"RARE",price:22000,color:"#c084fc",glow:"#a855f7",style:"volt"},
+  {id:"sw_4",name:"Huyết Nguyệt Đao",rarity:"RARE",price:32000,color:"#fb7185",glow:"#f43f5e",style:"crimson"},
+  {id:"sw_5",name:"Thiên Long Kiêm",rarity:"LEGENDARY",price:50000,color:"#fde047",glow:"#38bdf8",style:"dragon"},
+  {id:"sw_6",name:"Hỏa Phượng Trảm",rarity:"LEGENDARY",price:50000,color:"#fb923c",glow:"#ff3d00",style:"phoenix"},
+  {id:"sw_7",name:"Vực Thẳm Đoạt Hồn",rarity:"LEGENDARY",price:50000,color:"#e879f9",glow:"#7c3aed",style:"void"}
+];
 
-    function drawChibi(ctx, x, y, scale, skinId, ringColor='#38bdf8') {
-      const sk = SKINS.find(s => s.id === skinId) || SKINS[0];
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(scale, scale);
-      // Vòng sáng chân
-      ctx.strokeStyle = ringColor;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.ellipse(0, 42, 34, 11, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      // Thân
-      ctx.fillStyle = sk.shirt;
-      ctx.beginPath();
-      ctx.roundRect(-20, 8, 40, 32, 12);
-      ctx.fill();
-      // Đầu
-      ctx.fillStyle = '#fde6d8';
-      ctx.beginPath();
-      ctx.arc(0, -10, 26, 0, Math.PI * 2);
-      ctx.fill();
-      // Tóc / mũ
-      ctx.fillStyle = sk.hat;
-      ctx.beginPath();
-      ctx.arc(0, -16, 26, Math.PI, 0);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(0, -44, 8, 0, Math.PI * 2);
-      ctx.fill();
-      // Mắt & má
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath(); ctx.arc(-9, -8, 3.6, 0, Math.PI*2); ctx.arc(9, -8, 3.6, 0, Math.PI*2); ctx.fill();
-      ctx.fillStyle = sk.cheek;
-      ctx.beginPath(); ctx.arc(-15, 0, 4.5, 0, Math.PI*2); ctx.arc(15, 0, 4.5, 0, Math.PI*2); ctx.fill();
-      ctx.restore();
-    }
+const GEARS = [
+  {id:"gr_none",name:"Không Phụ Kiện",rarity:"COMMON",price:0,color:"#94a3b8",style:"none"},
+  {id:"gr_bag",name:"Túi DC Mini",rarity:"COMMON",price:3500,color:"#fbbf24",style:"bag"},
+  {id:"gr_ammo",name:"Hộp Đạn Lôi",rarity:"RARE",price:12000,color:"#a855f7",style:"ammo"},
+  {id:"gr_wing",name:"Cánh Rồng Xanh",rarity:"RARE",price:24000,color:"#22d3ee",style:"wing"},
+  {id:"gr_pet",name:"Linh Thú Bay Kèm",rarity:"LEGENDARY",price:48000,color:"#f472b6",style:"pet"}
+];
 
-    // Hero chibi animation
-    const heroCtx = document.getElementById('heroCanvas').getContext('2d');
-    function heroLoop(t) {
-      heroCtx.clearRect(0,0,220,220);
-      const bob = Math.sin(t/420) * 6;
-      drawChibi(heroCtx, 110, 122 + bob, 1.55, curProfile().skin);
-      requestAnimationFrame(heroLoop);
-    }
-    requestAnimationFrame(heroLoop);
+// State
+let currentKey = null;
+let currentProfile = null;
+let authMode = "login";
+let shopTab = "outfit";
+let previewItem = {type:"outfit", id:"out_1"};
+let friendTab = "list";
+let activeChatPeer = null;
+let chatPollTimer = null;
 
-    // Stage Selector
-    let selectorMode = 'race', selectorPart = 1;
-    function stageReward(mode, n) {
-      return mode === 'race' ? 55 + (n - 1) * 12 : 65 + (n - 1) * 15;
-    }
-    function openStageSelector(mode) {
-      selectorMode = mode;
-      selectorPart = 1;
-      document.getElementById('stageTitle').textContent = mode === 'race' ? '🏎️ Đua Xe Chibi (30 Màn)' : '⚔️ Rocket Kiếm Chém (30 Màn)';
-      document.querySelectorAll('#stageModal .tab').forEach(t => t.classList.toggle('active', Number(t.dataset.part) === 1));
-      renderStages();
-      document.getElementById('stageModal').classList.remove('hidden');
-    }
-    function renderStages() {
-      const desc = selectorMode === 'race'
-        ? (selectorPart===1 ? 'Đường phố tươi sáng, né cọc & Vệt Lửa.' : selectorPart===2 ? 'Sóng Băng & Sét Đánh liên hoàn.' : 'Bom Năng Lượng & Boss ULTI.')
-        : (selectorPart===1 ? 'Làm quen kiếm chém & các Boss dễ.' : selectorPart===2 ? 'Động Đất ngắt chiêu & quái đông.' : 'Boss cuối & đạn dày đặc.');
-      document.getElementById('stageDesc').textContent = desc;
-      const start = (selectorPart - 1) * 10 + 1;
-      const grid = document.getElementById('stageGrid');
-      grid.innerHTML = '';
-      for (let i = 0; i < 10; i++) {
-        const n = start + i;
-        const b = document.createElement('button');
-        b.className = 'stage-btn';
-        b.type = 'button';
-        b.innerHTML = `<span>${n}</span><small>🪙 ${stageReward(selectorMode, n)}</small>`;
-        b.onclick = () => { document.getElementById('stageModal').classList.add('hidden'); startGame(selectorMode, n); };
-        grid.appendChild(b);
-      }
-    }
-    document.querySelectorAll('#stageModal .tab').forEach(t => t.onclick = () => {
-      selectorPart = Number(t.dataset.part);
-      document.querySelectorAll('#stageModal .tab').forEach(x => x.classList.toggle('active', x === t));
-      renderStages();
+let quality = localStorage.getItem(PREF_QUALITY_KEY) || "high";
+let audioEnabled = (localStorage.getItem(PREF_AUDIO_KEY) || "1") === "1";
+let bgmVolPct = Math.max(0, Math.min(100, Number(localStorage.getItem(PREF_BGM_KEY) ?? 35)));
+
+function defaultProfile(key, displayName){
+  return {
+    key,
+    username: displayName || key,
+    coins: 500,
+    ownedOutfits: ["out_1"],
+    ownedSwords: ["sw_none"],
+    ownedGears: ["gr_none"],
+    equippedOutfit: "out_1",
+    equippedSword: "sw_none",
+    equippedGear: "gr_none",
+    botDamageTotal: 0,
+    raceStage: 1,
+    rocketStage: 1,
+    bjWins: 0,
+    bjLosses: 0,
+    history: []
+  };
+}
+
+// Toast
+let toastTimer = null;
+function toast(msg){
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+}
+
+// Web Audio API (SFX + Soft Ambient/Lo-Fi BGM)
+let audioCtx = null, bgmGain = null, bgmTimer = null, bgmStep = 0;
+function ensureAudio(){
+  if(!audioCtx){
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if(!Ctx) return null;
+    audioCtx = new Ctx();
+    bgmGain = audioCtx.createGain();
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 950;
+    bgmGain.gain.value = (bgmVolPct / 100) * 0.045;
+    bgmGain.connect(filter);
+    filter.connect(audioCtx.destination);
+  }
+  if(audioCtx.state === "suspended") audioCtx.resume().catch(()=>{});
+  return audioCtx;
+}
+function playSfx(type){
+  if(!audioEnabled) return;
+  const ctx = ensureAudio();
+  if(!ctx) return;
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  if(type === "click"){ osc.type="triangle"; osc.frequency.setValueAtTime(520,now); g.gain.setValueAtTime(0.03,now); g.gain.exponentialRampToValueAtTime(0.0008,now+0.07); osc.connect(g); g.connect(ctx.destination); osc.start(now); osc.stop(now+0.08); }
+  else if(type === "slash"){ osc.type="sawtooth"; osc.frequency.setValueAtTime(680,now); osc.frequency.exponentialRampToValueAtTime(160,now+0.14); g.gain.setValueAtTime(0.035,now); g.gain.exponentialRampToValueAtTime(0.0008,now+0.15); osc.connect(g); g.connect(ctx.destination); osc.start(now); osc.stop(now+0.16); }
+  else if(type === "win"){ osc.type="sine"; osc.frequency.setValueAtTime(523.25,now); osc.frequency.setValueAtTime(659.25,now+0.09); osc.frequency.setValueAtTime(783.99,now+0.18); g.gain.setValueAtTime(0.045,now); g.gain.exponentialRampToValueAtTime(0.0008,now+0.36); osc.connect(g); g.connect(ctx.destination); osc.start(now); osc.stop(now+0.38); }
+  else if(type === "hit"){ osc.type="square"; osc.frequency.setValueAtTime(180,now); osc.frequency.exponentialRampToValueAtTime(70,now+0.12); g.gain.setValueAtTime(0.03,now); g.gain.exponentialRampToValueAtTime(0.0008,now+0.13); osc.connect(g); g.connect(ctx.destination); osc.start(now); osc.stop(now+0.14); }
+}
+function startBgm(){
+  if(!audioEnabled || bgmTimer) return;
+  const ctx = ensureAudio();
+  if(!ctx) return;
+  const chords = [
+    [261.63, 329.63, 392.00], // C
+    [220.00, 261.63, 329.63], // Am
+    [174.61, 220.00, 261.63], // F
+    [196.00, 246.94, 293.66]  // G
+  ];
+  bgmTimer = setInterval(() => {
+    if(!audioEnabled || !audioCtx || !bgmGain) return;
+    const chord = chords[bgmStep % chords.length];
+    bgmStep++;
+    const now = audioCtx.currentTime;
+    chord.forEach((freq, i) => {
+      const o = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      o.type = i === 0 ? "sine" : "triangle";
+      o.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.28, now + 0.35);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 2.1);
+      o.connect(g); g.connect(bgmGain);
+      o.start(now); o.stop(now + 2.2);
     });
-    document.getElementById('openRaceStages').onclick = () => openStageSelector('race');
-    document.getElementById('openRocketStages').onclick = () => openStageSelector('rocket');
-    document.getElementById('closeStageModal').onclick = () => document.getElementById('stageModal').classList.add('hidden');
+  }, 2200);
+}
+function stopBgm(){
+  clearInterval(bgmTimer);
+  bgmTimer = null;
+}
+function setBgmVolume(val){
+  bgmVolPct = Math.max(0, Math.min(100, Number(val)));
+  localStorage.setItem(PREF_BGM_KEY, String(bgmVolPct));
+  document.getElementById("bgmVolLabel").textContent = bgmVolPct + "%";
+  if(bgmGain && audioCtx){
+    bgmGain.gain.setTargetAtTime((bgmVolPct / 100) * 0.045, audioCtx.currentTime, 0.05);
+  }
+}
+function toggleAudio(){
+  audioEnabled = !audioEnabled;
+  localStorage.setItem(PREF_AUDIO_KEY, audioEnabled ? "1" : "0");
+  syncSettingsUI();
+  if(audioEnabled) startBgm(); else stopBgm();
+}
+document.addEventListener("pointerdown", () => { if(audioEnabled && currentKey) startBgm(); }, {once:false});
 
-    // Info Modals (Shop, Tin, Lịch sử, Cài đặt)
-    let historyFilter = 'ALL';
-    async function getNotices() {
-      let arr = [];
-      try { arr = JSON.parse(localStorage.getItem(NOTICES_KEY) || '[]'); } catch {}
-      if (FIREBASE_DB_URL) {
-        try {
-          const r = await fetch(`${FIREBASE_DB_URL.replace(/\/$/,'')}/dongaming/notices.json`);
-          const j = await r.json();
-          if (Array.isArray(j)) arr = j;
-          else if (j && typeof j === 'object') arr = Object.values(j);
-        } catch {}
+// Storage + Firebase helpers
+function getLocalRegistry(){
+  try{ return JSON.parse(localStorage.getItem(REGISTRY_KEY) || "{}"); }catch{ return {}; }
+}
+function setLocalRegistry(reg){
+  localStorage.setItem(REGISTRY_KEY, JSON.stringify(reg));
+}
+async function fbGet(path){
+  if(!FIREBASE_DB_URL) return null;
+  const base = FIREBASE_DB_URL.replace(/\/+$/,"");
+  const r = await fetch(`${base}/${path}.json`);
+  if(!r.ok) return null;
+  return r.json();
+}
+async function fbSet(path, data){
+  if(!FIREBASE_DB_URL) return;
+  const base = FIREBASE_DB_URL.replace(/\/+$/,"");
+  await fetch(`${base}/${path}.json`, {method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)}).catch(()=>{});
+}
+
+function loadLocalProfile(key, displayName){
+  try{
+    const raw = localStorage.getItem(ACC_PREFIX + key);
+    if(raw) return {...defaultProfile(key, displayName), ...JSON.parse(raw), key};
+  }catch{}
+  return defaultProfile(key, displayName);
+}
+function saveProfile(){
+  if(!currentKey || !currentProfile) return;
+  currentProfile.key = currentKey;
+  localStorage.setItem(ACC_PREFIX + currentKey, JSON.stringify(currentProfile));
+  const reg = getLocalRegistry();
+  if(reg[currentKey]){
+    reg[currentKey].username = currentProfile.username;
+    reg[currentKey].coins = currentProfile.coins;
+    reg[currentKey].botDamageTotal = currentProfile.botDamageTotal || 0;
+    reg[currentKey].equippedOutfit = currentProfile.equippedOutfit;
+    setLocalRegistry(reg);
+  }
+  if(FIREBASE_DB_URL){
+    fbSet(`dongaming/players/${currentKey}`, {
+      key: currentKey,
+      username: currentProfile.username,
+      coins: currentProfile.coins,
+      ownedOutfits: currentProfile.ownedOutfits,
+      ownedSwords: currentProfile.ownedSwords,
+      ownedGears: currentProfile.ownedGears,
+      equippedOutfit: currentProfile.equippedOutfit,
+      equippedSword: currentProfile.equippedSword,
+      equippedGear: currentProfile.equippedGear,
+      botDamageTotal: currentProfile.botDamageTotal || 0,
+      raceStage: currentProfile.raceStage || 1,
+      rocketStage: currentProfile.rocketStage || 1,
+      bjWins: currentProfile.bjWins || 0,
+      bjLosses: currentProfile.bjLosses || 0,
+      history: (currentProfile.history || []).slice(0, 30)
+    });
+  }
+  updateHud();
+}
+
+function updateHud(){
+  if(!currentProfile) return;
+  document.getElementById("hudUser").textContent = "🐉 " + currentProfile.username;
+  document.getElementById("hudCoins").textContent = "● " + Number(currentProfile.coins || 0).toLocaleString("vi-VN") + " DC";
+  refreshFriendDot();
+}
+
+// Auth Gate
+function switchAuthTab(mode){
+  authMode = mode;
+  document.getElementById("tabLogin").classList.toggle("active", mode==="login");
+  document.getElementById("tabRegister").classList.toggle("active", mode==="register");
+  document.getElementById("authSubmit").textContent = mode==="login" ? "Đăng nhập" : "Đăng ký";
+  document.getElementById("authErr").textContent = "";
+}
+async function submitAuth(e){
+  e.preventDefault();
+  const rawName = document.getElementById("authUser").value.trim();
+  const pass = document.getElementById("authPass").value;
+  const errEl = document.getElementById("authErr");
+  if(!isValidUsername(rawName)){
+    errEl.textContent = "Tên tài khoản chỉ gồm chữ, số, _ (3–20 ký tự).";
+    return;
+  }
+  const key = normalizeUsername(rawName);
+  const passHash = await hashPass(pass);
+  const reg = getLocalRegistry();
+  let fbEntry = null;
+  if(FIREBASE_DB_URL){
+    fbEntry = await fbGet(`dongaming/auth/${key}`);
+  }
+  const existing = fbEntry || reg[key];
+
+  if(authMode === "register"){
+    if(existing){
+      errEl.textContent = "Tên tài khoản này đã tồn tại (không phân biệt hoa/thường).";
+      return;
+    }
+    const entry = {key, username: rawName, passHash, createdAt: Date.now()};
+    reg[key] = {...entry, coins:500, botDamageTotal:0, equippedOutfit:"out_1"};
+    setLocalRegistry(reg);
+    if(FIREBASE_DB_URL) await fbSet(`dongaming/auth/${key}`, entry);
+    currentKey = key;
+    currentProfile = defaultProfile(key, rawName);
+    localStorage.setItem(SESSION_KEY, key);
+    saveProfile();
+    unlockGame();
+    toast("Đăng ký thành công! Tặng 500 DC");
+  } else {
+    if(!existing || existing.passHash !== passHash){
+      errEl.textContent = "Sai tên tài khoản hoặc mật khẩu.";
+      return;
+    }
+    reg[key] = {...reg[key], ...existing};
+    setLocalRegistry(reg);
+    currentKey = key;
+    let prof = loadLocalProfile(key, existing.username || rawName);
+    if(FIREBASE_DB_URL){
+      const cloud = await fbGet(`dongaming/players/${key}`);
+      if(cloud) prof = {...prof, ...cloud, key};
+    }
+    currentProfile = prof;
+    localStorage.setItem(SESSION_KEY, key);
+    saveProfile();
+    unlockGame();
+    toast("Chào mừng " + currentProfile.username + "!");
+  }
+}
+function unlockGame(){
+  document.getElementById("authGate").style.display = "none";
+  previewItem = {type:"outfit", id: currentProfile.equippedOutfit || "out_1"};
+  updateHud();
+  syncSettingsUI();
+  if(audioEnabled) startBgm();
+}
+function logoutAccount(){
+  stopBgm();
+  clearInterval(chatPollTimer);
+  activeChatPeer = null;
+  currentKey = null;
+  currentProfile = null;
+  localStorage.removeItem(SESSION_KEY);
+  document.querySelectorAll(".sheet-bg").forEach(s => s.classList.remove("open"));
+  document.getElementById("authGate").style.display = "flex";
+  document.getElementById("authPass").value = "";
+  toast("Đã đăng xuất");
+}
+
+// Drawing Helpers (Chibi, Swords 64x64, Accessories 64x64)
+function getOutfit(id){ return OUTFITS.find(x=>x.id===id) || OUTFITS[0]; }
+function getSword(id){ return SWORDS.find(x=>x.id===id) || SWORDS[0]; }
+function getGear(id){ return GEARS.find(x=>x.id===id) || GEARS[0]; }
+
+function drawSwordShape(ctx, sw, t){
+  if(!sw || sw.style === "none") return;
+  ctx.save();
+  if(quality !== "low"){
+    ctx.shadowColor = sw.glow;
+    ctx.shadowBlur = quality === "high" ? 14 : 7;
+  }
+  // Hilt
+  ctx.fillStyle = "#92400e";
+  ctx.fillRect(-3, 14, 6, 12);
+  // Guard
+  ctx.fillStyle = sw.color;
+  ctx.fillRect(-10, 11, 20, 4);
+  // Blade
+  ctx.beginPath();
+  ctx.moveTo(-4, 11);
+  ctx.lineTo(-5, -24);
+  ctx.lineTo(0, -34);
+  ctx.lineTo(5, -24);
+  ctx.lineTo(4, 11);
+  ctx.closePath();
+  ctx.fillStyle = sw.color;
+  ctx.fill();
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  if(sw.rarity === "LEGENDARY" && quality !== "low"){
+    ctx.strokeStyle = sw.glow;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, -32 + ((t*24)%18));
+    ctx.lineTo(0, -8 + ((t*24)%18));
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawSwordIcon(canvas, sw){
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0,0,w,h);
+  const rad = ctx.createRadialGradient(w/2,h/2,4,w/2,h/2,w*0.48);
+  rad.addColorStop(0, (sw.glow || "#38bdf8") + "44");
+  rad.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = rad;
+  ctx.fillRect(0,0,w,h);
+  ctx.save();
+  ctx.translate(w/2, h/2 + 4);
+  ctx.rotate(Math.PI/4);
+  drawSwordShape(ctx, sw, 0.3);
+  ctx.restore();
+}
+
+function drawAccessoryIcon(canvas, gr){
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0,0,w,h);
+  const rad = ctx.createRadialGradient(w/2,h/2,4,w/2,h/2,w*0.48);
+  rad.addColorStop(0, (gr.color || "#38bdf8") + "44");
+  rad.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = rad;
+  ctx.fillRect(0,0,w,h);
+  ctx.save();
+  ctx.translate(w/2, h/2);
+  if(gr.style === "bag"){
+    ctx.fillStyle = gr.color;
+    ctx.beginPath(); ctx.roundRect(-16,-14,32,30,8); ctx.fill();
+    ctx.fillStyle = "#fef08a"; ctx.fillRect(-5,-4,10,8);
+  } else if(gr.style === "ammo"){
+    ctx.fillStyle = "#581c87"; ctx.beginPath(); ctx.roundRect(-16,-12,32,26,6); ctx.fill();
+    ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.5; ctx.strokeRect(-12,-8,24,18);
+  } else if(gr.style === "wing"){
+    ctx.fillStyle = gr.color;
+    ctx.beginPath(); ctx.moveTo(0,4); ctx.lineTo(-28,-16); ctx.lineTo(-18,8); ctx.lineTo(-26,18); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0,4); ctx.lineTo(28,-16); ctx.lineTo(18,8); ctx.lineTo(26,18); ctx.closePath(); ctx.fill();
+  } else if(gr.style === "pet"){
+    ctx.fillStyle = gr.color;
+    ctx.beginPath(); ctx.arc(0,0,15,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(-5,-2,3,0,Math.PI*2); ctx.arc(5,-2,3,0,Math.PI*2); ctx.fill();
+  } else {
+    ctx.strokeStyle = "#64748b"; ctx.setLineDash([4,4]); ctx.strokeRect(-14,-14,28,28);
+  }
+  ctx.restore();
+}
+
+function drawChibiTo(ctx, x, y, scale, outfit, sword, gear, t){
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  // Pedestal / shadow
+  ctx.fillStyle = "rgba(0,0,0,.35)";
+  ctx.beginPath(); ctx.ellipse(0, 26, 22, 6, 0, 0, Math.PI*2); ctx.fill();
+
+  if(outfit.rarity === "LEGENDARY" && quality !== "low"){
+    ctx.strokeStyle = outfit.trim + "88";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(0, 26, 26 + Math.sin(t*5)*3, 8, 0, 0, Math.PI*2); ctx.stroke();
+  }
+
+  // Accessory behind body
+  if(gear.style === "wing"){
+    const flap = Math.sin(t*8) * 0.28;
+    ctx.save(); ctx.translate(-12, 2); ctx.rotate(-0.35 + flap);
+    ctx.fillStyle = gear.color;
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-24,-18); ctx.lineTo(-14,8); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.save(); ctx.translate(12, 2); ctx.rotate(0.35 - flap);
+    ctx.fillStyle = gear.color;
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(24,-18); ctx.lineTo(14,8); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  } else if(gear.style === "pet"){
+    const py = -18 + Math.sin(t*5)*5;
+    ctx.fillStyle = gear.color;
+    ctx.beginPath(); ctx.arc(-28, py, 7, 0, Math.PI*2); ctx.fill();
+  } else if(gear.style === "bag" || gear.style === "ammo"){
+    ctx.fillStyle = gear.color;
+    ctx.beginPath(); ctx.roundRect(-20, -2, 10, 18, 4); ctx.fill();
+  }
+
+  // Body
+  ctx.fillStyle = outfit.sub;
+  ctx.beginPath(); ctx.roundRect(-13, 2, 26, 22, 9); ctx.fill();
+  ctx.strokeStyle = outfit.main; ctx.lineWidth = 2; ctx.stroke();
+
+  // Head
+  ctx.fillStyle = outfit.main;
+  ctx.beginPath(); ctx.arc(0, -10, 16, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = outfit.trim; ctx.lineWidth = 1.6; ctx.stroke();
+
+  // Face visor
+  ctx.fillStyle = "#fde68a";
+  ctx.beginPath(); ctx.roundRect(-10, -15, 20, 11, 5); ctx.fill();
+  ctx.fillStyle = "#0f172a";
+  ctx.beginPath(); ctx.arc(-4, -10, 2.2, 0, Math.PI*2); ctx.arc(4, -10, 2.2, 0, Math.PI*2); ctx.fill();
+
+  // Sword held cleanly to the side (never blocking face)
+  if(sword && sword.style !== "none"){
+    ctx.save();
+    ctx.translate(21, 6);
+    ctx.rotate(0.45 + Math.sin(t*4)*0.08);
+    drawSwordShape(ctx, sword, t);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+// Lobby Animation
+const lobbyCanvas = document.getElementById("lobbyCanvas");
+const lobbyCtx = lobbyCanvas.getContext("2d");
+function resizeCanvas(c){
+  const r = c.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, quality === "low" ? 1 : 2);
+  if(c.width !== Math.floor(r.width*dpr) || c.height !== Math.floor(r.height*dpr)){
+    c.width = Math.floor(r.width*dpr);
+    c.height = Math.floor(r.height*dpr);
+  }
+  return dpr;
+}
+function renderLobbyLoop(now){
+  const dpr = resizeCanvas(lobbyCanvas);
+  const w = lobbyCanvas.width / dpr, h = lobbyCanvas.height / dpr;
+  lobbyCtx.save();
+  lobbyCtx.scale(dpr, dpr);
+  lobbyCtx.clearRect(0,0,w,h);
+  const t = now * 0.001;
+  const count = quality === "high" ? 24 : quality === "med" ? 12 : 5;
+  lobbyCtx.fillStyle = "rgba(180,225,255,.45)";
+  for(let i=0;i<count;i++){
+    const sx = ((i*97 + t*14*(1+(i%3)*0.3)) % w);
+    const sy = ((i*53 + Math.sin(t+i)*12) % h);
+    lobbyCtx.beginPath(); lobbyCtx.arc(sx, sy, 1.4 + (i%2), 0, Math.PI*2); lobbyCtx.fill();
+  }
+  const prof = currentProfile || defaultProfile("guest","Don_Draco");
+  drawChibiTo(lobbyCtx, w/2, h*0.62 + Math.sin(t*2.4)*4, 2.05,
+    getOutfit(prof.equippedOutfit), getSword(prof.equippedSword), getGear(prof.equippedGear), t);
+  lobbyCtx.restore();
+  requestAnimationFrame(renderLobbyLoop);
+}
+requestAnimationFrame(renderLobbyLoop);
+
+// Sheets & Shop
+function openSheet(id){ playSfx("click"); document.getElementById(id).classList.add("open"); }
+function closeSheet(id){ playSfx("click"); document.getElementById(id).classList.remove("open"); if(id==="friendsSheet"){ clearInterval(chatPollTimer); activeChatPeer=null; } }
+
+function openShop(){
+  previewItem = {type:"outfit", id: currentProfile.equippedOutfit || "out_1"};
+  setShopTab("outfit");
+  openSheet("shopSheet");
+}
+function setShopTab(tab){
+  shopTab = tab;
+  ["outfit","sword","gear"].forEach(k => document.getElementById("stab-"+k).classList.toggle("active", k===tab));
+  renderShop();
+}
+function resetShopPreview(){
+  if(shopTab === "sword") previewItem = {type:"sword", id: currentProfile.equippedSword || "sw_none"};
+  else if(shopTab === "gear") previewItem = {type:"gear", id: currentProfile.equippedGear || "gr_none"};
+  else previewItem = {type:"outfit", id: currentProfile.equippedOutfit || "out_1"};
+  renderShop();
+}
+function selectPreview(type, id){
+  playSfx("click");
+  previewItem = {type, id};
+  renderShop();
+}
+function renderShop(){
+  document.getElementById("shopSub").textContent = Number(currentProfile.coins||0).toLocaleString("vi-VN") + " DC • Chạm thẻ để xem thử";
+  const list = shopTab === "outfit" ? OUTFITS : shopTab === "sword" ? SWORDS : GEARS;
+  const ownedKey = shopTab === "outfit" ? "ownedOutfits" : shopTab === "sword" ? "ownedSwords" : "ownedGears";
+  const eqKey = shopTab === "outfit" ? "equippedOutfit" : shopTab === "sword" ? "equippedSword" : "equippedGear";
+  const typeName = shopTab === "outfit" ? "outfit" : shopTab === "sword" ? "sword" : "gear";
+  const grid = document.getElementById("shopGrid");
+  grid.innerHTML = "";
+  list.forEach(item => {
+    const owned = (currentProfile[ownedKey] || []).includes(item.id);
+    const equipped = currentProfile[eqKey] === item.id;
+    const isSel = previewItem.type === typeName && previewItem.id === item.id;
+    const card = document.createElement("div");
+    card.className = "item-card" + (isSel ? " selected" : "");
+    card.onclick = () => selectPreview(typeName, item.id);
+    const cv = document.createElement("canvas");
+    cv.width = 64; cv.height = 64; cv.style.width = "64px"; cv.style.height = "64px";
+    if(typeName === "sword") drawSwordIcon(cv, item);
+    else if(typeName === "gear") drawAccessoryIcon(cv, item);
+    else {
+      const c = cv.getContext("2d");
+      drawChibiTo(c, 32, 38, 0.9, item, getSword("sw_none"), getGear("gr_none"), 0.2);
+    }
+    const btn = document.createElement("button");
+    btn.style.width = "100%";
+    btn.onclick = (e) => { e.stopPropagation(); buyOrEquip(typeName, item.id); };
+    if(equipped){ btn.className = "btn-ok"; btn.textContent = "Đang mặc"; }
+    else if(owned){ btn.className = "btn-blue"; btn.textContent = "Trang bị"; }
+    else { btn.className = "btn-orange"; btn.textContent = item.price.toLocaleString("vi-VN") + " DC"; }
+    card.appendChild(cv);
+    card.innerHTML += `<div style="font-weight:800;font-size:13px">${item.name}</div><span class="rarity r-${item.rarity}">${item.rarity}</span>`;
+    card.appendChild(btn);
+    grid.appendChild(card);
+  });
+  updatePreviewLabel();
+}
+function updatePreviewLabel(){
+  const item = previewItem.type === "sword" ? getSword(previewItem.id) : previewItem.type === "gear" ? getGear(previewItem.id) : getOutfit(previewItem.id);
+  const rMap = {COMMON:"Cơ bản", RARE:"Hiếm", LEGENDARY:"Huyền thoại"};
+  document.getElementById("previewLabel").textContent = `Đang xem thử: ${item.name} • ${rMap[item.rarity] || item.rarity}`;
+}
+let shopAnimId = null;
+function shopPreviewLoop(now){
+  const cv = document.getElementById("shopPreview");
+  if(cv && document.getElementById("shopSheet").classList.contains("open")){
+    const ctx = cv.getContext("2d");
+    ctx.clearRect(0,0,cv.width,cv.height);
+    const t = now * 0.001;
+    const out = previewItem.type === "outfit" ? getOutfit(previewItem.id) : getOutfit(currentProfile.equippedOutfit);
+    const sw = previewItem.type === "sword" ? getSword(previewItem.id) : getSword(currentProfile.equippedSword);
+    const gr = previewItem.type === "gear" ? getGear(previewItem.id) : getGear(currentProfile.equippedGear);
+    drawChibiTo(ctx, cv.width/2, cv.height*0.64 + Math.sin(t*3)*3, 1.55, out, sw, gr, t);
+  }
+  shopAnimId = requestAnimationFrame(shopPreviewLoop);
+}
+requestAnimationFrame(shopPreviewLoop);
+
+function buyOrEquip(type, id){
+  const list = type === "outfit" ? OUTFITS : type === "sword" ? SWORDS : GEARS;
+  const ownedKey = type === "outfit" ? "ownedOutfits" : type === "sword" ? "ownedSwords" : "ownedGears";
+  const eqKey = type === "outfit" ? "equippedOutfit" : type === "sword" ? "equippedSword" : "equippedGear";
+  const item = list.find(x => x.id === id);
+  if(!item) return;
+  const owned = currentProfile[ownedKey] || [];
+  if(!owned.includes(id)){
+    if(currentProfile.coins < item.price){ toast("Không đủ DC!"); return; }
+    currentProfile.coins -= item.price;
+    owned.push(id);
+    currentProfile[ownedKey] = owned;
+    playSfx("win");
+    toast("Đã mua " + item.name);
+  }
+  currentProfile[eqKey] = id;
+  saveProfile();
+  renderShop();
+}
+
+// Blackjack DC (100-1000 DC, 190% payout, no fee text)
+let bjDeck = [], bjPlayer = [], bjDealer = [], bjBet = 100, bjActive = false;
+function openBJ(){ renderBJ(); openSheet("bjSheet"); }
+function setBet(v){ bjBet = v; document.getElementById("bjBetInput").value = v; }
+function makeDeck(){
+  const suits = ["♠","♥","♦","♣"], ranks = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+  const d = [];
+  for(const s of suits) for(const r of ranks) d.push({r,s});
+  for(let i=d.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [d[i],d[j]]=[d[j],d[i]]; }
+  return d;
+}
+function scoreHand(hand){
+  let sum = 0, aces = 0;
+  for(const c of hand){
+    if(c.r==="A"){ sum+=11; aces++; }
+    else if(["K","Q","J"].includes(c.r)) sum+=10;
+    else sum+=Number(c.r);
+  }
+  while(sum>21 && aces>0){ sum-=10; aces--; }
+  return sum;
+}
+function bjStart(){
+  const raw = Math.floor(Number(document.getElementById("bjBetInput").value || 100));
+  if(raw < 100 || raw > 1000){ toast("Mức cược từ 100 đến 1000 DC"); return; }
+  if(currentProfile.coins < raw){ toast("Không đủ DC!"); return; }
+  bjBet = raw;
+  currentProfile.coins -= bjBet;
+  saveProfile();
+  bjDeck = makeDeck();
+  bjPlayer = [bjDeck.pop(), bjDeck.pop()];
+  bjDealer = [bjDeck.pop(), bjDeck.pop()];
+  bjActive = true;
+  document.getElementById("bjActions").style.display = "flex";
+  document.getElementById("bjDealBtn").disabled = true;
+  document.getElementById("bjStatus").textContent = "Lượt của bạn";
+  renderBJ(true);
+}
+function bjHit(){
+  if(!bjActive) return;
+  bjPlayer.push(bjDeck.pop());
+  if(scoreHand(bjPlayer) > 21) finishBJ("Nhà Cái thắng (quắc)", "lose");
+  else renderBJ(true);
+}
+function bjStand(){
+  if(!bjActive) return;
+  while(scoreHand(bjDealer) < 17) bjDealer.push(bjDeck.pop());
+  const p = scoreHand(bjPlayer), d = scoreHand(bjDealer);
+  if(d > 21 || p > d){
+    const payout = bjBet + Math.floor(bjBet * 0.9);
+    currentProfile.coins += payout;
+    finishBJ(`Thắng! Nhận ${payout} DC`, "win");
+  } else if(p === d){
+    currentProfile.coins += bjBet;
+    finishBJ(`Hòa! Hoàn ${bjBet} DC`, "push");
+  } else {
+    finishBJ("Nhà Cái thắng!", "lose");
+  }
+}
+function finishBJ(msg, res){
+  bjActive = false;
+  document.getElementById("bjActions").style.display = "none";
+  document.getElementById("bjDealBtn").disabled = false;
+  document.getElementById("bjStatus").textContent = msg;
+  if(res==="win"){ currentProfile.bjWins++; playSfx("win"); }
+  else if(res==="lose"){ currentProfile.bjLosses++; playSfx("hit"); }
+  currentProfile.history.unshift({t:Date.now(), text:`Xì Dách (${bjBet} DC): ${msg}`});
+  saveProfile();
+  renderBJ(false);
+}
+function renderBJ(hideDealer=false){
+  document.getElementById("bjPlayerTitle").textContent = currentProfile.username;
+  document.getElementById("bjPlayerScore").textContent = bjPlayer.length ? scoreHand(bjPlayer) : "-";
+  document.getElementById("bjDealerScore").textContent = (!bjDealer.length || hideDealer) ? "?" : scoreHand(bjDealer);
+  const drawCards = (el, hand, hide) => {
+    el.innerHTML = hand.map((c,i) => {
+      if(hide && i===1) return `<div class="playing-card">?</div>`;
+      const red = c.s==="♥"||c.s==="♦";
+      return `<div class="playing-card ${red?"red":""}"><div>${c.r}</div><div>${c.s}</div></div>`;
+    }).join("");
+  };
+  drawCards(document.getElementById("bjDealerCards"), bjDealer, hideDealer);
+  drawCards(document.getElementById("bjPlayerCards"), bjPlayer, false);
+}
+
+// Friends & 1-1 Chat (per account)
+function getFriendsData(key){
+  try{ return JSON.parse(localStorage.getItem(FRIENDS_PREFIX + key) || '{"friends":[],"incoming":[],"outgoing":[]}'); }
+  catch{ return {friends:[],incoming:[],outgoing:[]}; }
+}
+function saveFriendsData(key, data){
+  localStorage.setItem(FRIENDS_PREFIX + key, JSON.stringify(data));
+  if(FIREBASE_DB_URL) fbSet(`dongaming/friends/${key}`, data);
+}
+function refreshFriendDot(){
+  if(!currentKey) return;
+  const fd = getFriendsData(currentKey);
+  document.getElementById("friendDot").style.display = (fd.incoming && fd.incoming.length) ? "block" : "none";
+}
+function openFriends(){
+  friendTab = "list";
+  activeChatPeer = null;
+  renderFriends();
+  openSheet("friendsSheet");
+}
+function setFriendTab(t){
+  friendTab = t; activeChatPeer = null; clearInterval(chatPollTimer);
+  ["list","add","req"].forEach(k => document.getElementById("ftab-"+k).classList.toggle("active", k===t));
+  renderFriends();
+}
+function chatRoomId(a, b){ return [normalizeUsername(a), normalizeUsername(b)].sort().join("__"); }
+function getChatMessages(peerKey){
+  try{ return JSON.parse(localStorage.getItem(CHAT_PREFIX + chatRoomId(currentKey, peerKey)) || "[]"); }
+  catch{ return []; }
+}
+async function pollCloudChat(peerKey){
+  if(!FIREBASE_DB_URL || !currentKey || !peerKey) return;
+  const room = chatRoomId(currentKey, peerKey);
+  const data = await fbGet(`dongaming/chats/${room}`);
+  if(Array.isArray(data)){
+    localStorage.setItem(CHAT_PREFIX + room, JSON.stringify(data));
+    if(activeChatPeer === peerKey) renderChatBox(peerKey);
+  }
+}
+function renderChatBox(peerKey){
+  const box = document.getElementById("chatBox");
+  if(!box) return;
+  const msgs = getChatMessages(peerKey);
+  box.innerHTML = msgs.map(m => {
+    const mine = m.from === currentKey;
+    const time = new Date(m.ts).toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"});
+    return `<div class="msg ${mine?"me":"them"}">${m.text.replace(/</g,"&lt;")}<small>${time}</small></div>`;
+  }).join("");
+  box.scrollTop = box.scrollHeight;
+}
+function openChatWith(peerKey){
+  activeChatPeer = peerKey;
+  const body = document.getElementById("friendsBody");
+  body.innerHTML = `
+    <div class="row" style="margin-bottom:8px">
+      <strong>Chat với ${peerKey}</strong>
+      <button class="btn-ghost" onclick="setFriendTab('list')">← Quay lại</button>
+    </div>
+    <div class="chat-box" id="chatBox"></div>
+    <div class="row">
+      <input class="field" id="chatInput" placeholder="Nhập tin nhắn..." onkeydown="if(event.key==='Enter')sendChat('${peerKey}')" />
+      <button class="btn-blue" onclick="sendChat('${peerKey}')">Gửi</button>
+    </div>`;
+  renderChatBox(peerKey);
+  clearInterval(chatPollTimer);
+  pollCloudChat(peerKey);
+  chatPollTimer = setInterval(() => pollCloudChat(peerKey), 3000);
+}
+function sendChat(peerKey){
+  const inp = document.getElementById("chatInput");
+  const text = (inp.value || "").trim();
+  if(!text) return;
+  const room = chatRoomId(currentKey, peerKey);
+  const msgs = getChatMessages(peerKey);
+  msgs.push({from: currentKey, to: peerKey, text, ts: Date.now()});
+  localStorage.setItem(CHAT_PREFIX + room, JSON.stringify(msgs));
+  if(FIREBASE_DB_URL) fbSet(`dongaming/chats/${room}`, msgs);
+  inp.value = "";
+  renderChatBox(peerKey);
+}
+async function sendFriendRequest(){
+  const target = normalizeUsername(document.getElementById("findUserInput").value);
+  if(!target || target === currentKey){ toast("Nhập tên tài khoản hợp lệ khác"); return; }
+  const reg = getLocalRegistry();
+  let exists = !!reg[target];
+  if(!exists && FIREBASE_DB_URL){
+    const cloud = await fbGet(`dongaming/auth/${target}`);
+    exists = !!cloud;
+  }
+  if(!exists){ toast("Không tìm thấy tài khoản này"); return; }
+  const myFd = getFriendsData(currentKey);
+  if(myFd.friends.includes(target)){ toast("Đã là bạn bè"); return; }
+  if(!myFd.outgoing.includes(target)) myFd.outgoing.push(target);
+  saveFriendsData(currentKey, myFd);
+
+  const peerFd = getFriendsData(target);
+  if(!peerFd.incoming.includes(currentKey)) peerFd.incoming.push(currentKey);
+  saveFriendsData(target, peerFd);
+  toast("Đã gửi lời mời kết bạn tới " + target);
+  renderFriends();
+}
+function acceptFriend(peerKey){
+  const myFd = getFriendsData(currentKey);
+  myFd.incoming = myFd.incoming.filter(x => x !== peerKey);
+  if(!myFd.friends.includes(peerKey)) myFd.friends.push(peerKey);
+  saveFriendsData(currentKey, myFd);
+
+  const peerFd = getFriendsData(peerKey);
+  peerFd.outgoing = peerFd.outgoing.filter(x => x !== currentKey);
+  if(!peerFd.friends.includes(currentKey)) peerFd.friends.push(currentKey);
+  saveFriendsData(peerKey, peerFd);
+  refreshFriendDot();
+  renderFriends();
+}
+function rejectFriend(peerKey){
+  const myFd = getFriendsData(currentKey);
+  myFd.incoming = myFd.incoming.filter(x => x !== peerKey);
+  saveFriendsData(currentKey, myFd);
+  refreshFriendDot();
+  renderFriends();
+}
+function removeFriend(peerKey){
+  const myFd = getFriendsData(currentKey);
+  myFd.friends = myFd.friends.filter(x => x !== peerKey);
+  saveFriendsData(currentKey, myFd);
+  renderFriends();
+}
+function renderFriends(){
+  const body = document.getElementById("friendsBody");
+  const fd = getFriendsData(currentKey);
+  if(friendTab === "list"){
+    if(!fd.friends.length){ body.innerHTML = `<div class="card-panel" style="color:var(--muted)">Chưa có bạn bè. Sang tab Tìm &amp; Thêm để kết bạn.</div>`; return; }
+    body.innerHTML = fd.friends.map(f => `
+      <div class="card-panel row">
+        <strong>${f}</strong>
+        <div class="row">
+          <button class="btn-blue" onclick="openChatWith('${f}')">Nhắn tin</button>
+          <button class="btn-danger" onclick="removeFriend('${f}')">Xóa</button>
+        </div>
+      </div>`).join("");
+  } else if(friendTab === "add"){
+    body.innerHTML = `
+      <div class="card-panel">
+        <div class="row">
+          <input class="field" id="findUserInput" placeholder="Nhập tên tài khoản..." />
+          <button class="btn-blue" onclick="sendFriendRequest()">Kết bạn</button>
+        </div>
+      </div>`;
+  } else {
+    if(!fd.incoming.length){ body.innerHTML = `<div class="card-panel" style="color:var(--muted)">Không có lời mời nào.</div>`; return; }
+    body.innerHTML = fd.incoming.map(f => `
+      <div class="card-panel row">
+        <strong>${f}</strong>
+        <div class="row">
+          <button class="btn-ok" onclick="acceptFriend('${f}')">Chấp nhận</button>
+          <button class="btn-danger" onclick="rejectFriend('${f}')">Từ chối</button>
+        </div>
+      </div>`).join("");
+  }
+}
+
+// Leaderboard & Account
+function openLeaderboard(){
+  const reg = getLocalRegistry();
+  const rows = Object.values(reg).sort((a,b)=>(b.coins||0)-(a.coins||0)).slice(0,15);
+  document.getElementById("lbBody").innerHTML = rows.length ? rows.map((r,i)=>`
+    <div class="card-panel row">
+      <div><strong>#${i+1} ${r.username || r.key}</strong><div style="font-size:12px;color:var(--muted)">Dame Boss: ${Number(r.botDamageTotal||0).toLocaleString("vi-VN")}</div></div>
+      <strong style="color:#fde047">${Number(r.coins||0).toLocaleString("vi-VN")} DC</strong>
+    </div>`).join("") : `<div class="card-panel">Chưa có dữ liệu.</div>`;
+  openSheet("lbSheet");
+}
+function openAccount(){
+  const p = currentProfile;
+  document.getElementById("accBody").innerHTML = `
+    <div class="card-panel stack">
+      <div class="row"><span>Tài khoản</span><strong>${p.key}</strong></div>
+      <div class="row"><span>Tên hiển thị</span><strong>${p.username}</strong></div>
+      <div class="row"><span>Số dư</span><strong style="color:#fde047">${Number(p.coins||0).toLocaleString("vi-VN")} DC</strong></div>
+      <div class="row"><span>Xì Dách thắng/thua</span><strong>${p.bjWins||0} / ${p.bjLosses||0}</strong></div>
+      <div class="row"><span>Tổng dame Boss</span><strong>${Number(p.botDamageTotal||0).toLocaleString("vi-VN")}</strong></div>
+    </div>
+    <div class="card-panel">
+      <strong>Lịch sử gần đây</strong>
+      ${(p.history||[]).slice(0,8).map(h=>`<div style="font-size:12px;color:var(--muted);margin-top:6px">• ${h.text}</div>`).join("") || `<div style="font-size:12px;color:var(--muted);margin-top:6px">Chưa có lịch sử</div>`}
+    </div>`;
+  openSheet("accSheet");
+}
+
+// Settings
+function openSettings(){ syncSettingsUI(); openSheet("setSheet"); }
+function syncSettingsUI(){
+  if(!currentProfile) return;
+  document.getElementById("setNameInput").value = currentProfile.username;
+  ["low","med","high"].forEach(q => document.getElementById("q-"+q).classList.toggle("active", quality===q));
+  const ab = document.getElementById("audioToggleBtn");
+  ab.textContent = audioEnabled ? "BẬT" : "TẮT";
+  ab.className = audioEnabled ? "btn-ok" : "btn-danger";
+  document.getElementById("bgmVolSlider").value = bgmVolPct;
+  document.getElementById("bgmVolLabel").textContent = bgmVolPct + "%";
+  document.getElementById("setLoggedUser").textContent = "Đã đăng nhập: " + currentProfile.username;
+}
+function setQuality(q){
+  quality = q;
+  localStorage.setItem(PREF_QUALITY_KEY, q);
+  syncSettingsUI();
+}
+async function saveDisplayName(){
+  const raw = document.getElementById("setNameInput").value.trim();
+  if(!isValidUsername(raw)){ toast("Tên không hợp lệ (3-20 ký tự)"); return; }
+  const key = normalizeUsername(raw);
+  const reg = getLocalRegistry();
+  let taken = key !== currentKey && !!reg[key];
+  if(!taken && key !== currentKey && FIREBASE_DB_URL){
+    const cloud = await fbGet(`dongaming/auth/${key}`);
+    taken = !!cloud;
+  }
+  if(taken){ toast("Tên này đã có người sử dụng"); return; }
+  currentProfile.username = raw;
+  saveProfile();
+  toast("Đã lưu tên nhân vật");
+}
+
+// Mini-games (30-stage Racing & Rocket Slash)
+let gameMode = null, gameRaf = null, keys = {};
+const gameCanvas = document.getElementById("gameCanvas");
+const gameCtx = gameCanvas.getContext("2d");
+
+window.addEventListener("keydown", e => { keys[e.key.toLowerCase()] = true; if(gameMode==="rocket" && e.key.toLowerCase()==="q") triggerShield(); });
+window.addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
+
+let raceState = null, rocketState = null;
+
+function openRace(){
+  gameMode = "race";
+  document.getElementById("hudGameTitle").textContent = "🏎️ Đua Xe Chibi";
+  const stage = currentProfile.raceStage || 1;
+  raceState = {stage, lane:1, dist:0, goal:1400 + stage*180, speed:6.5 + stage*0.18, obs:[], inv:0, hp:3};
+  document.getElementById("touchBar").innerHTML = `
+    <button onpointerdown="raceLane(-1)">◀ Trái</button>
+    <button onpointerdown="raceLane(1)">Phải ▶</button>`;
+  document.getElementById("gameOverlay").classList.add("open");
+  loopGame();
+}
+function raceLane(d){ if(raceState) raceState.lane = Math.max(0, Math.min(2, raceState.lane + d)); }
+
+function openRocket(){
+  gameMode = "rocket";
+  document.getElementById("hudGameTitle").textContent = "🚀 Rocket Kiếm Chém";
+  const stage = currentProfile.rocketStage || 1;
+  const maxHp = 100 + stage*12;
+  const bossMax = 450 + stage*180;
+  rocketState = {
+    stage, x:0.5, y:0.78, hp:maxHp, maxHp, shield:0, shieldCd:0,
+    slashCd:0, slashFx:0, bossHp:bossMax, bossMax, bossX:0.5,
+    mobs:[], orbs:[], dmgDealt:0
+  };
+  document.getElementById("touchBar").innerHTML = `
+    <button onpointerdown="keys['arrowleft']=true" onpointerup="keys['arrowleft']=false">◀</button>
+    <button onpointerdown="keys['arrowright']=true" onpointerup="keys['arrowright']=false">▶</button>
+    <button onpointerdown="triggerSlash()">⚔️ CHÉM</button>
+    <button onpointerdown="triggerShield()">🛡️ GIÁP</button>`;
+  document.getElementById("gameOverlay").classList.add("open");
+  loopGame();
+}
+function triggerSlash(){
+  if(!rocketState || rocketState.slashCd > 0) return;
+  rocketState.slashCd = 0.45;
+  rocketState.slashFx = 0.25;
+  playSfx("slash");
+  const sw = getSword(currentProfile.equippedSword);
+  const dmg = 55 + currentProfile.rocketStage*14 + (sw.rarity==="LEGENDARY"?35:sw.rarity==="RARE"?16:0);
+  if(Math.abs(rocketState.x - rocketState.bossX) < 0.28){
+    rocketState.bossHp -= dmg;
+    rocketState.dmgDealt += dmg;
+    currentProfile.botDamageTotal = (currentProfile.botDamageTotal || 0) + dmg;
+  }
+  rocketState.mobs.forEach(m => {
+    if(Math.abs(m.x - rocketState.x) < 0.24 && Math.abs(m.y - rocketState.y) < 0.24) m.hp -= dmg;
+  });
+}
+function triggerShield(){
+  if(!rocketState || rocketState.shieldCd > 0) return;
+  rocketState.shield = 2.6;
+  rocketState.shieldCd = 7.0;
+  playSfx("click");
+}
+
+function exitGame(){
+  cancelAnimationFrame(gameRaf);
+  gameRaf = null;
+  gameMode = null;
+  document.getElementById("gameOverlay").classList.remove("open");
+  saveProfile();
+}
+
+let lastFrame = performance.now();
+function loopGame(now = performance.now()){
+  const dt = Math.min(0.05, (now - lastFrame) / 1000);
+  lastFrame = now;
+  const dpr = resizeCanvas(gameCanvas);
+  const w = gameCanvas.width / dpr, h = gameCanvas.height / dpr;
+  gameCtx.save();
+  gameCtx.scale(dpr, dpr);
+
+  if(gameMode === "race" && raceState){
+    const s = raceState;
+    s.dist += s.speed * dt * 60;
+    if(s.inv > 0) s.inv -= dt;
+    if(keys["arrowleft"] || keys["a"]){ s.lane = 0; keys["arrowleft"]=keys["a"]=false; }
+    if(keys["arrowright"] || keys["d"]){ s.lane = 2; keys["arrowright"]=keys["d"]=false; }
+    if(Math.random() < dt * (1.8 + s.stage*0.08)){
+      s.obs.push({lane:Math.floor(Math.random()*3), y:-40});
+    }
+    gameCtx.fillStyle = "#0b1930"; gameCtx.fillRect(0,0,w,h);
+    const roadW = Math.min(w*0.76, 340), roadX = (w - roadW)/2;
+    gameCtx.fillStyle = "#1e293b"; gameCtx.fillRect(roadX, 0, roadW, h);
+    gameCtx.strokeStyle = "#38bdf8"; gameCtx.lineWidth = 3;
+    gameCtx.strokeRect(roadX, 0, roadW, h);
+    for(let i=1;i<3;i++){
+      gameCtx.setLineDash([18,18]); gameCtx.lineDashOffset = -s.dist;
+      gameCtx.beginPath(); gameCtx.moveTo(roadX + roadW*i/3, 0); gameCtx.lineTo(roadX + roadW*i/3, h); gameCtx.stroke();
+    }
+    gameCtx.setLineDash([]);
+    for(let i=s.obs.length-1;i>=0;i--){
+      const o = s.obs[i];
+      o.y += s.speed * dt * 62;
+      const ox = roadX + (o.lane + 0.5)*(roadW/3);
+      gameCtx.fillStyle = "#ef4444"; gameCtx.beginPath(); gameCtx.roundRect(ox-22, o.y-22, 44, 44, 10); gameCtx.fill();
+      if(Math.abs(o.y - (h-90)) < 34 && o.lane === s.lane && s.inv <= 0){
+        s.hp--; s.inv = 1.1; playSfx("hit"); s.obs.splice(i,1);
+        if(s.hp <= 0){ toast("Va chạm hết máu! Thử lại nhé"); exitGame(); gameCtx.restore(); return; }
+        continue;
       }
-      return arr.length ? arr : DEFAULT_NOTICES;
+      if(o.y > h+50) s.obs.splice(i,1);
     }
+    const px = roadX + (s.lane + 0.5)*(roadW/3);
+    drawChibiTo(gameCtx, px, h-90, 1.15, getOutfit(currentProfile.equippedOutfit), getSword("sw_none"), getGear(currentProfile.equippedGear), now*0.001);
+    document.getElementById("hudGameStats").textContent = `Màn ${s.stage}/30 • ❤️ ${s.hp} • ${Math.min(100,Math.floor(s.dist/s.goal*100))}%`;
+    if(s.dist >= s.goal){
+      const reward = 350 + s.stage*80;
+      currentProfile.coins += reward;
+      currentProfile.raceStage = Math.min(30, s.stage + 1);
+      currentProfile.history.unshift({t:Date.now(), text:`Đua Xe màn ${s.stage}: +${reward} DC`});
+      playSfx("win");
+      toast(`Qua màn ${s.stage}! +${reward} DC`);
+      exitGame(); gameCtx.restore(); return;
+    }
+  } else if(gameMode === "rocket" && rocketState){
+    const r = rocketState;
+    if(keys["arrowleft"] || keys["a"]) r.x = Math.max(0.12, r.x - dt*0.65);
+    if(keys["arrowright"] || keys["d"]) r.x = Math.min(0.88, r.x + dt*0.65);
+    if(keys[" "]) triggerSlash();
+    r.slashCd = Math.max(0, r.slashCd - dt);
+    r.slashFx = Math.max(0, r.slashFx - dt);
+    r.shield = Math.max(0, r.shield - dt);
+    r.shieldCd = Math.max(0, r.shieldCd - dt);
+    r.bossX = 0.5 + Math.sin(now*0.0014)*0.32;
 
-    async function openModal(kind) {
-      const modal = document.getElementById('infoModal');
-      const title = document.getElementById('infoTitle');
-      const tabs = document.getElementById('infoTabs');
-      const body = document.getElementById('infoBody');
-      tabs.classList.add('hidden');
-      tabs.innerHTML = '';
-      body.innerHTML = '';
-      const p = curProfile();
-
-      if (kind === 'shop') {
-        title.innerHTML = `🛍️ Shop Chibi <span class="chip" style="margin-left:auto">🪙 ${p.coins}</span>`;
-        tabs.classList.remove('hidden');
-        ['Skin (4 Bậc)','Aura','Cánh','Vật'].forEach((lbl, idx) => {
-          const tb = document.createElement('button');
-          tb.className = 'tab' + (idx===0?' active':'');
-          tb.textContent = lbl;
-          tb.onclick = () => {
-            tabs.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
-            tb.classList.add('active');
-            body.innerHTML = idx===0 ? renderSkinsHtml() : `<div class="notice-card">Mục <strong>${lbl}</strong> đã mở khóa trong DonGaming v1.4.</div>`;
-            bindSkinEvents();
-          };
-          tabs.appendChild(tb);
-        });
-        body.innerHTML = renderSkinsHtml();
-        bindSkinEvents();
-      } else if (kind === 'notices') {
-        title.textContent = '📣 Thông Báo';
-        const list = await getNotices();
-        body.innerHTML = list.map(n => `
-          <div class="notice-card ${n.pinned?'pinned':''}">
-            <strong>${n.pinned?'📌 ':''}${n.title}</strong>
-            <div style="font-size:13px;color:#dbeafe;line-height:1.45">${n.body}</div>
-            <div class="row" style="justify-content:space-between;margin-top:4px">
-              <span style="font-size:12px;color:var(--muted)">${n.date || ''}</span>
-              <button class="btn" data-read="${n.id}" type="button">Đọc toàn bộ</button>
-            </div>
-          </div>
-        `).join('');
-        body.querySelectorAll('[data-read]').forEach(btn => btn.onclick = () => {
-          const item = list.find(x => String(x.id) === btn.dataset.read);
-          if (item) alert(`${item.title}\n\n${item.body}`);
-        });
-      } else if (kind === 'history') {
-        title.textContent = '📜 Lịch Sử';
-        tabs.classList.remove('hidden');
-        ['ALL','RACE','ROCKET'].forEach(f => {
-          const tb = document.createElement('button');
-          tb.className = 'tab' + (historyFilter===f?' active':'');
-          tb.textContent = f==='ALL'?'TẤT CẢ':f;
-          tb.onclick = () => { historyFilter = f; openModal('history'); };
-          tabs.appendChild(tb);
-        });
-        const rows = p.history.filter(h => historyFilter==='ALL' || h.mode===historyFilter);
-        body.innerHTML = rows.length ? rows.map(h => `<div class="notice-card"><strong>${h.mode} · Màn ${h.stage}</strong><span style="font-size:12px;color:#fbbf24">+${h.coins} DC</span></div>`).join('') : '<div style="text-align:center;color:var(--muted);padding:24px">Chưa có lịch sử đấu.</div>';
-      } else {
-        title.textContent = '⚙️ Cài Đặt';
-        body.innerHTML = `
-          <div class="setting-box">
-            <strong>✏️ Đổi tên nhân vật</strong>
-            <div class="row"><input id="setName" value="${store.active==='default'?'Don_Draco':store.active}" /><button class="btn" id="saveNameBtn" type="button">Lưu</button></div>
-          </div>
-          <div class="setting-box">
-            <div class="row" style="justify-content:space-between"><strong>👤 Tài Khoản</strong><span class="chip">${store.active}</span></div>
-            <div class="row">
-              <select id="accSelect">${Object.keys(store.profiles).map(k=>`<option value="${k}" ${k===store.active?'selected':''}>${k}</option>`).join('')}</select>
-              <button class="btn ok" id="switchAccBtn" type="button">Chuyển</button>
-            </div>
-            <div class="row"><input id="newAccInput" placeholder="Tài khoản mới..." /><button class="btn orange" id="createAccBtn" type="button">Vào</button></div>
-            <div class="row"><button class="btn" style="flex:1" id="expJsonBtn" type="button">📦 Xuất JSON</button><button class="btn ghost" style="flex:1" id="impJsonBtn" type="button">📥 Nhập JSON</button></div>
-          </div>
-          <div class="setting-box">
-            <div class="row" style="justify-content:space-between"><strong>🔊 Âm thanh</strong><button class="btn ok" id="toggleSoundBtn" type="button">${p.sound?'BẬT':'TẮT'}</button></div>
-            <input id="volSlider" type="range" min="0" max="1" step="0.05" value="${p.volume}" />
-            <strong>✨ Chất lượng đồ họa</strong>
-            <div class="row">${['low','medium','high'].map(q=>`<button class="tab ${p.quality===q?'active':''}" style="flex:1" data-q="${q}" type="button">${q==='low'?'Thấp':q==='medium'?'Trung bình':'Cao'}</button>`).join('')}</div>
-          </div>
-        `;
-        document.getElementById('saveNameBtn').onclick = () => {
-          const val = document.getElementById('setName').value.trim();
-          if (!val) return;
-          store.profiles[val] = Object.assign(defaultProfile(), curProfile());
-          store.active = val; saveStore(); alert('Đã lưu tên nhân vật!');
-        };
-        document.getElementById('switchAccBtn').onclick = () => { store.active = document.getElementById('accSelect').value; saveStore(); openModal('settings'); };
-        document.getElementById('createAccBtn').onclick = () => {
-          const k = document.getElementById('newAccInput').value.trim();
-          if (!k) return;
-          if (!store.profiles[k]) store.profiles[k] = defaultProfile();
-          store.active = k; saveStore(); openModal('settings');
-        };
-        document.getElementById('expJsonBtn').onclick = () => {
-          const blob = new Blob([JSON.stringify(store,null,2)],{type:'application/json'});
-          const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'dongaming_backup.json'; a.click();
-        };
-        document.getElementById('impJsonBtn').onclick = () => {
-          const inp = document.createElement('input'); inp.type='file'; inp.accept='.json';
-          inp.onchange = async () => { try { store = JSON.parse(await inp.files[0].text()); saveStore(); openModal('settings'); } catch { alert('File JSON không hợp lệ'); } };
-          inp.click();
-        };
-        document.getElementById('toggleSoundBtn').onclick = () => { p.sound = !p.sound; saveStore(); openModal('settings'); };
-        document.getElementById('volSlider').oninput = e => { p.volume = Number(e.target.value); saveStore(); };
-        body.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { p.quality = b.dataset.q; saveStore(); openModal('settings'); });
+    if(r.mobs.length < 3 && Math.random() < dt*1.3){
+      r.mobs.push({x:0.15+Math.random()*0.7, y:0.28, hp:50 + r.stage*10});
+    }
+    for(let i=r.mobs.length-1;i>=0;i--){
+      const m = r.mobs[i];
+      m.y += dt*0.14;
+      if(m.hp <= 0){
+        if(Math.random() < 0.15) r.orbs.push({x:m.x, y:m.y, heal:20});
+        r.mobs.splice(i,1); continue;
       }
-      modal.classList.remove('hidden');
-    }
-
-    function renderSkinsHtml() {
-      const p = curProfile();
-      return `<div class="shop-grid">${SKINS.map(s => {
-        const owned = p.owned.includes(s.id), eq = p.skin === s.id;
-        return `<div class="skin-card ${eq?'equipped':''}">
-          <div class="skin-preview"><canvas class="mini-c" data-skin="${s.id}" width="90" height="90"></canvas></div>
-          <span class="badge ${s.badge}">${s.tier}</span>
-          <strong>${s.name}</strong>
-          <div style="font-size:11px;color:var(--muted)">${s.desc}</div>
-          <button class="btn ${eq?'ok':owned?'ghost':'orange'}" data-action="${s.id}" type="button">${eq?'ĐANG DÙNG':owned?'DÙNG':'🪙 '+s.price}</button>
-        </div>`;
-      }).join('')}</div>`;
-    }
-
-    function bindSkinEvents() {
-      document.querySelectorAll('.mini-c').forEach(c => drawChibi(c.getContext('2d'), 45, 52, 0.72, c.dataset.skin));
-      const p = curProfile();
-      document.querySelectorAll('[data-action]').forEach(btn => btn.onclick = () => {
-        const sk = SKINS.find(x => x.id === btn.dataset.action);
-        if (!sk) return;
-        if (!p.owned.includes(sk.id)) {
-          if (p.coins < sk.price) return alert('Không đủ DC!');
-          p.coins -= sk.price; p.owned.push(sk.id);
-        }
-        p.skin = sk.id; saveStore(); openModal('shop');
-      });
-    }
-
-    document.querySelectorAll('.dock-btn').forEach(b => b.onclick = () => openModal(b.dataset.modal));
-    document.getElementById('closeInfoModal').onclick = () => document.getElementById('infoModal').classList.add('hidden');
-    document.getElementById('gameShopBtn').onclick = () => openModal('shop');
-
-    // Gameplay Engine
-    const gCanvas = document.getElementById('gameCanvas');
-    const gCtx = gCanvas.getContext('2d');
-    let gameLoopId = null, gameState = null;
-
-    function showToast(msg) {
-      const t = document.getElementById('gameToast');
-      t.textContent = msg; t.classList.remove('hidden');
-      clearTimeout(showToast._tm);
-      showToast._tm = setTimeout(() => t.classList.add('hidden'), 1800);
-    }
-
-    function startGame(mode, stage) {
-      cancelAnimationFrame(gameLoopId);
-      document.getElementById('gameScreen').classList.remove('hidden');
-      document.getElementById('rocketControls').classList.toggle('hidden', mode !== 'rocket');
-      document.getElementById('raceControls').classList.toggle('hidden', mode !== 'race');
-      const goal = mode === 'race' ? 2000 + stage * 190 : 120 + stage * 25;
-      gameState = {
-        mode, stage, hp:100, maxHp:100, progress:0, goal,
-        lane:1, px:210, py:480, vx:0, vy:0, slash:0, dash:0, nitro:0,
-        roadScroll:0, enemies:[], orbs:[], cleared:false
-      };
-      for (let i=0;i<5;i++) gameState.enemies.push({ x:70+Math.random()*280, y:80+i*60, hp:30, r:16 });
-      document.getElementById('hudStage').textContent = mode==='race' ? `Đua ${stage}/30` : `Màn ${stage}/30`;
-      showToast(mode==='race' ? `🏎️ Đua ${stage} — Đích ${goal}m` : `⚔️ Màn ${stage} — Dọn quái nhỏ trước!`);
-      loopGame();
-    }
-
-    function loopGame() {
-      const s = gameState;
-      if (!s) return;
-      const p = curProfile();
-      gCtx.clearRect(0,0,gCanvas.width,gCanvas.height);
-
-      if (s.mode === 'race') {
-        s.roadScroll = (s.roadScroll + (s.nitro>0?18:9)) % 80;
-        gCtx.fillStyle = '#4ade80'; gCtx.fillRect(0,0,46,gCanvas.height); gCtx.fillRect(gCanvas.width-46,0,46,gCanvas.height);
-        gCtx.fillStyle = '#334155'; gCtx.fillRect(46,0,gCanvas.width-92,gCanvas.height);
-        gCtx.strokeStyle = 'rgba(255,255,255,.55)'; gCtx.setLineDash([28,52]); gCtx.lineDashOffset = -s.roadScroll;
-        for (let l=1;l<4;l++) { const lx = 46 + l*((gCanvas.width-92)/4); gCtx.beginPath(); gCtx.moveTo(lx,0); gCtx.lineTo(lx,gCanvas.height); gCtx.stroke(); }
-        gCtx.setLineDash([]);
-        const targetX = 46 + (s.lane + 0.5)*((gCanvas.width-92)/4);
-        s.px += (targetX - s.px) * 0.25;
-        if (s.nitro>0) s.nitro--;
-        drawChibi(gCtx, s.px, 470, 1.05, p.skin, s.nitro>0?'#fb923c':'#38bdf8');
-        s.progress += s.nitro>0 ? 4.8 : 2.4;
-        document.getElementById('hudStage').textContent = `🏁 ${Math.min(s.goal,Math.floor(s.progress))}/${s.goal}m`;
-      } else {
-        const bg = gCtx.createLinearGradient(0,0,0,gCanvas.height);
-        bg.addColorStop(0,'#1e1b4b'); bg.addColorStop(1,'#312e81');
-        gCtx.fillStyle = bg; gCtx.fillRect(0,0,gCanvas.width,gCanvas.height);
-        s.px = Math.max(36, Math.min(gCanvas.width-36, s.px + s.vx * 4.5));
-        s.py = Math.max(80, Math.min(gCanvas.height-140, s.py + s.vy * 4.5));
-        if (s.dash>0) s.dash--;
-        if (s.slash>0) {
-          s.slash--;
-          gCtx.strokeStyle='#60a5fa'; gCtx.lineWidth=6;
-          gCtx.beginPath(); gCtx.arc(s.px,s.py,54,0,Math.PI*2); gCtx.stroke();
-        }
-        s.enemies.forEach(e => {
-          e.y += 0.9; if (e.y > gCanvas.height-160) e.y = 90;
-          if (s.slash>0 && Math.hypot(e.x-s.px,e.y-s.py)<75) e.hp -= 3;
-          if (e.hp > 0) {
-            gCtx.fillStyle='#facc15'; gCtx.beginPath(); gCtx.arc(e.x,e.y,e.r,0,Math.PI*2); gCtx.fill();
-          }
-        });
-        if (s.enemies.every(e=>e.hp<=0)) s.progress += 2.2;
-        drawChibi(gCtx, s.px, s.py, 1.0, p.skin, s.dash>0?'#34d399':'#38bdf8');
+      if(Math.hypot(m.x-r.x, m.y-r.y) < 0.08){
+        if(r.shield <= 0){ r.hp -= 12; playSfx("hit"); }
+        r.mobs.splice(i,1);
       }
-
-      document.getElementById('hpFill').style.width = `${(s.hp/s.maxHp)*100}%`;
-      if (!s.cleared && s.progress >= s.goal) {
-        s.cleared = true;
-        const reward = stageReward(s.mode, s.stage);
-        p.coins += reward;
-        p.history.unshift({ mode:s.mode==='race'?'RACE':'ROCKET', stage:s.stage, coins:reward, at:Date.now() });
-        saveStore();
-        showToast(`🎉 Thắng màn ${s.stage}! +${reward} DC`);
+    }
+    for(let i=r.orbs.length-1;i>=0;i--){
+      const o = r.orbs[i];
+      o.y += dt*0.18;
+      if(Math.hypot(o.x-r.x, o.y-r.y) < 0.09){
+        r.hp = Math.min(r.maxHp, r.hp + o.heal);
+        toast("+20 HP"); r.orbs.splice(i,1); continue;
       }
-      gameLoopId = requestAnimationFrame(loopGame);
+      if(o.y > 1.05) r.orbs.splice(i,1);
     }
+    if(Math.random() < dt*(0.7 + r.stage*0.04) && r.shield <= 0) r.hp -= 5;
 
-    document.getElementById('exitGameBtn').onclick = () => { cancelAnimationFrame(gameLoopId); gameState=null; document.getElementById('gameScreen').classList.add('hidden'); };
-    document.getElementById('raceLeft').onclick = () => { if(gameState) gameState.lane = Math.max(0, gameState.lane-1); };
-    document.getElementById('raceRight').onclick = () => { if(gameState) gameState.lane = Math.min(3, gameState.lane+1); };
-    document.getElementById('raceNitro').onclick = () => { if(gameState){ gameState.nitro=90; showToast('⚡ NITRO!'); } };
-    document.getElementById('skSlash').onclick = () => { if(gameState){ gameState.slash=14; showToast('⚔️ CHÉM!'); } };
-    document.getElementById('skDash').onclick = () => { if(gameState){ gameState.dash=20; gameState.px+=gameState.vx*35; showToast('💨 LƯỚT!'); } };
-    document.getElementById('skEarth').onclick = () => { if(gameState){ gameState.slash=22; gameState.enemies.forEach(e=>e.hp-=35); showToast('🌋 ĐỘNG ĐẤT!'); } };
-    document.getElementById('skFire').onclick = () => { if(gameState){ gameState.enemies.forEach(e=>e.hp-=25); gameState.progress+=18; showToast('🔥 THÉT LỬA!'); } };
+    // Draw Arena
+    const bg = gameCtx.createLinearGradient(0,0,0,h);
+    bg.addColorStop(0,"#140a2b"); bg.addColorStop(1,"#061329");
+    gameCtx.fillStyle = bg; gameCtx.fillRect(0,0,w,h);
 
-    // Virtual Joystick
-    const joyPad = document.getElementById('joyPad'), joyKnob = document.getElementById('joyKnob');
-    function setJoy(clientX, clientY) {
-      const r = joyPad.getBoundingClientRect();
-      const dx = Math.max(-38, Math.min(38, clientX - (r.left + r.width/2)));
-      const dy = Math.max(-38, Math.min(38, clientY - (r.top + r.height/2)));
-      joyKnob.style.transform = `translate(${dx}px,${dy}px)`;
-      if (gameState) { gameState.vx = dx/38; gameState.vy = dy/38; }
+    // Boss
+    const bx = r.bossX*w, by = h*0.2;
+    gameCtx.fillStyle = "#e11d48"; gameCtx.beginPath(); gameCtx.arc(bx, by, 34, 0, Math.PI*2); gameCtx.fill();
+    gameCtx.fillStyle = "#111827"; gameCtx.fillRect(w*0.2, 14, w*0.6, 12);
+    gameCtx.fillStyle = "#f43f5e"; gameCtx.fillRect(w*0.2, 14, w*0.6*Math.max(0,r.bossHp/r.bossMax), 12);
+
+    // Mobs & Orbs
+    r.mobs.forEach(m => { gameCtx.fillStyle="#a855f7"; gameCtx.beginPath(); gameCtx.arc(m.x*w, m.y*h, 16, 0, Math.PI*2); gameCtx.fill(); });
+    r.orbs.forEach(o => { gameCtx.fillStyle="#22c55e"; gameCtx.beginPath(); gameCtx.arc(o.x*w, o.y*h, 10, 0, Math.PI*2); gameCtx.fill(); });
+
+    // Player
+    const px = r.x*w, py = r.y*h;
+    drawChibiTo(gameCtx, px, py, 1.25, getOutfit(currentProfile.equippedOutfit), getSword(currentProfile.equippedSword), getGear(currentProfile.equippedGear), now*0.001);
+    if(r.shield > 0){
+      gameCtx.strokeStyle = "#38bdf8"; gameCtx.lineWidth = 3;
+      gameCtx.beginPath(); gameCtx.arc(px, py, 44, 0, Math.PI*2); gameCtx.stroke();
     }
-    joyPad.addEventListener('touchstart', e => setJoy(e.touches[0].clientX, e.touches[0].clientY), {passive:true});
-    joyPad.addEventListener('touchmove', e => setJoy(e.touches[0].clientX, e.touches[0].clientY), {passive:true});
-    joyPad.addEventListener('touchend', () => { joyKnob.style.transform=''; if(gameState){gameState.vx=0;gameState.vy=0;} });
-
-    if ('BroadcastChannel' in window) {
-      const ch = new BroadcastChannel(CHANNEL_NAME);
-      ch.onmessage = ev => { if (ev.data?.type==='notices_updated') localStorage.setItem(NOTICES_KEY, JSON.stringify(ev.data.notices||[])); };
+    if(r.slashFx > 0){
+      gameCtx.strokeStyle = "#fde047"; gameCtx.lineWidth = 5;
+      gameCtx.beginPath(); gameCtx.arc(px, py-10, 62, -Math.PI*0.85, -Math.PI*0.15); gameCtx.stroke();
     }
+    document.getElementById("hudGameStats").textContent = `Màn ${r.stage}/30 • HP ${Math.max(0,Math.floor(r.hp))}/${r.maxHp} • GiápCD ${r.shieldCd.toFixed(1)}s`;
 
-    saveStore();
-  </script>
+    if(r.hp <= 0){ toast("Hết HP! Thử lại nhé"); exitGame(); gameCtx.restore(); return; }
+    if(r.bossHp <= 0){
+      const reward = 500 + r.stage*110;
+      currentProfile.coins += reward;
+      currentProfile.rocketStage = Math.min(30, r.stage + 1);
+      currentProfile.history.unshift({t:Date.now(), text:`Rocket màn ${r.stage}: +${reward} DC`});
+      playSfx("win");
+      toast(`Hạ Boss màn ${r.stage}! +${reward} DC`);
+      exitGame(); gameCtx.restore(); return;
+    }
+  }
+  gameCtx.restore();
+  gameRaf = requestAnimationFrame(loopGame);
+}
+
+// Init session
+(async function boot(){
+  const savedKey = normalizeUsername(localStorage.getItem(SESSION_KEY) || "");
+  if(savedKey){
+    const reg = getLocalRegistry();
+    if(reg[savedKey]){
+      currentKey = savedKey;
+      let prof = loadLocalProfile(savedKey, reg[savedKey].username || savedKey);
+      if(FIREBASE_DB_URL){
+        const cloud = await fbGet(`dongaming/players/${savedKey}`);
+        if(cloud) prof = {...prof, ...cloud, key: savedKey};
+      }
+      currentProfile = prof;
+      unlockGame();
+    }
+  }
+})();
+</script>
 </body>
 </html>
