@@ -5,53 +5,43 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
   <title>DonGaming v1.4 — Chibi Racing & Rocket Melee</title>
   <style>
-    :root { --bg:#070d1a; --panel:#101a30; --panel2:#172442; --line:rgba(255,255,255,.14); --text:#eef5ff; --muted:#9cb0d4; --blue:#3b82f6; --amber:#f59e0b; --green:#10b981; --red:#ef4444; }
-    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
+    :root {
+      --bg:#070d1a; --panel:#101a30; --panel2:#172442;
+      --line:rgba(255,255,255,.14); --text:#eef5ff; --muted:#9cb0d4;
+      --blue:#3b82f6; --amber:#f59e0b; --green:#10b981; --red:#ef4444;
+    }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
     html,body { margin:0; padding:0; width:100%; height:100%; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; overflow:hidden; }
     .hidden { display:none !important; }
-    .app { position:relative; width:100%; max-width:460px; height:100dvh; margin:0 auto; background:radial-gradient(circle at 50% 0%,#182b52,#070d1a 68%); display:flex; flex-direction:column; overflow:hidden; border-inline:1px solid var(--line); }
-    .topbar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; background:rgba(10,16,30,.85); border-bottom:1px solid var(--line); z-index:20; }
+    .app { position:relative; width:100%; max-width:480px; height:100dvh; margin:0 auto; background:radial-gradient(circle at 50% 0%,#182b52,#070d1a 68%); display:flex; flex-direction:column; overflow:hidden; }
+    .topbar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; background:rgba(10,16,30,.9); border-bottom:1px solid var(--line); }
     .brand { font-weight:800; font-size:15px; }
     .pills { display:flex; gap:6px; align-items:center; }
-    .pill { background:var(--panel2); border:1px solid var(--line); border-radius:999px; padding:4px 9px; font-size:12px; font-weight:700; }
-    .home { flex:1; display:flex; flex-direction:column; justify-content:space-between; padding:14px; gap:12px; overflow:hidden; }
+    .pill { background:var(--panel2); border:1px solid var(--line); border-radius:999px; padding:4px 10px; font-size:12px; font-weight:700; }
+    .home { flex:1; display:flex; flex-direction:column; justify-content:space-between; padding:14px; gap:12px; overflow:auto; }
     .hero { background:linear-gradient(145deg,rgba(59,130,246,.22),rgba(16,26,48,.92)); border:1px solid var(--line); border-radius:18px; padding:14px; }
     .hero h1 { margin:0 0 4px; font-size:21px; }
     .hero p { margin:0; font-size:12px; color:var(--muted); }
     .modes { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-    .mode-card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:12px; text-align:left; color:var(--text); cursor:pointer; }
-    .mode-card strong { display:block; font-size:14px; margin-bottom:3px; }
+    .mode-card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:14px 12px; text-align:left; color:var(--text); cursor:pointer; }
+    .mode-card strong { display:block; font-size:14px; margin-bottom:4px; }
     .mode-card span { font-size:11px; color:var(--muted); }
     .nav-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
     .nav-btn { background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:10px 6px; color:var(--text); font-size:12px; font-weight:700; cursor:pointer; }
-    .stage-wrap { position:relative; flex:1; display:flex; flex-direction:column; overflow:hidden; }
-    canvas { width:100%; height:100%; display:block; touch-action:none; }
-    .hud { position:absolute; top:8px; left:8px; right:8px; display:flex; justify-content:space-between; gap:6px; pointer-events:none; z-index:10; }
-    .hud-box { background:rgba(7,13,26,.78); border:1px solid var(--line); border-radius:10px; padding:5px 8px; font-size:11px; font-weight:700; }
-    .controls { position:absolute; left:8px; right:8px; bottom:10px; display:flex; justify-content:space-between; align-items:flex-end; gap:8px; z-index:12; pointer-events:none; }
-    .pad { display:flex; gap:8px; pointer-events:auto; }
-    .tbtn { min-width:56px; height:52px; border-radius:14px; border:1px solid var(--line); background:rgba(16,26,48,.88); color:var(--text); font-weight:800; font-size:12px; cursor:pointer; }
-    .tbtn.ok { background:rgba(16,185,129,.88); color:#052e16; }
-    .tbtn.warn { background:rgba(245,158,11,.92); color:#111827; }
-    .tbtn.red { background:rgba(239,68,68,.9); color:#fff; }
-    .modal { position:fixed; inset:0; background:rgba(4,8,18,.78); display:flex; align-items:center; justify-content:center; padding:12px; z-index:50; }
-    .sheet { width:100%; max-width:436px; max-height:86dvh; background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:14px; display:flex; flex-direction:column; gap:10px; overflow:auto; }
-    .sheet-head { display:flex; justify-content:space-between; align-items:center; }
-    .sheet-head h2 { margin:0; font-size:16px; }
-    .btn { border:0; border-radius:10px; padding:8px 12px; font-weight:700; font-size:12px; cursor:pointer; color:#fff; background:var(--blue); }
+    .stage { flex:1; display:flex; flex-direction:column; padding:12px; gap:10px; overflow:auto; }
+    .hud { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+    .hud-box { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:6px 10px; font-size:12px; font-weight:700; }
+    canvas { width:100%; height:300px; background:#0b1324; border:1px solid var(--line); border-radius:14px; display:block; touch-action:none; }
+    .controls { display:flex; gap:8px; justify-content:space-between; flex-wrap:wrap; }
+    .btn { border:0; border-radius:10px; padding:9px 12px; font-weight:700; font-size:12px; cursor:pointer; color:#fff; background:var(--blue); }
     .btn.ok { background:var(--green); color:#052e16; }
     .btn.warn { background:var(--amber); color:#111827; }
+    .btn.red { background:var(--red); }
     .btn.ghost { background:var(--panel2); border:1px solid var(--line); }
-    .acc-box { background:rgba(15,23,42,.72); border:1px solid var(--line); border-radius:14px; padding:10px; display:grid; gap:8px; overflow:hidden; }
-    .acc-head { display:flex; justify-content:space-between; align-items:center; font-size:13px; font-weight:700; }
-    .acc-badge { font-size:11px; padding:2px 8px; border-radius:999px; background:rgba(59,130,246,.22); color:#bfdbfe; max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-    .acc-row { display:flex; gap:6px; align-items:center; min-width:0; }
-    .acc-row > select, .acc-row > input { flex:1 1 auto; min-width:0; height:36px; border-radius:10px; border:1px solid var(--line); background:var(--panel2); color:#fff; padding:0 10px; font-size:13px; }
-    .acc-btn { flex:0 0 auto; height:36px; padding:0 12px; border:0; border-radius:10px; font-weight:700; font-size:12px; white-space:nowrap; cursor:pointer; }
-    .acc-row .acc-btn.ghost { flex:1 1 0; }
-    .list-card { background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:10px; display:grid; gap:6px; }
-    .row-between { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .sheet { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:12px; display:grid; gap:8px; }
+    .item { background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:10px; display:flex; justify-content:space-between; gap:8px; align-items:center; }
     .muted { color:var(--muted); font-size:12px; }
+    input { width:100%; background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:8px 10px; font-size:13px; }
   </style>
 </head>
 <body>
@@ -59,338 +49,267 @@
     <header class="topbar">
       <div class="brand">DonGaming v1.4</div>
       <div class="pills">
-        <span id="hudAcc" class="pill">Don_Draco</span>
-        <span id="hudDC" class="pill">0 DC</span>
+        <span id="hudAcc" class="pill">don_draco</span>
+        <span id="hudDC" class="pill">300 DC</span>
       </div>
     </header>
 
     <main id="homeScreen" class="home">
       <section class="hero">
         <h1>Đấu Trường Don_Draco</h1>
-        <p>30 màn Đua Xe Chibi & 30 màn Rocket Kiếm Chém · Lưu theo tài khoản & đồng bộ admin.html.</p>
+        <p>30 màn Đua Xe Chibi &amp; 30 màn Rocket Kiếm Chém · Bản sạch ổn định (sẵn sàng gắn Firebase).</p>
       </section>
+
+      <div style="flex:1;min-height:80px;"></div>
 
       <section class="modes">
         <button id="btnRace" class="mode-card" type="button">
           <strong>🏎️ Đua Xe Chibi</strong>
-          <span id="raceProg">3 Phần × 10 Màn · 4 ULTI Boss</span>
+          <span id="raceSub">Màn 1/30 · 4 ULTI Boss</span>
         </button>
         <button id="btnRocket" class="mode-card" type="button">
           <strong>🚀 Rocket Kiếm Chém</strong>
-          <span id="rocketProg">3 Phần × 10 Màn · Đ.ĐẤT & LỬA</span>
+          <span id="rocketSub">Màn 1/30 · Đ.ĐẤT &amp; LỬA</span>
         </button>
       </section>
 
       <nav class="nav-grid">
-        <button class="nav-btn" data-open="shop" type="button">Shop</button>
-        <button class="nav-btn" data-open="notices" type="button">TIN</button>
-        <button class="nav-btn" data-open="history" type="button">Lịch sử</button>
-        <button class="nav-btn" data-open="settings" type="button">Cài đặt</button>
+        <button class="nav-btn" data-tab="shop" type="button">Shop</button>
+        <button class="nav-btn" data-tab="tin" type="button">TIN</button>
+        <button class="nav-btn" data-tab="history" type="button">Lịch sử</button>
+        <button class="nav-btn" data-tab="settings" type="button">Cài đặt</button>
       </nav>
     </main>
 
-    <section id="gameScreen" class="stage-wrap hidden">
+    <section id="gameScreen" class="stage hidden">
       <div class="hud">
-        <div id="hudMode" class="hud-box">RACE · Màn 1</div>
-        <div id="hudHp" class="hud-box">HP 100</div>
-        <div id="hudScore" class="hud-box">0</div>
+        <div id="hudMode" class="hud-box">Chế độ</div>
+        <div id="hudScore" class="hud-box">Điểm: 0</div>
+        <div id="hudStatus" class="hud-box">Đang chạy</div>
       </div>
-      <canvas id="gameCanvas"></canvas>
+      <canvas id="gameCanvas" width="420" height="300"></canvas>
       <div class="controls">
-        <div class="pad">
-          <button id="btnLeft" class="tbtn" type="button">◀</button>
-          <button id="btnRight" class="tbtn" type="button">▶</button>
+        <button id="btnLeft" class="btn ghost" type="button">◀ Trái</button>
+        <button id="btnAction" class="btn warn" type="button">⚡ Chém / Boost</button>
+        <button id="btnRight" class="btn ghost" type="button">Phải ▶</button>
+        <button id="btnFinish" class="btn ok" type="button">+50 DC &amp; Lưu</button>
+        <button id="btnBackHome" class="btn red" type="button">Về sảnh</button>
+      </div>
+    </section>
+
+    <section id="panelScreen" class="stage hidden">
+      <div class="sheet">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong id="panelTitle">Mục</strong>
+          <button id="btnClosePanel" class="btn ghost" type="button">Đóng</button>
         </div>
-        <div class="pad">
-          <button id="btnSlash" class="tbtn warn" type="button">CHÉM</button>
-          <button id="btnUlt1" class="tbtn ok" type="button">🌋 Đ.ĐẤT</button>
-          <button id="btnUlt2" class="tbtn red" type="button">🔥 LỬA</button>
-          <button id="btnExit" class="tbtn" type="button">Thoát</button>
-        </div>
+        <div id="panelBody"></div>
       </div>
     </section>
   </div>
 
-  <div id="modalBackdrop" class="modal hidden">
-    <div class="sheet">
-      <div class="sheet-head">
-        <h2 id="modalTitle">Cài Đặt</h2>
-        <button id="modalClose" class="btn ghost" type="button">Đóng</button>
-      </div>
-      <div id="modalBody"></div>
-    </div>
-  </div>
-
   <script>
-    const SYNC_CHANNEL_NAME = 'dongaming_v13_sync';
-    const ACC_INDEX_KEY = 'dongaming_v14_accounts';
-    const ACC_ACTIVE_KEY = 'dongaming_v14_active_acc';
-    const NOTICES_KEY = 'dongaming_v14_notices';
-    const channel = ('BroadcastChannel' in window) ? new BroadcastChannel(SYNC_CHANNEL_NAME) : null;
+    // Dán URL Firebase Realtime Database khi muốn đồng bộ/online xuyên máy:
+    // Ví dụ: 'https://ten-project-default-rtdb.firebaseio.com'
+    const FIREBASE_DB_URL = '';
 
-    const DEFAULT_PROFILE = () => ({ name:'Don_Draco', dc:250, raceStage:1, rocketStage:1, items:['blade_mk1'], history:[] });
-    const sanitizeAcc = (v) => String(v || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 20);
-    function getAccounts() {
-      try { const l = JSON.parse(localStorage.getItem(ACC_INDEX_KEY) || '["don_draco"]'); return Array.isArray(l) && l.length ? l : ['don_draco']; }
-      catch { return ['don_draco']; }
-    }
-    const activeAcc = () => sanitizeAcc(localStorage.getItem(ACC_ACTIVE_KEY)) || 'don_draco';
-    const profileKey = (acc) => `dongaming_v14_profile_${acc}`;
-    function loadProfile(acc = activeAcc()) {
-      try { const r = localStorage.getItem(profileKey(acc)); return r ? { ...DEFAULT_PROFILE(), ...JSON.parse(r) } : { ...DEFAULT_PROFILE(), name:acc }; }
-      catch { return { ...DEFAULT_PROFILE(), name:acc }; }
-    }
-    function saveProfile(prof, acc = activeAcc()) {
-      localStorage.setItem(profileKey(acc), JSON.stringify(prof));
-      if (channel) channel.postMessage({ type:'profile_updated', account:acc, updatedAt:Date.now() });
-      syncHeader();
-    }
-    function enterAccount(rawName) {
-      const acc = sanitizeAcc(rawName);
-      if (!acc) return;
-      const list = getAccounts();
-      if (!list.includes(acc)) { list.push(acc); localStorage.setItem(ACC_INDEX_KEY, JSON.stringify(list)); }
-      if (!localStorage.getItem(profileKey(acc))) {
-        const cur = loadProfile(activeAcc());
-        localStorage.setItem(profileKey(acc), JSON.stringify({ ...cur, name:acc }));
+    const CHANNEL_NAME = 'dongaming_v13_sync';
+    const NOTICES_KEY = 'dongaming_v14_notices';
+    const STATE_KEY = 'dongaming_v14_state_don_draco';
+
+    const state = (() => {
+      try {
+        return Object.assign({
+          acc: 'don_draco',
+          dc: 300,
+          raceStage: 1,
+          rocketStage: 1,
+          owned: ['Xe Cơ Bản'],
+          history: []
+        }, JSON.parse(localStorage.getItem(STATE_KEY) || '{}'));
+      } catch {
+        return { acc:'don_draco', dc:300, raceStage:1, rocketStage:1, owned:['Xe Cơ Bản'], history:[] };
       }
-      localStorage.setItem(ACC_ACTIVE_KEY, acc);
-      if (channel) channel.postMessage({ type:'account_switched', account:acc, updatedAt:Date.now() });
-      syncHeader();
-      openModal('settings');
-    }
-    function getNotices() {
-      try { const l = JSON.parse(localStorage.getItem(NOTICES_KEY) || '[]'); return Array.isArray(l) ? l : []; }
-      catch { return []; }
-    }
+    })();
 
     const homeScreen = document.getElementById('homeScreen');
     const gameScreen = document.getElementById('gameScreen');
-    const modalBackdrop = document.getElementById('modalBackdrop');
-    const modalTitle = document.getElementById('modalTitle');
-    const modalBody = document.getElementById('modalBody');
+    const panelScreen = document.getElementById('panelScreen');
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
 
-    function syncHeader() {
-      const acc = activeAcc();
-      const prof = loadProfile(acc);
-      document.getElementById('hudAcc').textContent = prof.name || acc;
-      document.getElementById('hudDC').textContent = `${prof.dc || 0} DC`;
-      document.getElementById('raceProg').textContent = `Màn ${prof.raceStage || 1}/30 · 4 ULTI Boss`;
-      document.getElementById('rocketProg').textContent = `Màn ${prof.rocketStage || 1}/30 · Đ.ĐẤT & LỬA`;
-    }
+    let currentMode = 'race';
+    let rafId = null;
+    let playerX = 210, targetX = 210, score = 0, slashTimer = 0, enemyX = 210, enemyY = 40;
 
-    function showHome() {
-      stopLoop();
-      gameScreen.classList.add('hidden');
-      gameScreen.style.display = 'none';
-      homeScreen.classList.remove('hidden');
-      homeScreen.style.display = 'flex';
-      syncHeader();
-    }
-
-    function openModal(tab) {
-      const acc = activeAcc();
-      const prof = loadProfile(acc);
-      modalBackdrop.classList.remove('hidden');
-
-      if (tab === 'settings') {
-        modalTitle.textContent = 'Cài Đặt';
-        const accounts = getAccounts();
-        modalBody.innerHTML = `
-          <div class="acc-box">
-            <div class="acc-head"><span>Tài Khoản</span><span class="acc-badge">${acc}</span></div>
-            <div class="acc-row">
-              <select id="accSelect">${accounts.map(a => `<option value="${a}" {a}</option>`).join('')}</select>
-              <button id="accSwitchBtn" class="acc-btn ok" type="button">Chuyển</button>
-            </div>
-            <div class="acc-row">
-              <input id="accInput" type="text" maxlength="20" placeholder="Tên tài khoản (vd: don_draco)" />
-              <button id="accEnterBtn" class="acc-btn warn" type="button">Vào</button>
-            </div>
-            <div class="acc-row">
-              <button id="accExportBtn" class="acc-btn ghost" type="button">Xuất JSON</button>
-              <button id="accImportBtn" class="acc-btn ghost" type="button">Nhập JSON</button>
-              <input id="accImportFile" type="file" accept="application/json" hidden />
-            </div>
-          </div>
-          <div class="list-card">
-            <div class="row-between"><span>Tên hiển thị</span><button id="saveNameBtn" class="btn" type="button">Lưu</button></div>
-            <input id="displayNameInput" value="${prof.name || acc}" style="height:36px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:#fff;padding:0 10px" />
-          </div>
-        `;
-        document.getElementById('accSwitchBtn').onclick = () => enterAccount(document.getElementById('accSelect').value);
-        document.getElementById('accEnterBtn').onclick = () => enterAccount(document.getElementById('accInput').value);
-        document.getElementById('saveNameBtn').onclick = () => {
-          const next = loadProfile(acc);
-          next.name = (document.getElementById('displayNameInput').value || acc).trim().slice(0, 20);
-          saveProfile(next, acc);
-        };
-        document.getElementById('accExportBtn').onclick = () => {
-          const blob = new Blob([JSON.stringify({ account:acc, profile:loadProfile(acc), notices:getNotices() }, null, 2)], { type:'application/json' });
-          const a = document.createElement('a');
-          a.href = URL.createObjectURL(blob);
-          a.download = `dongaming-${acc}.json`;
-          a.click();
-        };
-        const fileInput = document.getElementById('accImportFile');
-        document.getElementById('accImportBtn').onclick = () => fileInput.click();
-        fileInput.onchange = async () => {
-          const f = fileInput.files?.[0];
-          if (!f) return;
-          try {
-            const parsed = JSON.parse(await f.text());
-            if (parsed.profile) saveProfile({ ...DEFAULT_PROFILE(), ...parsed.profile }, acc);
-            if (Array.isArray(parsed.notices)) localStorage.setItem(NOTICES_KEY, JSON.stringify(parsed.notices));
-            openModal('settings');
-          } catch {}
-        };
-      } else if (tab === 'notices') {
-        modalTitle.textContent = 'TIN';
-        const notices = getNotices();
-        modalBody.innerHTML = `
-          <div class="row-between"><span class="muted">${notices.length} thông báo</span><button id="readAllBtn" class="btn ghost" type="button">Đọc toàn bộ</button></div>
-          ${notices.length ? notices.map(n => `
-            <div class="list-card">
-              <strong>{n.title || 'Thông báo'}</strong>
-              <div class="muted" style="white-space:pre-wrap">${n.body || ''}</div>
-            </div>
-          `).join('') : '<div class="muted">Chưa có thông báo từ admin.html.</div>'}
-        `;
-        document.getElementById('readAllBtn').onclick = () => openModal('notices');
-      } else if (tab === 'shop') {
-        modalTitle.textContent = 'Shop';
-        const catalog = [
-          { id:'blade_mk2', name:'Kiếm Plasma', cost:120 },
-          { id:'kart_turbo', name:'Xe Neon Turbo', cost:180 },
-          { id:'core_shield', name:'Khiên Lõi Đôi', cost:220 }
-        ];
-        modalBody.innerHTML = catalog.map(it => {
-          const owned = (prof.items || []).includes(it.id);
-          return `<div class="list-card"><div class="row-between"><div><strong>{it.cost} DC</div></div><button class="btn {it.id}" type="button">${owned?'Đã sở hữu':'Mua'}</button></div></div>`;
-        }).join('');
-        modalBody.querySelectorAll('[data-buy]').forEach(btn => {
-          btn.onclick = () => {
-            const id = btn.getAttribute('data-buy');
-            const item = catalog.find(x => x.id === id);
-            const cur = loadProfile(acc);
-            if (!item || (cur.items || []).includes(id) || cur.dc < item.cost) return;
-            cur.dc -= item.cost;
-            cur.items = [...(cur.items || []), id];
-            saveProfile(cur, acc);
-            openModal('shop');
-          };
-        });
-      } else {
-        modalTitle.textContent = 'Lịch sử';
-        const hist = prof.history || [];
-        modalBody.innerHTML = hist.length
-          ? hist.slice(0, 15).map(h => `<div class="list-card"><strong>${h.mode} · Màn {h.result} · +${h.dc} DC</div></div>`).join('')
-          : '<div class="muted">Chưa có trận nào được lưu.</div>';
+    function saveState() {
+      localStorage.setItem(STATE_KEY, JSON.stringify(state));
+      document.getElementById('hudAcc').textContent = state.acc;
+      document.getElementById('hudDC').textContent = state.dc + ' DC';
+      document.getElementById('raceSub').textContent = `Màn ${state.raceStage}/30 · 4 ULTI Boss`;
+      document.getElementById('rocketSub').textContent = `Màn ${state.rocketStage}/30 · Đ.ĐẤT & LỬA`;
+      if (FIREBASE_DB_URL) {
+        fetch(`${FIREBASE_DB_URL.replace(/\/$/,'')}/dongaming/players/${encodeURIComponent(state.acc)}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ acc: state.acc, dc: state.dc, raceStage: state.raceStage, rocketStage: state.rocketStage, updatedAt: Date.now() })
+        }).catch(() => {});
       }
     }
 
-    document.getElementById('modalClose').onclick = () => modalBackdrop.classList.add('hidden');
-    document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => openModal(b.getAttribute('data-open')));
+    function showScreen(which) {
+      homeScreen.classList.toggle('hidden', which !== 'home');
+      gameScreen.classList.toggle('hidden', which !== 'game');
+      panelScreen.classList.toggle('hidden', which !== 'panel');
+    }
 
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
-    let rafId = 0, gameState = null;
-
-    function stopLoop() { if (rafId) cancelAnimationFrame(rafId); rafId = 0; gameState = null; }
-    function resizeCanvas() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const r = canvas.getBoundingClientRect();
-      canvas.width = Math.max(1, Math.floor(r.width * dpr));
-      canvas.height = Math.max(1, Math.floor(r.height * dpr));
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    async function loadNotices() {
+      let localList = [];
+      try { localList = JSON.parse(localStorage.getItem(NOTICES_KEY) || '[]'); } catch {}
+      if (!FIREBASE_DB_URL) return Array.isArray(localList) ? localList : [];
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL.replace(/\/$/,'')}/dongaming/notices.json`);
+        const data = await res.json();
+        if (Array.isArray(data)) return data;
+        if (data && typeof data === 'object') return Object.values(data);
+      } catch {}
+      return Array.isArray(localList) ? localList : [];
     }
 
     function startMode(mode) {
-      const acc = activeAcc();
-      const prof = loadProfile(acc);
-      homeScreen.classList.add('hidden');
-      homeScreen.style.display = 'none';
-      gameScreen.classList.remove('hidden');
-      gameScreen.style.display = 'flex';
-      resizeCanvas();
-
-      const stage = mode === 'race' ? (prof.raceStage || 1) : (prof.rocketStage || 1);
-      gameState = { mode, stage, x:0.5, hp:100, bossHp:220 + stage * 25, slashT:0, ult1T:0, ult2T:0, t:0, done:false };
-      document.getElementById('hudMode').textContent = `${mode === 'race' ? 'RACE' : 'ROCKET'} · Màn ${stage}/30`;
-
-      const step = () => {
-        if (!gameState) return;
-        const w = canvas.clientWidth || 360, h = canvas.clientHeight || 560;
-        gameState.t += 0.016;
-        if (gameState.slashT > 0) gameState.slashT -= 0.016;
-        if (gameState.ult1T > 0) gameState.ult1T -= 0.016;
-        if (gameState.ult2T > 0) gameState.ult2T -= 0.016;
-
-        if (gameState.slashT > 0) gameState.bossHp -= 1.8;
-        if (gameState.ult1T > 0) gameState.bossHp -= 3.2;
-        if (gameState.ult2T > 0) gameState.bossHp -= 4.0;
-        if (Math.sin(gameState.t * 2.4) > 0.92 && gameState.slashT <= 0 && gameState.ult1T <= 0) gameState.hp -= 0.6;
-
-        ctx.fillStyle = '#091122';
-        ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = 'rgba(59,130,246,.28)';
-        ctx.strokeRect(w * 0.14, 0, w * 0.72, h);
-
-        const bx = w * (0.5 + Math.sin(gameState.t * 1.3) * 0.25);
-        ctx.fillStyle = '#ef4444';
-        ctx.beginPath(); ctx.arc(bx, h * 0.24, 28, 0, Math.PI * 2); ctx.fill();
-
-        const px = w * gameState.x, py = h * 0.74;
-        ctx.fillStyle = '#38bdf8';
-        ctx.beginPath(); ctx.arc(px, py, 20, 0, Math.PI * 2); ctx.fill();
-        if (gameState.slashT > 0) {
-          ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 4;
-          ctx.beginPath(); ctx.arc(px, py - 24, 42, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
-        }
-
-        document.getElementById('hudHp').textContent = `HP ${Math.max(0, Math.ceil(gameState.hp))}`;
-        document.getElementById('hudScore').textContent = `Boss ${Math.max(0, Math.ceil(gameState.bossHp))}`;
-
-        if (gameState.bossHp <= 0 && !gameState.done) {
-          gameState.done = true;
-          const cur = loadProfile(acc);
-          const reward = 45 + stage * 5;
-          cur.dc = (cur.dc || 0) + reward;
-          if (mode === 'race') cur.raceStage = Math.min(30, Math.max(cur.raceStage || 1, stage + 1));
-          else cur.rocketStage = Math.min(30, Math.max(cur.rocketStage || 1, stage + 1));
-          cur.history = [{ mode:mode.toUpperCase(), stage, result:'Thắng', dc:reward }, ...(cur.history || [])].slice(0, 30);
-          saveProfile(cur, acc);
-          showHome();
-          return;
-        }
-        if (gameState.hp <= 0 && !gameState.done) {
-          gameState.done = true;
-          const cur = loadProfile(acc);
-          cur.history = [{ mode:mode.toUpperCase(), stage, result:'Thua', dc:0 }, ...(cur.history || [])].slice(0, 30);
-          saveProfile(cur, acc);
-          showHome();
-          return;
-        }
-        rafId = requestAnimationFrame(step);
-      };
-      rafId = requestAnimationFrame(step);
+      currentMode = mode;
+      score = 0;
+      playerX = 210;
+      targetX = 210;
+      enemyX = 120 + Math.random() * 180;
+      enemyY = 30;
+      document.getElementById('hudMode').textContent = mode === 'race' ? `Đua Xe Chibi (Màn ${state.raceStage})` : `Rocket Kiếm Chém (Màn ${state.rocketStage})`;
+      document.getElementById('hudScore').textContent = 'Điểm: 0';
+      document.getElementById('hudStatus').textContent = 'Đang chạy';
+      showScreen('game');
+      cancelAnimationFrame(rafId);
+      loop();
     }
 
-    document.getElementById('btnRace').onclick = () => startMode('race');
-    document.getElementById('btnRocket').onclick = () => startMode('rocket');
-    document.getElementById('btnExit').onclick = showHome;
-    document.getElementById('btnLeft').onclick = () => { if (gameState) gameState.x = Math.max(0.2, gameState.x - 0.14); };
-    document.getElementById('btnRight').onclick = () => { if (gameState) gameState.x = Math.min(0.8, gameState.x + 0.14); };
-    document.getElementById('btnSlash').onclick = () => { if (gameState) gameState.slashT = 0.35; };
-    document.getElementById('btnUlt1').onclick = () => { if (gameState && gameState.ult1T <= 0) gameState.ult1T = 1.2; };
-    document.getElementById('btnUlt2').onclick = () => { if (gameState && gameState.ult2T <= 0) gameState.ult2T = 1.4; };
+    function loop() {
+      playerX += (targetX - playerX) * 0.22;
+      enemyY += currentMode === 'race' ? 3.2 : 2.1;
+      if (enemyY > canvas.height) {
+        enemyY = 20;
+        enemyX = 40 + Math.random() * (canvas.width - 80);
+        score += 10;
+        document.getElementById('hudScore').textContent = 'Điểm: ' + score;
+      }
+      if (slashTimer > 0) slashTimer--;
 
-    if (channel) channel.onmessage = (ev) => { if (ev.data?.type === 'notices_updated') syncHeader(); };
-    window.addEventListener('storage', (e) => { if (e.key && e.key.startsWith('dongaming_')) syncHeader(); });
-    window.addEventListener('resize', () => { if (gameState) resizeCanvas(); });
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.strokeStyle = 'rgba(255,255,255,.12)';
+      ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
 
-    syncHeader();
+      // Địch / Chướng ngại
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(enemyX, enemyY, 16, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Người chơi
+      ctx.fillStyle = currentMode === 'race' ? '#3b82f6' : '#f59e0b';
+      ctx.fillRect(playerX - 18, canvas.height - 54, 36, 26);
+
+      if (slashTimer > 0) {
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(playerX, canvas.height - 54, 42, Math.PI * 1.1, Math.PI * 1.9);
+        ctx.stroke();
+        if (Math.abs(enemyX - playerX) < 52 && enemyY > canvas.height - 120) {
+          enemyY = 20;
+          score += 25;
+          document.getElementById('hudScore').textContent = 'Điểm: ' + score;
+        }
+      }
+
+      rafId = requestAnimationFrame(loop);
+    }
+
+    async function openPanel(tab) {
+      cancelAnimationFrame(rafId);
+      const titleEl = document.getElementById('panelTitle');
+      const bodyEl = document.getElementById('panelBody');
+      showScreen('panel');
+
+      if (tab === 'shop') {
+        titleEl.textContent = 'Shop (100 DC)';
+        const items = ['Xe Neon', 'Kiếm Lửa', 'Khiên Draco'];
+        bodyEl.innerHTML = items.map(name => {
+          const has = state.owned.includes(name);
+          return `<div class="item"><div><strong>${name}</strong><div class="muted">${has ? 'Đã sở hữu' : '100 DC'}</div></div><button class="btn ${has?'ghost':'ok'}" data-buy="${name}" type="button">${has?'Dùng':'Mua'}</button></div>`;
+        }).join('');
+        bodyEl.querySelectorAll('[data-buy]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const name = btn.dataset.buy;
+            if (!state.owned.includes(name)) {
+              if (state.dc < 100) return alert('Không đủ 100 DC');
+              state.dc -= 100;
+              state.owned.push(name);
+              saveState();
+            }
+            openPanel('shop');
+          });
+        });
+      } else if (tab === 'tin') {
+        titleEl.textContent = 'Thông báo (TIN)';
+        const list = await loadNotices();
+        bodyEl.innerHTML = list.length
+          ? list.map(it => `<div class="item"><div><strong>${it.pinned?'📌 ':''}${it.title||''}</strong><div class="muted">${it.body||''}</div></div></div>`).join('')
+          : '<div class="muted">Chưa có thông báo nào. Gửi từ admin.html để đồng bộ.</div>';
+      } else if (tab === 'history') {
+        titleEl.textContent = 'Lịch sử chơi';
+        bodyEl.innerHTML = state.history.length
+          ? state.history.slice(0, 15).map(h => `<div class="item"><div><strong>${h.mode}</strong><div class="muted">Điểm: ${h.score} · +${h.dc} DC</div></div></div>`).join('')
+          : '<div class="muted">Chưa có ván nào được lưu.</div>';
+      } else {
+        titleEl.textContent = 'Cài đặt';
+        bodyEl.innerHTML = `
+          <div class="muted">Tên tài khoản</div>
+          <input id="accInput" value="${state.acc}" />
+          <button id="saveAccBtn" class="btn ok" type="button">Lưu tài khoản</button>
+          <div class="muted">Firebase DB: ${FIREBASE_DB_URL ? 'Đã bật' : 'Chưa gắn (đang dùng local)'}</div>
+        `;
+        document.getElementById('saveAccBtn').addEventListener('click', () => {
+          const v = document.getElementById('accInput').value.trim();
+          if (v) { state.acc = v; saveState(); alert('Đã lưu ' + v); }
+        });
+      }
+    }
+
+    document.getElementById('btnRace').addEventListener('click', () => startMode('race'));
+    document.getElementById('btnRocket').addEventListener('click', () => startMode('rocket'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => openPanel(b.dataset.tab)));
+    document.getElementById('btnClosePanel').addEventListener('click', () => showScreen('home'));
+    document.getElementById('btnBackHome').addEventListener('click', () => { cancelAnimationFrame(rafId); showScreen('home'); });
+    document.getElementById('btnLeft').addEventListener('click', () => { targetX = Math.max(36, targetX - 45); });
+    document.getElementById('btnRight').addEventListener('click', () => { targetX = Math.min(canvas.width - 36, targetX + 45); });
+    document.getElementById('btnAction').addEventListener('click', () => { slashTimer = 14; });
+    document.getElementById('btnFinish').addEventListener('click', () => {
+      state.dc += 50;
+      if (currentMode === 'race') state.raceStage = Math.min(30, state.raceStage + 1);
+      else state.rocketStage = Math.min(30, state.rocketStage + 1);
+      state.history.unshift({ mode: currentMode === 'race' ? 'Đua Xe Chibi' : 'Rocket Kiếm Chém', score, dc: 50, at: Date.now() });
+      saveState();
+      document.getElementById('hudStatus').textContent = 'Đã lưu +50 DC';
+    });
+
+    if ('BroadcastChannel' in window) {
+      const ch = new BroadcastChannel(CHANNEL_NAME);
+      ch.onmessage = ev => {
+        if (ev.data && ev.data.type === 'notices_updated') {
+          localStorage.setItem(NOTICES_KEY, JSON.stringify(ev.data.notices || []));
+        }
+      };
+    }
+
+    saveState();
   </script>
 </body>
 </html>
-
