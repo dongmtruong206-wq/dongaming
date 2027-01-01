@@ -2,438 +2,238 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DonGaming — Sảnh Admin</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <style>*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.19 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.fixed{position:fixed}.bottom-5{bottom:1.25rem}.left-1\/2{left:50%}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.\!mb-0{margin-bottom:0!important}.mb-3{margin-bottom:.75rem}.block{display:block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.min-w-0{min-width:0}.max-w-3xl{max-width:48rem}.-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.flex-col{flex-direction:column}.items-center{align-items:center}.justify-between{justify-content:space-between}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-3{gap:.75rem}.overflow-x-auto{overflow-x:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.\!whitespace-normal{white-space:normal!important}.whitespace-nowrap{white-space:nowrap}.rounded-full{border-radius:9999px}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-amber-400\/50{border-color:rgba(251,191,36,.5)}.border-amber-400\/60{border-color:rgba(251,191,36,.6)}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59/var(--tw-border-opacity,1))}.bg-slate-950{--tw-bg-opacity:1;background-color:rgb(2 6 23/var(--tw-bg-opacity,1))}.\!p-3{padding:.75rem!important}.p-3{padding:.75rem}.\!px-1{padding-left:.25rem!important;padding-right:.25rem!important}.\!py-1\.5{padding-top:.375rem!important;padding-bottom:.375rem!important}.px-3{padding-left:.75rem;padding-right:.75rem}.px-4{padding-left:1rem;padding-right:1rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-4{padding-top:1rem;padding-bottom:1rem}.pt-2{padding-top:.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.text-\[11px\]{font-size:11px}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xs{font-size:.75rem;line-height:1rem}.font-black{font-weight:900}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77/var(--tw-text-opacity,1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183/var(--tw-text-opacity,1))}.text-rose-300{--tw-text-opacity:1;color:rgb(253 164 175/var(--tw-text-opacity,1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225/var(--tw-text-opacity,1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.line-through{text-decoration-line:line-through}.outline{outline-style:solid}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}@media (min-width:640px){.sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.sm\:p-5{padding:1.25rem}}</style>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      margin: 0; min-height: 100dvh;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: radial-gradient(circle at 50% 0%, #1e3a8a 0%, #0b1222 58%, #040711 100%);
-      color: #f8fafc;
-    }
-    .card {
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
-    }
-    .btn-gold { background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%); color: #090d16; }
-    .btn-sky { background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%); color: #fff; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    html { background: #0b1222; }
+    body { margin: 0; min-height: 100dvh; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: radial-gradient(circle at 50% 0%, #1e3a8a 0%, #0b1222 58%, #0b1222 100%) no-repeat; color: #f8fafc; }
+    .card { background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 1.25rem; padding: 1rem; }
+    .card h3 { font-size: .875rem; font-weight: 900; margin: 0 0 .75rem; }
+    .inp { width: 100%; border-radius: .75rem; background: #020617; border: 1px solid #334155; padding: .6rem .75rem; font-size: 16px; font-weight: 700; color: #fff; outline: none; }
+    .inp:focus { border-color: #fbbf24; }
+    .b { border-radius: .75rem; padding: .6rem .9rem; font-size: .75rem; font-weight: 900; white-space: nowrap; }
+    .gold { background: linear-gradient(180deg, #fbbf24, #d97706); color: #090d16; } .sky { background: linear-gradient(180deg, #38bdf8, #0284c7); } .gray { background: #1e293b; color: #cbd5e1; }
+    .red { background: rgba(244, 63, 94, .2); color: #fecdd3; border: 1px solid rgba(251, 113, 133, .4); } .green { background: rgba(16, 185, 129, .2); color: #a7f3d0; border: 1px solid rgba(52, 211, 153, .4); }
+    label.f { display: block; font-size: .7rem; font-weight: 700; color: #cbd5e1; } label.f .inp { margin-top: .3rem; }
+    .no-scrollbar::-webkit-scrollbar { display: none; } .no-scrollbar { scrollbar-width: none; } button:disabled { opacity: .5; }
   </style>
 </head>
 <body class="p-3 sm:p-5">
-  <div class="max-w-xl mx-auto flex flex-col gap-3.5">
-    <header class="card rounded-3xl p-4 flex items-center justify-between gap-2">
-      <div>
-        <div class="flex items-center gap-2">
-          <span class="text-xl">🛡️</span>
-          <h1 class="text-lg font-black text-amber-300">Sảnh Admin Độc Lập</h1>
-        </div>
-        <p id="statusLine" class="text-[11px] text-slate-300 mt-0.5">Firebase RTDB: Đang kết nối...</p>
-      </div>
-      <div class="flex gap-2">
-        <a href="./" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs font-extrabold text-sky-200">Mở Game</a>
-        <button id="logoutBtn" onclick="logoutAdmin()" class="hidden px-3 py-2 rounded-xl bg-rose-500/20 border border-rose-400/40 text-xs font-extrabold text-rose-200">Thoát</button>
-      </div>
+  <div class="max-w-3xl mx-auto flex flex-col gap-3">
+    <header class="card flex items-center justify-between gap-2">
+      <div><h1 class="text-lg font-black text-amber-300">🛡️ Sảnh Admin</h1><p id="status" class="text-xs text-slate-300">Đang kết nối...</p></div>
+      <div class="flex gap-2"><a href="./" class="b gray">Mở game</a><button id="outBtn" onclick="logout()" class="hidden b red">Thoát</button></div>
     </header>
-
-    <!-- ĐĂNG NHẬP ADMIN -->
-    <section id="authCard" class="card rounded-3xl p-5 flex flex-col gap-3">
-      <h2 id="authTitle" class="text-base font-black text-white">Xác thực Admin</h2>
-      <p id="authDesc" class="text-xs text-slate-300"></p>
-      <input id="passInput" type="password" placeholder="Mật khẩu Admin (tối thiểu 4 ký tự)..." class="w-full rounded-2xl bg-slate-950 border border-slate-700 px-3.5 py-3 text-sm font-bold text-white outline-none focus:border-amber-400" onkeydown="if(event.key==='Enter') submitAuth()" />
-      <button id="authBtn" onclick="submitAuth()" class="btn-gold w-full py-3 rounded-2xl text-sm font-black">Vào sảnh Admin</button>
-    </section>
-
-    <!-- SẢNH ĐIỀU HÀNH -->
-    <main id="adminMain" class="hidden flex flex-col gap-3.5">
-      <div class="grid grid-cols-3 gap-2">
-        <div class="card rounded-2xl p-3 text-center">
-          <div class="text-[10px] text-slate-400 font-bold">TÀI KHOẢN</div>
-          <div id="kpiCount" class="text-lg font-black text-white mt-0.5">0</div>
-        </div>
-        <div class="card rounded-2xl p-3 text-center">
-          <div class="text-[10px] text-slate-400 font-bold">ĐỘ KHÓ BOT</div>
-          <div id="kpiBot" class="text-lg font-black text-sky-300 mt-0.5">Thường</div>
-        </div>
-        <div class="card rounded-2xl p-3 text-center">
-          <div class="text-[10px] text-slate-400 font-bold">THƯỞNG DC</div>
-          <div id="kpiMult" class="text-lg font-black text-amber-300 mt-0.5">1.0x</div>
-        </div>
-      </div>
-
-      <nav class="grid grid-cols-3 gap-2">
-        <button id="tOps" onclick="setTab('ops')" class="py-2.5 rounded-2xl text-xs font-black bg-amber-400 text-slate-950">⚙️ Điều hành</button>
-        <button id="tPlayers" onclick="setTab('players')" class="py-2.5 rounded-2xl text-xs font-black bg-slate-800 text-slate-300">👤 Tài khoản</button>
-        <button id="tNotify" onclick="setTab('notify')" class="py-2.5 rounded-2xl text-xs font-black bg-slate-800 text-slate-300">📣 Thông báo</button>
-      </nav>
-
-      <!-- ĐIỀU HÀNH -->
-      <section id="pOps" class="flex flex-col gap-3">
-        <div class="card rounded-3xl p-4 flex flex-col gap-2.5">
-          <div class="flex items-center justify-between">
-            <span class="text-sm font-black">Bảo trì game</span>
-            <button id="maintBtn" onclick="toggleMaint()" class="px-3.5 py-1.5 rounded-xl text-xs font-black bg-emerald-400 text-slate-950">HOẠT ĐỘNG</button>
-          </div>
-          <input id="maintMsg" type="text" placeholder="Thông báo khi bảo trì..." class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white" />
-          <button onclick="saveMaintMsg()" class="btn-sky py-2 rounded-xl text-xs font-black">Lưu thông báo bảo trì</button>
-        </div>
-
-        <div class="card rounded-3xl p-4 flex flex-col gap-2.5">
-          <span class="text-sm font-black text-sky-300">Độ khó Bot &amp; Boss</span>
-          <div id="botGrid" class="grid grid-cols-4 gap-1.5"></div>
-          <div class="flex justify-between text-xs font-bold text-slate-300 mt-2">
-            <span>Hệ số thưởng DC màn chơi</span>
-            <span id="multLabel" class="text-amber-300 font-black">1.0x</span>
-          </div>
-          <input id="multRange" type="range" min="0.5" max="5" step="0.25" value="1" oninput="onMultSlide(this.value)" class="w-full accent-amber-400" />
-        </div>
-
-        <div class="card rounded-3xl p-4 flex flex-col gap-2.5">
-          <span class="text-sm font-black text-emerald-300">Tỉ lệ Xì Dách</span>
-          <div class="grid grid-cols-2 gap-2 text-xs">
-            <div><label class="text-[11px] text-slate-400 block mb-1">Hệ số ăn</label><input id="bjRate" type="number" step="0.05" min="0.1" max="5" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 font-bold" /></div>
-            <div><label class="text-[11px] text-slate-400 block mb-1">Lợi thế nhà cái (0-1)</label><input id="bjEdge" type="number" step="0.05" min="0" max="1" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 font-bold" /></div>
-            <div><label class="text-[11px] text-slate-400 block mb-1">Cược tối thiểu</label><input id="bjMin" type="number" step="50" min="10" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 font-bold" /></div>
-            <div><label class="text-[11px] text-slate-400 block mb-1">Cược tối đa</label><input id="bjMax" type="number" step="100" min="100" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 font-bold" /></div>
-          </div>
-          <button onclick="saveBj()" class="btn-sky py-2.5 rounded-2xl text-xs font-black mt-1">Lưu cấu hình Xì Dách</button>
-        </div>
-      </section>
-
-      <!-- TÀI KHOẢN -->
-      <section id="pPlayers" class="hidden card rounded-3xl p-4 flex flex-col gap-3">
-        <div class="flex gap-2">
-          <input id="searchAcc" type="text" placeholder="Tìm tên tài khoản..." oninput="renderPlayers()" class="flex-1 rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white" />
-          <button onclick="loadPlayers(true)" class="px-3.5 py-2 rounded-xl bg-slate-800 text-xs font-black text-sky-300">Tải lại</button>
-        </div>
-        <div id="playerChips" class="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar"></div>
-        <div id="playerCard" class="rounded-2xl bg-slate-950/80 border border-slate-800 p-3.5 text-xs text-slate-400">Chưa có tài khoản.</div>
-      </section>
-
-      <!-- THÔNG BÁO -->
-      <section id="pNotify" class="hidden card rounded-3xl p-4 flex flex-col gap-2.5">
-        <span class="text-sm font-black text-amber-300">Gửi thông báo toàn hệ thống</span>
-        <input id="notiTitle" type="text" placeholder="Tiêu đề..." class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2.5 text-xs text-white" />
-        <textarea id="notiBody" rows="4" placeholder="Nội dung thông báo..." class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2.5 text-xs text-white"></textarea>
-        <button onclick="sendNoti()" class="btn-gold py-3 rounded-2xl text-xs font-black">📣 Phát thông báo</button>
-        <div id="notiList" class="mt-2 flex flex-col gap-1.5"></div>
-      </section>
-    </main>
+    <section id="auth" class="card flex flex-col gap-3"><h2 id="authT" class="font-black">Đang kiểm tra...</h2><p id="authD" class="text-xs text-slate-300"></p><form onsubmit="event.preventDefault();doAuth()" class="hidden flex flex-col gap-3" id="authF"><input id="pw" type="password" class="inp" placeholder="Mật khẩu Admin" autocomplete="current-password" /><input id="pw2" type="password" class="hidden inp" placeholder="Nhập lại mật khẩu" autocomplete="new-password" /><button id="authB" class="b gold py-3">Vào</button></form></section>
+    <main id="main" class="hidden flex flex-col gap-3"><nav id="nav" class="flex gap-1.5 overflow-x-auto no-scrollbar"></nav><div id="view" class="flex flex-col gap-3"></div></main>
   </div>
-
-  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-950 border border-amber-400/50 text-xs font-black text-amber-300"></div>
-
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-950 border border-amber-400/60 px-4 py-2.5 rounded-full text-xs font-extrabold text-amber-300 text-center"></div>
   <script>
-    const DB_URL = "https://dongaming-eae31-default-rtdb.asia-southeast1.firebasedatabase.app";
-    const CFG_KEY = "dongaming_v15_admin_config";
-    const PASS_KEY = "dongaming_v15_admin_pass_hash";
-    const SES_KEY = "dongaming_admin_panel_auth";
-    const ACCS_KEY = "dongaming_v15_accounts";
-    const ACC_PREFIX = "dongaming_v15_acc_data_";
-
-    const BOT_PRESETS = {
-      easy:      { label: "Dễ",      hp: 0.75, dmg: 0.7,  spd: 0.82, cd: 1.3 },
-      normal:    { label: "Thường",  hp: 1.0,  dmg: 1.0,  spd: 1.0,  cd: 1.0 },
-      hard:      { label: "Khó",     hp: 1.35, dmg: 1.3,  spd: 1.18, cd: 0.82 },
-      nightmare: { label: "Ác mộng", hp: 1.8,  dmg: 1.65, spd: 1.35, cd: 0.65 }
+    // ===== DANH MỤC VẬT PHẨM (dùng chung cho game và trang Admin) =====
+    const TIERS = {
+      FARMER:    { label: "Thường",      color: "#94a3b8", rank: 1 },
+      RARE:      { label: "Hiếm",        color: "#38bdf8", rank: 2 },
+      EPIC:      { label: "Sử Thi",      color: "#c084fc", rank: 3 },
+      LEGENDARY: { label: "Huyền Thoại", color: "#fbbf24", rank: 4 },
+      MYTHIC:    { label: "Thần Thoại",  color: "#fb7185", rank: 5 }
     };
-
-    const ALL_OUTFITS = [
-      ...Array.from({ length: 20 }, (_, i) => `farmer_${i + 1}`),
-      ...Array.from({ length: 10 }, (_, i) => `rare_${i + 1}`),
-      ...Array.from({ length: 5 }, (_, i) => `leg_${i + 1}`)
+    const rankOf = (it) => (TIERS[it.tier] || TIERS.FARMER).rank;
+    const FARMER_NAMES = ["Don Draco", "Nông Dân Xanh", "Áo Bà Ba Nâu", "Chú Bé Rơm", "Gánh Lúa Vàng", "Thợ Săn Sương", "Tiều Phu Rừng", "Ngư Phủ Sông", "Cậu Bé Tre", "Đồi Chè Xanh", "Lúa Mì Nắng", "Nón Lá Trắng", "Vườn Cam Tươi", "Thợ Rèn Làng", "Khăn Rằn Tím", "Đồng Xanh Mát", "Gió Bấc Nhẹ", "Mùa Gặt Vui", "Cỏ Non Sớm", "Chiều Tà Yên"];
+    const FARMER_COLORS = [["#38bdf8", "#0284c7"], ["#4ade80", "#16a34a"], ["#a78bfa", "#7c3aed"], ["#fbbf24", "#d97706"], ["#f87171", "#dc2626"], ["#2dd4bf", "#0d9488"], ["#fb923c", "#c2410c"], ["#60a5fa", "#2563eb"], ["#84cc16", "#4d7c0f"], ["#34d399", "#059669"], ["#facc15", "#ca8a04"], ["#94a3b8", "#475569"], ["#fb923c", "#ea580c"], ["#e879f9", "#a21caf"], ["#818cf8", "#4f46e5"], ["#22d3ee", "#0891b2"], ["#c084fc", "#7e22ce"], ["#f472b6", "#db2777"], ["#a3e635", "#65a30d"], ["#67e8f9", "#0e7490"]];
+    const outfit = (id, name, tier, price, body, trim, aura, fx, hat) => ({ id, name, tier, price, body, trim, aura, fx, hat });
+    const OUTFITS = [
+      ...FARMER_NAMES.map((name, i) => outfit(`farmer_${i + 1}`, name, "FARMER", i === 0 ? 1000 : Math.round((1000 + (i / 19) * 4000) / 100) * 100, FARMER_COLORS[i][0], FARMER_COLORS[i][1], "#38bdf8", "none", ["cap", "nonla", "scarf", "nonla", "cap"][i % 5])),
+      outfit("rare_1", "Chiến Binh Lửa", "RARE", 8000, "#f97316", "#9a3412", "#fb923c", "ember", "helm"),
+      outfit("rare_2", "Băng Giá Bạc Hà", "RARE", 10500, "#67e8f9", "#0e7490", "#a5f3fc", "snow", "hood"),
+      outfit("rare_3", "Lôi Điện Tím", "RARE", 13000, "#c084fc", "#6b21a8", "#d8b4fe", "spark", "horns"),
+      outfit("rare_4", "Kỵ Sĩ Neon", "RARE", 15500, "#22d3ee", "#155e75", "#38bdf8", "pulse", "visor"),
+      outfit("rare_5", "Sứ Giả Bão Tố", "RARE", 18000, "#60a5fa", "#1e40af", "#93c5fd", "wind", "hood"),
+      outfit("rare_6", "Thợ Săn San Hô", "RARE", 20500, "#fb7185", "#be123c", "#fda4af", "ember", "ears"),
+      outfit("rare_7", "Lữ Khách Sa Mạc", "RARE", 23000, "#fbbf24", "#b45309", "#fde68a", "spark", "scarf"),
+      outfit("rare_8", "Hỏa Lam Pháp Sư", "RARE", 25500, "#2dd4bf", "#0f766e", "#5eead4", "pulse", "wizard"),
+      outfit("rare_9", "Hiệp Sĩ Bóng Đêm", "RARE", 28000, "#64748b", "#1e293b", "#94a3b8", "wind", "helm"),
+      outfit("rare_10", "Quân Nhân Thiên Hà", "RARE", 30000, "#818cf8", "#3730a3", "#a5b4fc", "snow", "visor"),
+      outfit("epic_1", "Hồ Ly Chín Đuôi", "EPIC", 55000, "#fff1f2", "#e11d48", "#fb7185", "foxfire", "ears"),
+      outfit("epic_2", "Samurai Huyết Nguyệt", "EPIC", 62000, "#b91c1c", "#1c1917", "#f87171", "bloodmoon", "horns"),
+      outfit("epic_3", "Pháp Sư Tinh Tú", "EPIC", 70000, "#4f46e5", "#1e1b4b", "#a5b4fc", "stars", "wizard"),
+      outfit("epic_4", "Cyber Ronin", "EPIC", 78000, "#0f172a", "#06b6d4", "#22d3ee", "cyber", "visor"),
+      outfit("epic_5", "Độc Vương Rừng Sâu", "EPIC", 86000, "#65a30d", "#1a2e05", "#bef264", "poison", "hood"),
+      outfit("epic_6", "Nữ Hoàng Bướm Đêm", "EPIC", 95000, "#c026d3", "#4a044e", "#f0abfc", "butterfly", "crown"),
+      outfit("leg_1", "Rồng Ngọc Draco", "LEGENDARY", 180000, "#10b981", "#064e3b", "#34d399", "jade", "horns"),
+      outfit("leg_2", "Thiên Long Tối Thượng", "LEGENDARY", 200000, "#38bdf8", "#1e3a8a", "#bae6fd", "sky", "crown"),
+      outfit("leg_3", "Hoàng Đế Lôi Điện", "LEGENDARY", 220000, "#a855f7", "#3b0764", "#fde047", "thunder", "crown"),
+      outfit("leg_4", "Hỏa Thần Phượng", "LEGENDARY", 240000, "#ef4444", "#7f1d1d", "#fb923c", "phoenix", "plume"),
+      outfit("leg_5", "Bóng Ma Vực Thẳm", "LEGENDARY", 260000, "#334155", "#020617", "#c084fc", "void", "hood"),
+      outfit("leg_6", "Kiếm Tiên Anh Đào", "LEGENDARY", 280000, "#fdf2f8", "#be185d", "#f9a8d4", "sakura", "plume"),
+      outfit("leg_7", "Băng Đế Vĩnh Hằng", "LEGENDARY", 300000, "#e0f2fe", "#0369a1", "#7dd3fc", "frost", "crown"),
+      outfit("leg_8", "Hải Vương Thâm Hải", "LEGENDARY", 330000, "#0891b2", "#083344", "#22d3ee", "ocean", "crown"),
+      outfit("myth_1", "Song Long Hoàng Kim", "MYTHIC", 650000, "#f59e0b", "#7c2d12", "#fde047", "golddragon", "horns"),
+      outfit("myth_2", "Chúa Tể Ngân Hà", "MYTHIC", 750000, "#312e81", "#0f0a2e", "#818cf8", "cosmos", "crown"),
+      outfit("myth_3", "Nhật Thực Ma Thần", "MYTHIC", 850000, "#1c1917", "#450a0a", "#f97316", "eclipse", "horns"),
+      outfit("myth_4", "Thiên Sứ Cực Quang", "MYTHIC", 1000000, "#ffffff", "#a78bfa", "#f0abfc", "aurora", "halo")
     ];
-    const ALL_SWORDS = Array.from({ length: 8 }, (_, i) => `sw_${i + 1}`);
-    const ALL_GEARS = ["gr_none", "gr_bag", "gr_ammo", "gr_wing", "gr_pet"];
+    const sword = (id, name, tier, price, color, glow, dmgMult, style) => ({ id, name, tier, price, color, glow, dmgMult, style });
+    const SWORDS = [
+      sword("sw_1", "Kiếm Cam Draco", "FARMER", 0, "#fb923c", "#f97316", 1.0, "classic"),
+      sword("sw_2", "Kiếm Cán Tre", "FARMER", 1500, "#a3e635", "#65a30d", 1.1, "classic"),
+      sword("sw_3", "Lưỡi Hái Đồng", "FARMER", 4500, "#fbbf24", "#d97706", 1.2, "scythe"),
+      sword("sw_4", "Kiếm Băng Bạc Hà", "RARE", 12000, "#67e8f9", "#06b6d4", 1.35, "crystal"),
+      sword("sw_5", "Đao Lôi Tím", "RARE", 22000, "#c084fc", "#9333ea", 1.55, "katana"),
+      sword("sw_9", "Kiếm Laser Neon", "EPIC", 60000, "#a5f3fc", "#22d3ee", 1.7, "laser"),
+      sword("sw_10", "Đại Đao Huyết Nguyệt", "EPIC", 85000, "#fca5a5", "#dc2626", 1.8, "great"),
+      sword("sw_6", "Thiên Long Kiếm", "LEGENDARY", 180000, "#e0f2fe", "#38bdf8", 1.95, "great"),
+      sword("sw_7", "Hỏa Phượng Trảm", "LEGENDARY", 200000, "#fde047", "#ef4444", 2.0, "flame"),
+      sword("sw_8", "Vực Thẳm Đoạt Hồn", "LEGENDARY", 220000, "#f472b6", "#a855f7", 2.05, "scythe"),
+      sword("sw_11", "Tam Xoa Hải Thần", "LEGENDARY", 260000, "#a5f3fc", "#0ea5e9", 2.15, "trident"),
+      sword("sw_12", "Long Hoàng Kiếm", "MYTHIC", 600000, "#fef3c7", "#f59e0b", 2.4, "great"),
+      sword("sw_13", "Cực Quang Thần Kiếm", "MYTHIC", 900000, "#ffffff", "#f0abfc", 2.6, "prism")
+    ];
+    // stat: dc = thưởng xu, skill = sát thương chiêu, spd = tốc chạy, regen = hồi máu/giây, hp = máu tối đa, crit = tỉ lệ chí mạng
+    const gear = (id, name, tier, price, type, kind, color, stat = {}) => ({ id, name, tier, price, type, kind, color, stat });
+    const GEARS = [
+      gear("gr_none", "Không đeo", "FARMER", 0, "none", "none", "#94a3b8"),
+      gear("gr_bag", "Túi DC Mini", "FARMER", 2500, "bag", "bag", "#fbbf24", { dc: 0.1 }),
+      gear("gr_cape", "Áo Choàng Đỏ", "FARMER", 6000, "cape", "cape", "#ef4444", { hp: 10 }),
+      gear("gr_ammo", "Hộp Đạn Lôi", "RARE", 12000, "ammo", "ammo", "#a855f7", { skill: 0.15 }),
+      gear("gr_wing", "Cánh Rồng Xanh", "RARE", 24000, "wing", "dragon", "#38bdf8", { spd: 0.12 }),
+      gear("gr_drone", "Drone Hộ Vệ", "RARE", 30000, "pet", "drone", "#22d3ee", { crit: 0.06 }),
+      gear("gr_butterfly", "Cánh Bướm Mộng", "EPIC", 60000, "wing", "butterfly", "#e879f9", { spd: 0.14, dc: 0.08 }),
+      gear("gr_fox", "Tiểu Hồ Ly", "EPIC", 75000, "pet", "fox", "#fb923c", { crit: 0.1, regen: 0.5 }),
+      gear("gr_mecha", "Cánh Cơ Giáp", "EPIC", 90000, "wing", "mecha", "#22d3ee", { spd: 0.15, skill: 0.1 }),
+      gear("gr_pet", "Linh Thú Bay Kèm", "LEGENDARY", 160000, "pet", "spirit", "#34d399", { regen: 1.5, hp: 15 }),
+      gear("gr_wingseraph", "Cánh Seraphim", "LEGENDARY", 220000, "wing", "seraph", "#fde68a", { spd: 0.18, hp: 25 }),
+      gear("gr_phoenix", "Cánh Phượng Hoàng", "LEGENDARY", 260000, "wing", "phoenix", "#f97316", { skill: 0.25, spd: 0.15 }),
+      gear("gr_dragonling", "Tiểu Long Hộ Mệnh", "LEGENDARY", 300000, "pet", "dragonling", "#10b981", { regen: 2, crit: 0.12 }),
+      gear("gr_moon", "Nguyệt Luân Thần", "MYTHIC", 600000, "halo", "moon", "#c4b5fd", { skill: 0.3, crit: 0.15, hp: 30 }),
+      gear("gr_aurora", "Lục Dực Cực Quang", "MYTHIC", 900000, "wing", "aurora", "#f0abfc", { spd: 0.22, dc: 0.25, regen: 2 })
+    ];
+    const OUTFIT_STATS = { EPIC: { hp: 10 }, LEGENDARY: { hp: 25, dc: 0.05 }, MYTHIC: { hp: 45, dc: 0.12 } };
+    const statText = (s) => Object.entries(s || {}).map(([k, v]) => ({ dc: `+${Math.round(v * 100)}% xu`, skill: `+${Math.round(v * 100)}% chiêu`, spd: `+${Math.round(v * 100)}% tốc`, regen: `hồi ${v} HP/s`, hp: `+${v} HP`, crit: `+${Math.round(v * 100)}% chí mạng` })[k]).join(" • ");
 
-    const defaultCfg = () => ({
-      maintenance: false,
-      maintenanceMsg: "Hệ thống đang bảo trì, quay lại sau ít phút.",
-      rewardMult: 1.0,
-      botDifficulty: "normal",
-      bjPayoutRate: 0.9,
-      bjDealerEdge: 0.5,
-      bjMinBet: 100,
-      bjMaxBet: 1000,
-      updatedAt: Date.now()
-    });
+    const DB = "https://dongaming-eae31-default-rtdb.asia-southeast1.firebasedatabase.app/dongaming", SES = "dongaming_admin_ses_v16";
+    const ALL = [...OUTFITS, ...SWORDS, ...GEARS], BOTS = { easy: "Dễ", normal: "Thường", hard: "Khó", nightmare: "Ác mộng" };
+    const DEF = { maintenance: false, maintenanceMsg: "Hệ thống đang bảo trì, quay lại sau ít phút.", rewardMult: 1, botDifficulty: "normal", bjPayoutRate: 0.9, bjDealerEdge: 0.5, bjMinBet: 100, bjMaxBet: 1000, raceMult: 1, rocketMult: 1, survivalMult: 1, raceOn: true, rocketOn: true, survivalOn: true, bjOn: true, shopOn: true, bankOn: true, bankDailyLimit: 100000, bankMin: 1000, shopSale: 0, eventName: "", eventMult: 1, eventEnd: 0 };
+    let cfg = { ...DEF }, D = { players: {}, tx: {}, plaza: {}, codes: {}, log: {}, bc: {} }, tab = "home", sel = "", q = "", sort = "coins", askKey = "";
+    const $ = (id) => document.getElementById(id), val = (id) => ($(id)?.value ?? "").trim(), num = (id) => Number(val(id));
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])), arg = (s) => esc(JSON.stringify(String(s)));
+    const n = (x) => Math.round(Number(x) || 0).toLocaleString("vi-VN"), dc = (x) => n(x) + " DC", when = (t) => t ? new Date(t).toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" }) : "—";
+    const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), dayOf = (t) => new Date(t + 7 * 3600e3).toISOString().slice(0, 10);
+    const toast = (m) => { const e = $("toast"); e.textContent = m; e.classList.remove("hidden"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.add("hidden"), 2800); };
+    async function api(path, method = "GET", body, head = {}) { const r = await fetch(`${DB}/${path}.json`, { method, headers: body === undefined ? head : { "Content-Type": "application/json", ...head }, body: body === undefined ? undefined : JSON.stringify(body) }); if (!r.ok) { const e = new Error("HTTP " + r.status); e.status = r.status; throw e; } return r.json(); }
+    // Mọi thao tác ghi đều qua đây: báo đúng thành công / thất bại và ghi nhật ký
+    async function act(what, fn) { try { await fn(); api("admin_log", "POST", { ts: Date.now(), act: what }).catch(() => {}); toast("✓ " + what); await load(); } catch (e) { toast("Không lưu được: " + (e.message.startsWith("HTTP") || e.name === "TypeError" ? "lỗi kết nối Firebase" : e.message)); } }
+    // Nút nguy hiểm phải chạm 2 lần
+    function sure(key, fn) { if (askKey === key) { askKey = ""; fn(); } else { askKey = key; render(); setTimeout(() => { if (askKey === key) { askKey = ""; render(); } }, 4000); } }
+    const sl = (key, label) => askKey === key ? "Chạm lần nữa để xác nhận" : label;
 
-    let cfg = (() => {
-      try { return { ...defaultCfg(), ...JSON.parse(localStorage.getItem(CFG_KEY) || "{}") }; }
-      catch { return defaultCfg(); }
-    })();
-    let players = [];
-    let selectedKey = "";
-    let toastTimer = null;
-
-    const normKey = (s) => String(s || "").trim().toLowerCase().replace(/[^a-z0-9_]/g, "");
-    const esc = (s) => String(s || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-    const fmtDC = (n) => `${Math.round(Number(n || 0)).toLocaleString("vi-VN")} DC`;
-
-    function toast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.classList.remove("hidden");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add("hidden"), 2200);
+    async function adminHash(pass, salt) { if (!crypto.subtle) throw new Error("Hãy mở trang bằng link https"); const e = new TextEncoder(), k = await crypto.subtle.importKey("raw", e.encode(pass), "PBKDF2", false, ["deriveBits"]), b = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: e.encode(salt), iterations: 200000 }, k, 256); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+    let authRec = null;
+    async function initAuth() {
+      $("main").classList.add("hidden"); $("outBtn").classList.add("hidden"); $("auth").classList.remove("hidden");
+      try { authRec = await api("admin_auth"); } catch (e) { $("status").textContent = "Không kết nối được Firebase"; $("authT").textContent = "Không kết nối được"; $("authD").textContent = "Kiểm tra mạng rồi tải lại trang. Trang này cần mở bằng link https trong Safari hoặc Chrome."; return; }
+      $("status").textContent = "Firebase: đã kết nối"; if (authRec?.hash && sessionStorage.getItem(SES) === authRec.hash) return enter();
+      const first = !authRec?.hash; $("authF").classList.remove("hidden"); $("pw2").classList.toggle("hidden", !first); $("authT").textContent = first ? "Tạo mật khẩu Admin chung" : "Đăng nhập Admin"; $("authD").textContent = first ? "Mật khẩu này dùng chung cho mọi máy và thay mã 206 trong game. Tối thiểu 8 ký tự, nên dài và khó đoán." : "Nhập mật khẩu Admin."; $("authB").textContent = first ? "Lưu và vào" : "Vào";
     }
-
-    function hashPass(pass) {
-      const str = "DonGaming_AdminPanel_" + String(pass || "");
-      let h1 = 0xdeadbeef ^ str.length, h2 = 0x41c6ce57 ^ str.length;
-      for (let i = 0; i < str.length; i++) {
-        const ch = str.charCodeAt(i);
-        h1 = Math.imul(h1 ^ ch, 2654435761);
-        h2 = Math.imul(h2 ^ ch, 1597334677);
-      }
-      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-      return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
-    }
-
-    function initAuth() {
-      document.getElementById("statusLine").textContent = DB_URL ? "Firebase RTDB: Đã kết nối" : "Chế độ cục bộ";
-      if (sessionStorage.getItem(SES_KEY) === "1") return enterAdmin();
-      const hasPass = !!localStorage.getItem(PASS_KEY);
-      document.getElementById("authCard").classList.remove("hidden");
-      document.getElementById("adminMain").classList.add("hidden");
-      document.getElementById("logoutBtn").classList.add("hidden");
-      document.getElementById("authTitle").textContent = hasPass ? "Đăng nhập sảnh Admin" : "Tạo mật khẩu Admin lần đầu";
-      document.getElementById("authDesc").textContent = hasPass
-        ? "Nhập mật khẩu Admin để điều hành game."
-        : "Chưa có mật khẩu. Đặt mật khẩu tối thiểu 4 ký tự.";
-      document.getElementById("authBtn").textContent = hasPass ? "Mở khóa" : "Lưu & Vào sảnh";
-    }
-
-    function submitAuth() {
-      const p = document.getElementById("passInput").value || "";
-      if (p.length < 4) return toast("Tối thiểu 4 ký tự!");
-      const h = hashPass(p);
-      const saved = localStorage.getItem(PASS_KEY);
-      if (!saved) {
-        localStorage.setItem(PASS_KEY, h);
-        sessionStorage.setItem(SES_KEY, "1");
-        enterAdmin();
-      } else if (saved === h) {
-        sessionStorage.setItem(SES_KEY, "1");
-        enterAdmin();
-      } else {
-        toast("Sai mật khẩu!");
-      }
-    }
-
-    function logoutAdmin() {
-      sessionStorage.removeItem(SES_KEY);
-      document.getElementById("passInput").value = "";
-      initAuth();
-    }
-
-    async function enterAdmin() {
-      document.getElementById("authCard").classList.add("hidden");
-      document.getElementById("adminMain").classList.remove("hidden");
-      document.getElementById("logoutBtn").classList.remove("hidden");
-      await pullCfg();
-      renderCfg();
-      await loadPlayers(false);
-      await loadNotis();
-    }
-
-    function setTab(tab) {
-      for (const [k, id] of [["ops","tOps"],["players","tPlayers"],["notify","tNotify"]]) {
-        document.getElementById(id).className = k === tab
-          ? "py-2.5 rounded-2xl text-xs font-black bg-amber-400 text-slate-950"
-          : "py-2.5 rounded-2xl text-xs font-black bg-slate-800 text-slate-300";
-      }
-      document.getElementById("pOps").classList.toggle("hidden", tab !== "ops");
-      document.getElementById("pPlayers").classList.toggle("hidden", tab !== "players");
-      document.getElementById("pNotify").classList.toggle("hidden", tab !== "notify");
-      if (tab === "players") loadPlayers(true);
-    }
-
-    async function pullCfg() {
-      if (!DB_URL) return;
+    async function doAuth() {
+      const p = $("pw").value; $("authB").disabled = true;
       try {
-        const d = await (await fetch(`${DB_URL}/dongaming/config.json`)).json();
-        if (d && typeof d === "object") {
-          cfg = { ...defaultCfg(), ...d };
-          localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
-        }
-      } catch {}
+        if (!authRec?.hash) { if (p.length < 8) return toast("Tối thiểu 8 ký tự"); if (p !== $("pw2").value) return toast("Hai lần nhập không khớp"); const salt = [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, "0")).join(""), rec = { salt, hash: await adminHash(p, salt), ts: Date.now() }; try { await api("admin_auth", "PUT", rec, { "if-match": "null_etag" }); } catch (e) { toast("Mật khẩu Admin đã được tạo ở máy khác hoặc mất kết nối"); return initAuth(); } authRec = rec; }
+        else if (await adminHash(p, authRec.salt) !== authRec.hash) return toast("Sai mật khẩu");
+        sessionStorage.setItem(SES, authRec.hash); $("pw").value = $("pw2").value = ""; enter();
+      } catch (e) { toast(e.message); } finally { $("authB").disabled = false; }
     }
-
-    async function pushCfg() {
-      cfg.updatedAt = Date.now();
-      localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
-      renderCfg();
-      if (!DB_URL) return toast("Đã lưu cục bộ");
-      try {
-        await fetch(`${DB_URL}/dongaming/config.json`, {
-          method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cfg)
-        });
-        toast("Đã cập nhật Firebase!");
-      } catch { toast("Lỗi mạng khi lưu Firebase"); }
+    function logout() { sessionStorage.removeItem(SES); initAuth(); }
+    async function enter() { $("auth").classList.add("hidden"); $("main").classList.remove("hidden"); $("outBtn").classList.remove("hidden"); await load(); }
+    async function load() {
+      try { const [c, players, tx, plaza, codes, log, bc] = await Promise.all(["config", "players", "bank_transfers", "plaza", "giftcodes", "admin_log", "broadcasts"].map(p => api(p))); cfg = { ...DEF, ...(c || {}) }; D = { players: players || {}, tx: tx || {}, plaza: plaza || {}, codes: codes || {}, log: log || {}, bc: bc || {} }; $("status").textContent = "Firebase: đã kết nối • cập nhật " + new Date().toLocaleTimeString("vi-VN"); } catch (e) { $("status").textContent = "Mất kết nối Firebase, số liệu có thể đã cũ"; }
+      render();
     }
-
-    function renderCfg() {
-      const pr = BOT_PRESETS[cfg.botDifficulty] || BOT_PRESETS.normal;
-      document.getElementById("kpiBot").textContent = pr.label;
-      document.getElementById("kpiMult").textContent = `${cfg.rewardMult}x`;
-      const mBtn = document.getElementById("maintBtn");
-      mBtn.textContent = cfg.maintenance ? "BẢO TRÌ" : "HOẠT ĐỘNG";
-      mBtn.className = cfg.maintenance
-        ? "px-3.5 py-1.5 rounded-xl text-xs font-black bg-rose-500 text-white"
-        : "px-3.5 py-1.5 rounded-xl text-xs font-black bg-emerald-400 text-slate-950";
-      document.getElementById("maintMsg").value = cfg.maintenanceMsg || "";
-      document.getElementById("botGrid").innerHTML = Object.entries(BOT_PRESETS).map(([k, v]) => `
-        <button onclick="cfg.botDifficulty='${k}';pushCfg()" class="py-2 rounded-xl text-xs font-black ${cfg.botDifficulty===k?'bg-sky-500 text-white':'bg-slate-800 text-slate-300'}">${v.label}</button>
-      `).join("");
-      document.getElementById("multRange").value = cfg.rewardMult;
-      document.getElementById("multLabel").textContent = `${cfg.rewardMult}x`;
-      document.getElementById("bjRate").value = cfg.bjPayoutRate;
-      document.getElementById("bjEdge").value = cfg.bjDealerEdge;
-      document.getElementById("bjMin").value = cfg.bjMinBet;
-      document.getElementById("bjMax").value = cfg.bjMaxBet;
+    // Chỉ gửi đúng phần cấu hình vừa đổi
+    const setCfg = (patch, what) => act(what, () => api("config", "PATCH", { ...patch, updatedAt: Date.now() }));
+    const P = () => Object.entries(D.players).filter(([, v]) => v && typeof v === "object").map(([key, v]) => ({ ...v, key, nm: v.name || v.username || key, coins: Number(v.coins) || 0, old: !v.name }));
+    const online = (k) => Date.now() - (D.plaza[k]?.ts || 0) < 120000, TX = () => Object.entries(D.tx).map(([id, v]) => ({ ...v, id })).filter(x => x.ts).sort((a, b) => b.ts - a.ts);
+    const TABS = { home: "📊 Tổng quan", game: "🎮 Trò chơi", eco: "💰 Kinh tế", players: "👥 Người chơi", bank: "🏦 Giao dịch", event: "🎁 Sự kiện", log: "📒 Nhật ký" };
+    function render() {
+      $("nav").innerHTML = Object.entries(TABS).map(([k, l]) => `<button onclick="tab='${k}';askKey='';render();scrollTo(0,0)" class="b ${tab === k ? "gold" : "gray"}">${l}</button>`).join(""); const on = $("nav").querySelector(".gold"); if (on) $("nav").scrollLeft = on.offsetLeft - $("nav").offsetLeft - 60;
+      const keep = {}; if (render.last === tab + sel) $("view").querySelectorAll("input[id],textarea[id],select[id]").forEach(e => { if (e.dataset.keep) keep[e.id] = e.value; }); render.last = tab + sel;
+      $("view").innerHTML = V[tab](); for (const [id, v] of Object.entries(keep)) if ($(id)) $(id).value = v;
     }
-
-    function toggleMaint() { cfg.maintenance = !cfg.maintenance; pushCfg(); }
-    function saveMaintMsg() { cfg.maintenanceMsg = (document.getElementById("maintMsg").value || "").trim(); pushCfg(); }
-    function onMultSlide(v) { cfg.rewardMult = Number(v); document.getElementById("multLabel").textContent = `${v}x`; document.getElementById("kpiMult").textContent = `${v}x`; clearTimeout(window._mt); window._mt = setTimeout(pushCfg, 250); }
-    function saveBj() {
-      cfg.bjPayoutRate = Math.max(0.1, Number(document.getElementById("bjRate").value || 0.9));
-      cfg.bjDealerEdge = Math.max(0, Math.min(1, Number(document.getElementById("bjEdge").value || 0.5)));
-      cfg.bjMinBet = Math.max(10, Number(document.getElementById("bjMin").value || 100));
-      cfg.bjMaxBet = Math.max(cfg.bjMinBet, Number(document.getElementById("bjMax").value || 1000));
-      pushCfg();
-    }
-
-    async function loadPlayers(show) {
-      const map = {};
-      try {
-        const accs = JSON.parse(localStorage.getItem(ACCS_KEY) || "{}");
-        for (const [k, v] of Object.entries(accs)) {
-          const b = JSON.parse(localStorage.getItem(ACC_PREFIX + k) || "null");
-          const p = b?.profile || v.profile || {};
-          map[k] = { key: k, name: v.name || k, coins: Number(p.coins || 0), banned: !!p.banned, src: "local" };
-        }
-      } catch {}
-      if (DB_URL) {
-        try {
-          const d = await (await fetch(`${DB_URL}/dongaming/players.json`)).json();
-          if (d && typeof d === "object") {
-            for (const [k, v] of Object.entries(d)) {
-              const nk = normKey(k);
-              map[nk] = { key: nk, name: v.name || nk, coins: Number(v.coins || 0), banned: !!v.banned, src: "firebase" };
-            }
-          }
-        } catch {}
-      }
-      players = Object.values(map).sort((a, b) => b.coins - a.coins);
-      document.getElementById("kpiCount").textContent = String(players.length);
-      if (!selectedKey && players[0]) selectedKey = players[0].key;
-      renderPlayers();
-      if (show) toast(`Đã tải ${players.length} tài khoản`);
-    }
-
-    function renderPlayers() {
-      const q = normKey(document.getElementById("searchAcc")?.value || "");
-      const list = q ? players.filter(p => normKey(p.name).includes(q) || p.key.includes(q)) : players;
-      document.getElementById("playerChips").innerHTML = list.map(p => `
-        <button onclick="selectedKey='${p.key}';renderPlayers()" class="px-3 py-1.5 rounded-xl text-[11px] font-black whitespace-nowrap ${selectedKey===p.key?'bg-sky-500 text-white':'bg-slate-800 text-slate-300'}">${esc(p.name)} • ${Math.round(p.coins).toLocaleString("vi-VN")}</button>
-      `).join("") || `<span class="text-slate-400">Không có tài khoản.</span>`;
-      const sel = list.find(p => p.key === selectedKey) || list[0];
-      const card = document.getElementById("playerCard");
-      if (!sel) { card.textContent = "Chưa chọn tài khoản."; return; }
-      selectedKey = sel.key;
-      card.innerHTML = `
-        <div class="flex flex-col gap-2 text-slate-200">
-          <div class="flex justify-between"><span class="text-slate-400">Tài khoản:</span><b>${esc(sel.name)} (${sel.src})</b></div>
-          <div class="flex justify-between"><span class="text-slate-400">Số dư:</span><b class="text-amber-300">${fmtDC(sel.coins)}</b></div>
-          <div class="flex gap-2 mt-1">
-            <input id="pumpAmt" type="number" step="1000" value="50000" class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 font-black text-white" />
-            <button onclick="pump('${sel.key}',1)" class="btn-gold px-3.5 py-2 rounded-xl font-black">+ Bơm</button>
-            <button onclick="pump('${sel.key}',-1)" class="px-3 py-2 rounded-xl bg-rose-500/20 border border-rose-400/40 font-black text-rose-200">- Trừ</button>
-          </div>
-          <div class="grid grid-cols-2 gap-2 mt-1">
-            <button onclick="unlockAll('${sel.key}')" class="py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 font-black text-emerald-200">Mở full đồ</button>
-            <button onclick="toggleBan('${sel.key}')" class="py-2 rounded-xl bg-rose-500/20 border border-rose-400/40 font-black text-rose-200">${sel.banned ? "Mở khóa TK" : "Khóa TK"}</button>
-          </div>
-        </div>`;
-    }
-
-    async function patchAcc(key, fn) {
-      const p = players.find(x => x.key === key);
-      if (!p) return;
-      fn(p);
-      try {
-        const accs = JSON.parse(localStorage.getItem(ACCS_KEY) || "{}");
-        const b = JSON.parse(localStorage.getItem(ACC_PREFIX + key) || "null") || { profile: accs[key]?.profile || {} };
-        b.profile = { ...(b.profile || {}), coins: p.coins, banned: !!p.banned, ...(p.ownedOutfits ? { ownedOutfits: p.ownedOutfits, ownedSwords: p.ownedSwords, ownedGears: p.ownedGears } : {}) };
-        localStorage.setItem(ACC_PREFIX + key, JSON.stringify(b));
-        if (accs[key]) { accs[key].profile = { ...b.profile }; localStorage.setItem(ACCS_KEY, JSON.stringify(accs)); }
-      } catch {}
-      if (DB_URL) {
-        try {
-          const payload = { coins: p.coins, banned: !!p.banned, updatedAt: Date.now() };
-          if (p.ownedOutfits) { payload.ownedOutfits = p.ownedOutfits; payload.ownedSwords = p.ownedSwords; payload.ownedGears = p.ownedGears; }
-          await fetch(`${DB_URL}/dongaming/players/${encodeURIComponent(key)}.json`, {
-            method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
-          });
-        } catch {}
-      }
-      renderPlayers();
-    }
-
-    function pump(key, sign) {
-      const amt = Math.abs(Number(document.getElementById("pumpAmt")?.value || 0)) * sign;
-      if (!amt) return toast("Nhập số DC hợp lệ!");
-      patchAcc(key, p => { p.coins = Math.max(0, Number(p.coins || 0) + amt); });
-      toast(`${sign > 0 ? "Đã bơm" : "Đã trừ"} ${fmtDC(Math.abs(amt))}`);
-    }
-
-    function unlockAll(key) {
-      patchAcc(key, p => { p.ownedOutfits = ALL_OUTFITS; p.ownedSwords = ALL_SWORDS; p.ownedGears = ALL_GEARS; });
-      toast("Đã mở full đồ!");
-    }
-
-    function toggleBan(key) {
-      patchAcc(key, p => { p.banned = !p.banned; toast(p.banned ? "Đã khóa TK!" : "Đã mở khóa TK!"); });
-    }
-
-    async function sendNoti() {
-      const title = (document.getElementById("notiTitle").value || "Thông báo Admin").trim();
-      const body = (document.getElementById("notiBody").value || "").trim();
-      if (!body) return toast("Nhập nội dung!");
-      const item = { id: "adm_" + Date.now(), title, body, time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) };
-      if (DB_URL) {
-        try {
-          await fetch(`${DB_URL}/dongaming/broadcast.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(item) });
-          await fetch(`${DB_URL}/dongaming/broadcasts/${item.id}.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(item) });
-        } catch {}
-      }
-      document.getElementById("notiBody").value = "";
-      toast("Đã phát thông báo!");
-      loadNotis();
-    }
-
-    async function loadNotis() {
-      if (!DB_URL) return;
-      try {
-        const d = await (await fetch(`${DB_URL}/dongaming/broadcasts.json`)).json();
-        const items = d && typeof d === "object" ? Object.values(d).sort((a, b) => String(b.id).localeCompare(String(a.id))).slice(0, 6) : [];
-        document.getElementById("notiList").innerHTML = items.map(n => `
-          <div class="rounded-xl bg-slate-950/80 border border-slate-800 px-3 py-2 text-xs">
-            <div class="flex justify-between font-black text-amber-300"><span>${esc(n.title)}</span><span class="text-[10px] text-slate-400">${esc(n.time || "")}</span></div>
-            <div class="text-slate-300 mt-0.5">${esc(n.body)}</div>
-          </div>
-        `).join("");
-      } catch {}
-    }
-
+    const kpi = (l, v, c = "text-white") => `<div class="card text-center !p-3"><div class="text-[11px] text-slate-400 font-bold">${l}</div><div class="text-lg font-black ${c}">${v}</div></div>`;
+    const F = (id, l, v, x = 'type="number"') => `<label class="f">${l}<input id="${id}" ${x} value="${esc(v)}" class="inp" /></label>`;
+    const row = (a, b) => `<div class="flex justify-between gap-3 py-1.5 border-b border-slate-800 text-xs"><span class="text-slate-400">${a}</span><b class="text-right">${b}</b></div>`;
+    const itemSel = (id, none) => `<select id="${id}" data-keep="1" class="inp"><option value="">${none}</option>${[["Trang phục", OUTFITS], ["Vũ khí", SWORDS], ["Phụ kiện", GEARS]].map(([g, l]) => `<optgroup label="${g}">${l.map(x => `<option value="${x.id}">${x.name} (${TIERS[x.tier].label})</option>`).join("")}</optgroup>`).join("")}</select>`;
+    const V = {
+      home() {
+        const p = P(), t = TX(), td = t.filter(x => dayOf(x.ts) === today()), warn = [];
+        if (cfg.maintenance) warn.push("Game đang bảo trì, người chơi không vào trận được."); if (cfg.rewardMult >= 3) warn.push(`Thưởng đang x${cfg.rewardMult}: xu ra rất nhanh, đồ Huyền Thoại dễ mất giá.`); if (cfg.bjDealerEdge > 0.5) warn.push(`Xì Dách: nhà cái đang ăn ${Math.round((cfg.bjDealerEdge - 0.5) * 40)}% ván hòa.`);
+        const bad = p.filter(x => !x.old && String(x.passHash || "").length < 6); if (bad.length) warn.push(`Không đăng nhập được vì mã mật khẩu hỏng: ${bad.map(x => esc(x.nm)).join(", ")}. Đặt lại ở tab Người chơi.`);
+        return `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${kpi("Tài khoản", p.length)}${kpi("Ở sảnh 2 phút qua", p.filter(x => online(x.key)).length, "text-emerald-300")}${kpi("Chơi hôm nay", p.filter(x => x.updatedAt && dayOf(x.updatedAt) === today()).length)}${kpi("Đang khóa", p.filter(x => x.banned).length, "text-rose-300")}${kpi("Tổng xu lưu hành", n(p.reduce((a, x) => a + x.coins, 0)), "text-amber-300")}${kpi("Chuyển khoản hôm nay", n(td.reduce((a, x) => a + (Number(x.amount) || 0), 0)), "text-amber-300")}${kpi("Thưởng", "x" + cfg.rewardMult)}${kpi("Trạng thái", cfg.maintenance ? "Bảo trì" : "Hoạt động", cfg.maintenance ? "text-rose-300" : "text-emerald-300")}</div>
+          ${warn.length ? `<div class="card border-amber-400/50"><h3 class="text-amber-300">Cần chú ý</h3>${warn.map(w => `<p class="text-xs py-1">• ${w}</p>`).join("")}</div>` : ""}
+          <div class="card"><h3>Giàu nhất</h3>${p.sort((a, b) => b.coins - a.coins).slice(0, 5).map((x, i) => row(`#${i + 1} ${esc(x.nm)}`, dc(x.coins))).join("")}</div>
+          <div class="card flex flex-col gap-2"><h3 class="!mb-0">Sao lưu</h3><p class="text-xs text-slate-300">Tải toàn bộ dữ liệu về máy. File có mã mật khẩu của người chơi, đừng gửi cho ai.</p><div class="flex gap-2"><button onclick="backup()" class="b sky">Tải bản sao lưu</button><button onclick="load()" class="b gray">Tải lại số liệu</button></div></div>`;
+      },
+      game() {
+        const M = [["race", "🏎️ Đua xe"], ["rocket", "⚔️ Rocket"], ["survival", "☠️ Sinh tồn"]], T = [["raceOn", "Đua xe"], ["rocketOn", "Rocket"], ["survivalOn", "Sinh tồn"], ["bjOn", "Xì Dách"], ["shopOn", "Shop"], ["bankOn", "Ngân hàng"]];
+        return `<div class="card flex flex-col gap-3"><div class="flex items-center justify-between"><h3 class="!mb-0">Bảo trì toàn game</h3><button onclick="setCfg({maintenance:${!cfg.maintenance}},'${cfg.maintenance ? "Mở lại game" : "Bật bảo trì"}')" class="b ${cfg.maintenance ? "red" : "green"}">${cfg.maintenance ? "Đang bảo trì" : "Đang hoạt động"}</button></div>${F("gMsg", "Lời nhắn khi bảo trì", cfg.maintenanceMsg, 'type="text" maxlength="120"')}<button onclick="setCfg({maintenanceMsg:val('gMsg')},'Lưu lời nhắn bảo trì')" class="b gray">Lưu lời nhắn</button></div>
+          <div class="card"><h3>Bật / tắt từng phần</h3><div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${T.map(([k, l]) => `<button onclick="setCfg({${k}:${cfg[k] === false}},'${cfg[k] === false ? "Mở" : "Đóng"} ${l}')" class="b ${cfg[k] === false ? "red" : "green"}">${l}: ${cfg[k] === false ? "Đóng" : "Mở"}</button>`).join("")}</div></div>
+          <div class="card"><h3>Độ khó quái và Boss</h3><div class="grid grid-cols-4 gap-2">${Object.entries(BOTS).map(([k, l]) => `<button onclick="setCfg({botDifficulty:'${k}'},'Độ khó: ${l}')" class="b !px-1 ${cfg.botDifficulty === k ? "sky" : "gray"}">${l}</button>`).join("")}</div></div>
+          <div class="card flex flex-col gap-3"><h3 class="!mb-0">Hệ số thưởng (0 đến 5)</h3><div class="grid grid-cols-2 gap-2">${F("rAll", "Chung cho mọi chế độ", cfg.rewardMult, 'type="number" step="0.25" min="0" max="5"')}${M.map(([k, l]) => F("r_" + k, l, cfg[k + "Mult"], 'type="number" step="0.25" min="0" max="5"')).join("")}</div><p class="text-xs text-slate-400">Thưởng thật = chung × riêng từng chế độ × sự kiện.</p><button onclick="saveRew()" class="b gold">Lưu hệ số thưởng</button></div>`;
+      },
+      eco() {
+        return `<div class="card flex flex-col gap-3"><h3 class="!mb-0">🏦 Ngân hàng</h3><div class="grid grid-cols-2 gap-2">${F("bLim", "Hạn mức mỗi người / ngày", cfg.bankDailyLimit)}${F("bMin", "Tối thiểu mỗi lần", cfg.bankMin)}</div><p class="text-xs text-slate-400">Mức tối thiểu cao hơn 500 DC giúp chặn việc tạo tài khoản mới để gom xu tặng.</p><button onclick="saveBank()" class="b gold">Lưu ngân hàng</button></div>
+          <div class="card flex flex-col gap-3"><h3 class="!mb-0">🛍️ Giảm giá Shop</h3>${F("sSale", "Phần trăm giảm (0 đến 90)", cfg.shopSale)}<button onclick="saveSale()" class="b gold">Lưu giảm giá</button></div>
+          <div class="card flex flex-col gap-3"><h3 class="!mb-0">🃏 Xì Dách</h3><div class="grid grid-cols-2 gap-2">${F("jRate", "Tỉ lệ trả thưởng", cfg.bjPayoutRate, 'type="number" step="0.05"')}${F("jEdge", "Lợi thế nhà cái (0,5 là công bằng)", cfg.bjDealerEdge, 'type="number" step="0.05"')}${F("jMin", "Cược tối thiểu", cfg.bjMinBet)}${F("jMax", "Cược tối đa", cfg.bjMaxBet)}</div><button onclick="saveBj()" class="b gold">Lưu Xì Dách</button></div>`;
+      },
+      players() {
+        const S = { coins: (a, b) => b.coins - a.coins, last: (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0), name: (a, b) => a.nm.localeCompare(b.nm) }, l = P().filter(x => !q || x.key.includes(q) || x.nm.toLowerCase().includes(q)).sort(S[sort]), x = P().find(p => p.key === sel);
+        const list = `<div class="card flex flex-col gap-2"><input id="pq" type="search" class="inp" placeholder="Tìm tên..." value="${esc(q)}" oninput="q=this.value.trim().toLowerCase();const s=this.selectionStart;render();$('pq').focus();$('pq').setSelectionRange(s,s)" /><div class="flex gap-1.5">${[["coins", "Nhiều xu"], ["last", "Mới chơi"], ["name", "Tên"]].map(([k, t]) => `<button onclick="sort='${k}';render()" class="b !py-1.5 ${sort === k ? "sky" : "gray"}">${t}</button>`).join("")}</div>${l.map(p => `<button onclick="sel=${arg(p.key)};render();scrollTo(0,0)" class="flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-xs bg-slate-950 border border-slate-800"><span class="min-w-0"><b class="block truncate">${online(p.key) ? "🟢 " : ""}${p.banned ? "🔒 " : ""}${esc(p.nm)}</b><span class="text-slate-400">${p.old ? "Tài khoản bản cũ" : when(p.updatedAt)}</span></span><b class="text-amber-300 whitespace-nowrap">${dc(p.coins)}</b></button>`).join("") || `<p class="text-xs text-slate-400 text-center py-4">Không tìm thấy.</p>`}</div>`;
+        if (!x) return list; const own = [...(x.ownedOutfits || []), ...(x.ownedSwords || []), ...(x.ownedGears || [])], nmOf = (id) => ALL.find(i => i.id === id)?.name || id, K = arg(x.key);
+        if (x.old) return `<div class="card"><button onclick="sel='';render()" class="b gray mb-3">← Danh sách</button><p class="text-sm">Tài khoản <b>${esc(x.nm)}</b> được tạo từ phiên bản game khác nên không chỉnh được ở đây.</p></div>`;
+        return `<div class="card flex flex-col gap-3"><div class="flex items-center justify-between gap-2"><button onclick="sel='';render()" class="b gray">← Danh sách</button><b class="truncate">${esc(x.nm)}</b></div><div>${row("Tên đăng nhập", esc(x.key))}${row("Số dư", dc(x.coins))}${row("Trạng thái", x.banned ? "Bị khóa" : "Hoạt động")}${row("Lưu lần cuối", when(x.updatedAt))}${row("Màn Đua / Rocket", `${x.bestRaceStage || 1} / ${x.bestRocketStage || 1}`)}${row("Kỷ lục Sinh tồn", x.bestSurvival ? "Sóng " + n(x.bestSurvival) : "Chưa có")}${row("Tổng sát thương", n(x.botDamageTotal))}${row("Đã chuyển hôm nay", dc(x.bankDay?.d === today() ? x.bankDay.sent : 0))}${row("Đang mặc", [x.skin, x.sword, x.gear].filter(Boolean).map(i => esc(nmOf(i))).join(", "))}${row("Số món đang có", own.length)}</div></div>
+          <div class="card flex flex-col gap-3"><h3 class="!mb-0">Xu</h3><input id="cAmt" data-keep="1" type="number" min="1" value="10000" class="inp" /><div class="grid grid-cols-3 gap-2"><button onclick="coin(${K},1)" class="b green">+ Cộng</button><button onclick="coin(${K},-1)" class="b red">− Trừ</button><button onclick="coin(${K},0)" class="b gray">= Đặt thành</button></div></div>
+          <div class="card flex flex-col gap-3"><h3 class="!mb-0">Vật phẩm</h3>${itemSel("iSel", "Chọn món...")}<div class="grid grid-cols-3 gap-2"><button onclick="item(${K},1)" class="b green">Thêm</button><button onclick="item(${K},0)" class="b red">Thu hồi</button><button onclick="sure('full',()=>full(${K}))" class="b ${askKey === "full" ? "gold" : "gray"} !whitespace-normal">${sl("full", "Mở full đồ")}</button></div></div>
+          <div class="card flex flex-col gap-3"><h3 class="!mb-0">Tiến độ</h3><div class="grid grid-cols-2 gap-2">${F("sRace", "Mở tới màn Đua", x.bestRaceStage || 1)}${F("sRock", "Mở tới màn Rocket", x.bestRocketStage || 1)}</div><button onclick="stage(${K})" class="b gold">Lưu tiến độ</button></div>
+          <div class="card flex flex-col gap-3"><h3 class="!mb-0">Nhắn riêng, kèm quà nếu muốn</h3><input id="mT" data-keep="1" type="text" maxlength="60" class="inp" placeholder="Tiêu đề" /><textarea id="mB" data-keep="1" rows="2" maxlength="300" class="inp" placeholder="Nội dung"></textarea><input id="mC" data-keep="1" type="number" class="inp" placeholder="Tặng kèm xu (bỏ trống nếu không)" />${itemSel("mI", "Không kèm món nào")}<button onclick="mail([${K}])" class="b gold">Gửi</button></div>
+          <div class="card flex flex-col gap-3"><h3 class="!mb-0">Bảo mật</h3><input id="npw" data-keep="1" type="text" class="inp" placeholder="Mật khẩu mới (tối thiểu 4 ký tự)" autocomplete="off" /><div class="grid grid-cols-2 gap-2"><button onclick="sure('pw',()=>resetPw(${K}))" class="b gray !whitespace-normal">${sl("pw", "Đặt lại mật khẩu")}</button><button onclick="sure('ban',()=>ban(${K}))" class="b ${x.banned ? "green" : "red"} !whitespace-normal">${sl("ban", x.banned ? "Mở khóa" : "Khóa tài khoản")}</button></div></div>`;
+      },
+      bank() {
+        const t = TX(), by = {}; for (const x of t) if (dayOf(x.ts) === today()) by[x.from] = (by[x.from] || 0) + Number(x.amount || 0); const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 5);
+        return `<div class="card"><h3>Chuyển nhiều nhất hôm nay</h3>${top.map(([k, v]) => row(esc(k) + (v > cfg.bankDailyLimit ? " ⚠️ vượt hạn mức" : ""), dc(v))).join("") || `<p class="text-xs text-slate-400">Hôm nay chưa có giao dịch.</p>`}</div><div class="card"><h3>Giao dịch gần đây (${t.length})</h3>${t.slice(0, 100).map(x => `<div class="py-2 border-b border-slate-800 text-xs flex justify-between gap-2"><span class="min-w-0"><b>${esc(x.fromName || x.from)} → ${esc(x.toName || x.to)}</b><span class="block text-slate-400 truncate">${when(x.ts)}${x.note ? " • " + esc(x.note) : ""} • ${x.status === "pending" ? "Chờ người nhận vào game" : "Đã nhận"}</span></span><b class="text-amber-300 whitespace-nowrap">${dc(x.amount)}</b></div>`).join("") || `<p class="text-xs text-slate-400">Chưa có giao dịch.</p>`}</div>`;
+      },
+      event() {
+        const on = cfg.eventMult > 1 && Date.now() < cfg.eventEnd;
+        return `<div class="card flex flex-col gap-3"><div class="flex justify-between items-center"><h3 class="!mb-0">🎉 Sự kiện nhân thưởng</h3>${on ? `<button onclick="setCfg({eventEnd:0,eventMult:1},'Kết thúc sự kiện')" class="b red">Kết thúc</button>` : ""}</div>${on ? `<p class="text-xs text-emerald-300">Đang chạy: ${esc(cfg.eventName)} x${cfg.eventMult}, hết lúc ${when(cfg.eventEnd)}</p>` : ""}${F("eN", "Tên sự kiện", cfg.eventName, 'type="text" maxlength="40" data-keep="1"')}<div class="grid grid-cols-2 gap-2">${F("eM", "Nhân thưởng", on ? cfg.eventMult : 2, 'type="number" step="0.5" min="1" max="5" data-keep="1"')}${F("eH", "Kéo dài (giờ)", 24, 'type="number" min="1" data-keep="1"')}</div><button onclick="startEvent()" class="b gold">Bắt đầu sự kiện</button></div>
+          <div class="card flex flex-col gap-3"><h3 class="!mb-0">🎟️ Tạo giftcode</h3>${F("gC", "Mã (3–20 chữ cái, số)", "", 'type="text" maxlength="20" autocapitalize="characters" placeholder="VD: TET2027" data-keep="1"')}<div class="grid grid-cols-3 gap-2">${F("gD", "Xu", 5000, 'type="number" data-keep="1"')}${F("gU", "Số lượt (0 = không giới hạn)", 50, 'type="number" data-keep="1"')}${F("gH", "Hạn (giờ)", 72, 'type="number" data-keep="1"')}</div>${itemSel("gI", "Không kèm món nào")}<button onclick="mkCode()" class="b gold">Tạo mã</button>${Object.entries(D.codes).sort((a, b) => b[1].ts - a[1].ts).map(([c, g]) => { const u = Object.keys(g.used || {}).length, dead = g.off || (g.expires && Date.now() > g.expires) || (g.maxUses && u >= g.maxUses); return `<div class="flex items-center justify-between gap-2 py-2 border-t border-slate-800 text-xs"><span><b class="${dead ? "text-slate-500 line-through" : "text-amber-300"}">${esc(c)}</b><span class="block text-slate-400">${dc(g.coins)}${g.item ? " + " + esc(ALL.find(i => i.id === g.item)?.name || g.item) : ""} • ${u}/${g.maxUses || "∞"} lượt • hạn ${when(g.expires)}</span></span><button onclick="act('${g.off ? "Bật" : "Tắt"} mã '+${arg(c)},()=>api('giftcodes/'+${arg(c)},'PATCH',{off:${!g.off}}))" class="b !py-1.5 ${g.off ? "green" : "red"}">${g.off ? "Bật" : "Tắt"}</button></div>`; }).join("")}</div>
+          <div class="card flex flex-col gap-3"><h3 class="!mb-0">🎁 Tặng quà tất cả người chơi</h3><input id="mT" data-keep="1" type="text" maxlength="60" class="inp" placeholder="Tiêu đề" /><textarea id="mB" data-keep="1" rows="2" maxlength="300" class="inp" placeholder="Nội dung"></textarea><input id="mC" data-keep="1" type="number" class="inp" placeholder="Xu mỗi người" />${itemSel("mI", "Không kèm món nào")}<button onclick="sure('all',()=>mail(P().filter(x=>!x.old&&!x.banned).map(x=>x.key)))" class="b gold">${sl("all", `Gửi tới ${P().filter(x => !x.old && !x.banned).length} người`)}</button></div>
+          <div class="card flex flex-col gap-3"><h3 class="!mb-0">📣 Thông báo chung</h3><input id="nT" data-keep="1" type="text" maxlength="60" class="inp" placeholder="Tiêu đề" /><textarea id="nB" data-keep="1" rows="3" maxlength="300" class="inp" placeholder="Nội dung"></textarea><button onclick="notify()" class="b gold">Gửi thông báo</button>${Object.values(D.bc).filter(x => x && x.body).reverse().slice(0, 8).map(x => `<p class="text-xs text-slate-300 border-t border-slate-800 pt-2"><b>${esc(x.title)}</b>: ${esc(x.body)}</p>`).join("")}</div>`;
+      },
+      log() { return `<div class="card"><h3>Thao tác gần đây</h3>${Object.values(D.log).sort((a, b) => b.ts - a.ts).slice(0, 150).map(x => row(when(x.ts), esc(x.act))).join("") || `<p class="text-xs text-slate-400">Chưa có thao tác nào.</p>`}</div><div class="card flex flex-col gap-3"><h3 class="!mb-0">Đổi mật khẩu Admin</h3><input id="ap" type="password" class="inp" placeholder="Mật khẩu mới (tối thiểu 8 ký tự)" autocomplete="new-password" /><button onclick="changePw()" class="b gold">Đổi mật khẩu</button></div>`; }
+    };
+    const rng = (v, a, b, name) => { if (!Number.isFinite(v) || v < a || v > b) throw new Error(`${name} phải từ ${n(a)} đến ${n(b)}`); return v; };
+    const tryDo = (fn) => { try { return fn(); } catch (e) { toast(e.message); } };
+    const saveRew = () => tryDo(() => setCfg({ rewardMult: rng(num("rAll"), 0, 5, "Hệ số"), ...Object.fromEntries(["race", "rocket", "survival"].map(k => [k + "Mult", rng(num("r_" + k), 0, 5, "Hệ số")])) }, "Lưu hệ số thưởng"));
+    const saveBank = () => tryDo(() => setCfg({ bankDailyLimit: rng(num("bLim"), 0, 1e6, "Hạn mức"), bankMin: rng(num("bMin"), 1, 1e6, "Mức tối thiểu") }, "Lưu ngân hàng"));
+    const saveSale = () => tryDo(() => setCfg({ shopSale: rng(num("sSale"), 0, 90, "Giảm giá") }, `Shop giảm ${num("sSale")}%`));
+    const saveBj = () => tryDo(() => { const lo = rng(num("jMin"), 10, 1e6, "Cược tối thiểu"); return setCfg({ bjPayoutRate: rng(num("jRate"), 0.1, 3, "Tỉ lệ trả"), bjDealerEdge: rng(num("jEdge"), 0, 1, "Lợi thế"), bjMinBet: lo, bjMaxBet: rng(num("jMax"), lo, 1e7, "Cược tối đa") }, "Lưu Xì Dách"); });
+    const startEvent = () => tryDo(() => { const m = rng(num("eM"), 1.1, 5, "Nhân thưởng"), h = rng(num("eH"), 1, 720, "Số giờ"); return setCfg({ eventName: val("eN") || "Sự kiện", eventMult: m, eventEnd: Date.now() + h * 3600e3 }, `Sự kiện x${m} trong ${h} giờ`); });
+    // Đọc lại bản mới nhất ngay trước khi sửa để không đè lên tiến độ đang chơi
+    const edit = (k, what, fn) => act(`${what} (${k})`, async () => { const p = await api("players/" + encodeURIComponent(k)); if (!p?.name) throw new Error("không tìm thấy tài khoản"); await api("players/" + encodeURIComponent(k), "PATCH", { ...fn(p), updatedAt: Date.now() }); });
+    function coin(k, s) { const a = Math.round(num("cAmt")); if (!Number.isFinite(a) || a < 0 || (s && !a)) return toast("Nhập số xu hợp lệ"); edit(k, s > 0 ? `Cộng ${dc(a)}` : s < 0 ? `Trừ ${dc(a)}` : `Đặt số dư ${dc(a)}`, p => ({ coins: s ? Math.max(0, (Number(p.coins) || 0) + s * a) : a })); }
+    const fieldOf = (id) => OUTFITS.some(x => x.id === id) ? "ownedOutfits" : SWORDS.some(x => x.id === id) ? "ownedSwords" : "ownedGears";
+    function item(k, add) { const id = val("iSel"); if (!id) return toast("Chọn một món trước"); if (!add && ["farmer_1", "sw_1", "gr_none"].includes(id)) return toast("Không thu hồi được đồ mặc định"); const f = fieldOf(id), nm = ALL.find(x => x.id === id).name; edit(k, `${add ? "Thêm" : "Thu hồi"} ${nm}`, p => { const own = (p[f] || []).filter(x => x !== id), o = { [f]: add ? [...own, id] : own }; if (!add) { if (p.skin === id) o.skin = "farmer_1"; if (p.sword === id) o.sword = "sw_1"; if (p.gear === id) o.gear = "gr_none"; } return o; }); }
+    const full = (k) => edit(k, "Mở full đồ", () => ({ ownedOutfits: OUTFITS.map(x => x.id), ownedSwords: SWORDS.map(x => x.id), ownedGears: GEARS.map(x => x.id) }));
+    const stage = (k) => tryDo(() => { const a = rng(num("sRace"), 1, 30, "Màn"), b = rng(num("sRock"), 1, 30, "Màn"); return edit(k, `Mở màn Đua ${a}, Rocket ${b}`, () => ({ bestRaceStage: a, bestRocketStage: b })); });
+    const ban = (k) => edit(k, D.players[k]?.banned ? "Mở khóa" : "Khóa tài khoản", () => ({ banned: !D.players[k]?.banned }));
+    function hashPass(k, pass) { const str = "DonGaming_v15_" + k + "_" + pass; let a = 0xdeadbeef ^ str.length, b = 0x41c6ce57 ^ str.length; for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909); return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36); }
+    function resetPw(k) { const p = $("npw").value; if (p.length < 4) return toast("Mật khẩu tối thiểu 4 ký tự"); edit(k, "Đặt lại mật khẩu", () => ({ passHash: hashPass(k, p) })).then(() => { if ($("npw")) $("npw").value = ""; }); }
+    function mail(keys) { const title = val("mT"), body = val("mB"), coins = Math.round(num("mC")) || 0, it = val("mI"); if (!title && !body) return toast("Nhập tiêu đề hoặc nội dung"); if (coins < 0) return toast("Xu không được âm"); const id = "ml_" + Date.now(), m = { title: title || "Quà từ Admin", body, ts: Date.now(), ...(coins ? { coins } : {}), ...(it ? { item: it } : {}) }; act(`Gửi thư${coins ? ` kèm ${dc(coins)}` : ""}${it ? ` và ${ALL.find(x => x.id === it).name}` : ""} tới ${keys.length === 1 ? keys[0] : keys.length + " người"}`, () => api("inbox", "PATCH", Object.fromEntries(keys.map(k => [`${k}/${id}`, m])))).then(() => ["mT", "mB", "mC", "mI"].forEach(i => { if ($(i)) $(i).value = ""; })); }
+    function mkCode() { const c = val("gC").toUpperCase(), coins = Math.round(num("gD")) || 0, it = val("gI"), u = Math.round(num("gU")) || 0, h = num("gH"); if (!/^[A-Z0-9_]{3,20}$/.test(c)) return toast("Mã gồm 3–20 chữ cái hoặc số"); if (coins < 0 || (!coins && !it)) return toast("Mã phải có xu hoặc vật phẩm"); if (!(h > 0)) return toast("Nhập hạn dùng"); act(`Tạo giftcode ${c}`, async () => { try { await api("giftcodes/" + c, "PUT", { coins, ...(it ? { item: it } : {}), maxUses: Math.max(0, u), expires: Date.now() + h * 3600e3, ts: Date.now() }, { "if-match": "null_etag" }); } catch (e) { throw e.status === 412 ? new Error("mã này đã tồn tại") : e; } }); }
+    function notify() { const title = val("nT") || "Thông báo Admin", body = val("nB"); if (!body) return toast("Nhập nội dung"); const m = { id: "adm_" + Date.now(), title, body, time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) }; act("Gửi thông báo: " + title, async () => { await api("broadcast", "PUT", m); await api("broadcasts/" + m.id, "PUT", m); }).then(() => ["nT", "nB"].forEach(i => { if ($(i)) $(i).value = ""; })); }
+    async function changePw() { const p = $("ap").value; if (p.length < 8) return toast("Tối thiểu 8 ký tự"); act("Đổi mật khẩu Admin", async () => { const salt = [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, "0")).join(""), rec = { salt, hash: await adminHash(p, salt), ts: Date.now() }; await api("admin_auth", "PUT", rec); authRec = rec; sessionStorage.setItem(SES, rec.hash); }); }
+    async function backup() { try { const r = await fetch(DB + ".json"); if (!r.ok) throw 0; const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([await r.text()], { type: "application/json" })); a.download = `dongaming-${today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast("Đã tạo bản sao lưu"); } catch (e) { toast("Không tải được dữ liệu"); } }
     initAuth();
   </script>
 </body>
